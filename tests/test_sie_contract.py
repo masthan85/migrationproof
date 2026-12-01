@@ -28,3 +28,12 @@ def test_invalid_rerank_refused():
             return {"scores": [{"item_id": "999", "score": 1}]}
     with pytest.raises(ValueError):
         Search(CHUNKS, Bad(), mode="sie").search("division")
+
+
+def test_phase2_sie_usage_uses_only_reported_safe_fields():
+    result = {"request": {"id": "not-audit-data", "usage": {"input_tokens": 7,
+              "credits_charged_decimal": "0.125"}, "credits_debited": 1},
+              "usage": {"input_tokens": 6}, "private": "excluded"}
+    usage = Retrieval._reported_usage(result)
+    assert usage["input_tokens"] == 7 and usage["credits_charged_decimal"] == "0.125"
+    assert usage["credits_debited"] == 1 and "private" not in usage and "id" not in usage

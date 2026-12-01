@@ -1,0 +1,12 @@
+{
+  "id": "sqlglot-8946",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8946",
+  "readable": ["sqlglot/generator.py", "sqlglot/generators/duckdb.py", "sqlglot/optimizer/annotate_types.py", "tests/test_generator.py", "tests/dialects/test_duckdb.py", "README.md", "posts/ast_primer.md"],
+  "editable": ["sqlglot/generator.py"],
+  "regression_modules": ["tests.test_generator", "tests.dialects.test_duckdb"],
+  "symptom": "SQLite SELECT a/b FROM t with integer schema behaves differently or errors after qualification and type annotation followed by DuckDB generation; include zero denominators and negative integers.",
+  "qualified": false
+}

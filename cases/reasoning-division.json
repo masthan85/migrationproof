@@ -1,0 +1,8 @@
+{
+  "source_engine": "sqlite",
+  "target_engine": "duckdb",
+  "source_sql": "SELECT 5/2 AS result",
+  "target_sql": "SELECT 5/2 AS result",
+  "fixtures": [[]],
+  "qualification": "smoke_only_not_a_repository_case"
+}

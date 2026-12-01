@@ -1,0 +1,14 @@
+{
+  "kind": "user_reported_historical_snapshot_results",
+  "source": "User's Phase 2 request; committed historical-sie.json inspected on main e992e36b95e74e0dd676ac5ce7c4724810cbfbbae6082a6dd7cb7b77e17d93af",
+  "independently_rerun_in_phase2": false,
+  "regression_tests_passed": 36,
+  "regression_seconds": 23.85,
+  "historical_sql_baseline_successes": 0,
+  "deterministic_successes": 3,
+  "lexical_successes": 1,
+  "sie_rerank_successes": 3,
+  "sie_correct_top_evidence": 3,
+  "case_count": 3,
+  "qualifying_repository_cases": 0
+}

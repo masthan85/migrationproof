@@ -15,3 +15,25 @@ An autonomous AI-powered data migration and verification agent using Superlinked
 
 ## Implemented engine
 See [implemented phase and reproducibility](docs/implemented-phase.md) for supported queries, commands, evidence, and remaining blockers.
+
+## Phase 2 engineering agent
+
+The feature implementation adds a provider-neutral reasoning loop, bounded retries,
+restricted repository edits, revision-aware SIE retrieval/caching, offline Docker
+execution, independent SQL verification and explicit human approval for reviewed
+shared-file changes. Existing deterministic repair remains available unchanged.
+
+Start with [local setup and exact PowerShell commands](docs/phase2-reproduction.md).
+See [architecture and trust boundaries](docs/phase2-architecture.md) and
+[case provenance and evaluation methodology](docs/phase2-cases-and-methodology.md).
+
+Three pinned public source-repair candidates are registered. They are **not yet
+competition-qualified or completed autonomous repository repairs**. This agent's
+execution environment cannot access the user's Docker named pipe or live model
+credentials. Reports distinguish blocked conditions from actual measurements.
+The user's successful live SIE historical replay is recorded separately in
+`benchmarks/user-reported-live-phase1.json`; it is not a Phase 2 result.
+
+Engineering target: 4 December 2026. User-supplied submission deadline: 7 December
+2026. No automatic merge, deployment or push to a shared branch is performed by
+the engineering agent.

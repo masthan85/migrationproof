@@ -1,0 +1,12 @@
+{
+  "id": "sqlglot-8315",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8315",
+  "readable": ["sqlglot/generators/sqlite.py", "sqlglot/dialects/sqlite.py", "sqlglot/generator.py", "tests/dialects/test_sqlite.py", "README.md", "posts/ast_primer.md"],
+  "editable": ["sqlglot/generators/sqlite.py"],
+  "regression_modules": ["tests.dialects.test_sqlite"],
+  "symptom": "DuckDB SELECT GREATEST(a,b) FROM t and SELECT LEAST(a,b) FROM t produce different NULL-containing results after SQLite translation.",
+  "qualified": false
+}

@@ -1,0 +1,114 @@
+# Run Phase 2 locally
+
+Engineering completion target: **4 December 2026**. Submission target supplied by
+the user: **7 December 2026**. These are separate deadlines.
+
+Run commands from the MigrationProof feature checkout, using your existing Python
+3.12 virtual environment. No additional Python dependency is needed beyond the
+project's existing test extras.
+
+```powershell
+python -m pip install -e ".[test]"
+python -m pytest -q
+```
+
+Default reasoning uses Superlinked with the existing SIE key. The default model
+is `zai-org/GLM-5.3-Flash:relay`; no additional API subscription is required.
+Use the same model across conditions. Do not put a real key in a command saved
+to history, a source file, this chat, or a committed report.
+
+```powershell
+$env:MIGRATIONPROOF_REASONING_PROVIDER = 'sie'
+$env:MIGRATIONPROOF_MODEL = 'zai-org/GLM-5.3-Flash:relay'
+# Only if SIE_API_KEY is not already set in this PowerShell session:
+$env:SIE_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'SIE API key' -AsSecureString)).Password
+```
+
+For an optional alternative provider, set `MIGRATIONPROOF_REASONING_PROVIDER=chat`,
+`MIGRATIONPROOF_MODEL_ENDPOINT`, `MIGRATIONPROOF_MODEL`, and its optional
+`MIGRATIONPROOF_MODEL_API_KEY`. These are not required for Superlinked reasoning.
+
+The model sees public source code and explicit case inputs. Confirm that your
+chosen provider is appropriate before sending private inputs. This workflow is
+configured for public engineering cases only.
+
+With Docker Desktop's Linux engine running:
+
+```powershell
+docker version --format '{{.Server.Version}}'
+docker run --rm hello-world
+& .\scripts\run-phase2.ps1 -BuildEvaluator -Repeats 3 -CacheRoot work/phase2-cold-run-1
+```
+
+This builds the trusted evaluator image, records its resolved immutable image ID,
+prepares all three pinned checkouts and runs five conditions per case. Each
+reasoning condition uses the same model, case input, file permissions, attempt
+limit and context budget. The four reasoning conditions are no retrieval,
+lexical retrieval, BGE-M3 embeddings, and embeddings plus Qwen3 reranking. The
+fifth is the existing deterministic baseline. That baseline cannot generate
+repository source patches; it reports `unsupported_repository_patch`, not a SQL
+snapshot success disguised as a repository repair. Its separate SQL capability
+can be measured with the smoke command below.
+
+For one explicit repository trial and a reviewable patch:
+
+```powershell
+docker build -t migrationproof-eval:phase2 evaluator
+$imageId = (docker image inspect migrationproof-eval:phase2 --format '{{.Id}}').Trim()
+python -m migrationproof.phase2 prepare --case cases/repository/sqlglot-8541.json --workspace work/phase2 --output work/prepared-8541.json
+$prepared = Get-Content work/prepared-8541.json -Raw | ConvertFrom-Json
+python -m migrationproof.phase2 index --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --output work/corpus-8541.json
+python -m migrationproof.phase2 run-repository --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --image $imageId --mode sie_rerank --output benchmarks/case-8541.json
+Get-Content benchmarks/case-8541.diff
+```
+
+Repeat with 8315 and 8946. A `.diff` is generated only when source files changed;
+inspect the report status before treating it as verified. Unsuccessful candidates
+can still have diffs. After reviewing a **verified** proposal, the following
+explicit approval applies its approved files to the prepared target checkout:
+
+```powershell
+python -m migrationproof.phase2 apply-reviewed --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --proposal benchmarks/case-8541.json --approve-shared-change --output benchmarks/approval-8541.json
+```
+
+That command does not commit, push or merge. Omit the approval flag and it refuses
+the change. Any target edit after proposal creation invalidates approval.
+
+To exercise the reasoning transport before paying for full repository trials:
+
+```powershell
+python -m migrationproof.phase2 run-sql --problem cases/reasoning-division.json --output benchmarks/model-smoke.json
+python -m migrationproof.phase2 evaluate-sql --problem cases/reasoning-division.json --corpus work/corpus-8541.json --repeats 3 --output benchmarks/sql-smoke-modes.json
+```
+
+These last two commands are **smoke tests**, never qualifying repository cases.
+`benchmarks/phase2-availability.json` records this environment's two-repeat
+availability run: reasoning conditions are blocked, while deterministic SQL
+repair is actually measured. Missing conditions have null success rates and zero
+measured samples, not fabricated failure rates.
+
+## What was and was not executed here
+
+The existing engine tests and new offline model-contract, orchestration,
+repository-capability, cache, approval, security and evaluation tests were run.
+The scripted models in those tests are explicitly test doubles; they are not
+live reasoning measurements. A real SQLite/DuckDB integration verifies a model
+proposal through independent engine execution.
+
+Latest complete local run: **103 passed, 1 skipped in 42.37 seconds**. The skipped
+test requires Windows symlink-creation privilege. All original 36 regressions are
+included. The PowerShell runner also passed its parser check. SIE reasoning
+tests use SDK-contract test doubles and do not claim a live generation result.
+
+After the user started Docker successfully, this execution environment rechecked
+it and received **permission denied** on the Windows Docker named pipe. The
+daemon is running for the user; it is not accessible to this restricted process.
+No attempt was made to bypass that restriction. Native Git fetch also lacked
+network access. The connected GitHub API verified main, the pinned upstream
+revision, its source tree and MIT licence, but that is not a full local checkout.
+Run the commands above in your local PowerShell to complete repository execution.
+
+This process lacks the SIE key, so default SIE reasoning and retrieval are blocked. No key was
+searched for, printed or committed. The user's previously successful live SIE
+snapshot results are recorded separately as user-reported evidence, not rerun
+measurements or repository-level successes.
