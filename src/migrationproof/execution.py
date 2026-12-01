@@ -9,6 +9,7 @@ from .safety import validate
 class Execution:
     rows: tuple = ()
     error: str | None = None
+    error_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -66,8 +67,8 @@ def _worker(engine, sql, tables, pipe):
             pipe.send(Execution(tuple(rows)) if len(rows) <= 100 else Execution(error="row_limit"))
         finally:
             connection.close()
-    except Exception:
-        pipe.send(Execution(error="execution_error"))
+    except Exception as error:
+        pipe.send(Execution(error="execution_error", error_type=type(error).__name__))
     finally:
         pipe.close()
 

@@ -1,0 +1,12 @@
+{
+  "id": "sqlglot-8541",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "readable": ["sqlglot/parsers/sqlite.py", "sqlglot/generators/duckdb.py", "sqlglot/dialects/sqlite.py", "tests/dialects/test_sqlite.py", "tests/dialects/test_duckdb.py", "README.md", "posts/ast_primer.md"],
+  "editable": ["sqlglot/parsers/sqlite.py", "sqlglot/generators/duckdb.py"],
+  "regression_modules": ["tests.dialects.test_sqlite", "tests.dialects.test_duckdb"],
+  "symptom": "SQLite SELECT MAX(a,b) FROM t and SELECT MIN(a,b) FROM t change result shape and values after DuckDB translation. Investigate scalar versus aggregate behavior, including NULL rows.",
+  "qualified": false
+}

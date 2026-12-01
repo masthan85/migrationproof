@@ -1,0 +1,19 @@
+{
+  "kind": "repository_evaluation_readiness_not_a_benchmark_result",
+  "pinned_revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "licence": "MIT",
+  "metadata_verified_via_connected_github_api": true,
+  "candidates": ["sqlglot-8541", "sqlglot-8315", "sqlglot-8946"],
+  "full_checkouts_prepared_here": 3,
+  "original_failures_executed_here": 3,
+  "autonomous_repository_repairs_verified_here": 0,
+  "competition_qualified_cases": 0,
+  "docker_recheck": "approved_execution_succeeded_and_reproduced_all_three_cases",
+  "git_fetch": "approved_shallow_fetch_succeeded_at_pinned_revision",
+  "reasoning_provider": "sie",
+  "reasoning_model": "zai-org/GLM-5.3-Flash:relay",
+  "reasoning_access": "SIE_API_KEY_not_available_in_this_process",
+  "sie_credentials": "not_available_in_this_process",
+  "qualification": "pending_official_detailed_criteria_and_full_execution"
+}

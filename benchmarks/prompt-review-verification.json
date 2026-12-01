@@ -1,0 +1,13 @@
+{
+  "kind": "request_review_validation",
+  "date": "2026-12-01",
+  "application_tests": {"passed": 111, "skipped": 1, "seconds": 48.77},
+  "focused_final_retrieval_tests": {"passed": 16, "seconds": 4.86},
+  "original_36_regressions_preserved": true,
+  "full_pinned_source_checkouts": 3,
+  "independent_original_failures_reproduced": 3,
+  "upstream_regression_suites": {"sqlglot-8541": "58/58", "sqlglot-8315": "13/13", "sqlglot-8946": "51/51"},
+  "upstream_counts_are_case_executions_not_unique_tests": true,
+  "live_reasoning_patch_trials": "not_run_SIE_API_KEY_unavailable",
+  "competition_qualified_cases": 0
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "local_automated_verification_not_live_model_evaluation",
+  "date": "2026-12-01",
+  "command": "python -m pytest -q",
+  "exit_code": 0,
+  "passed": 103,
+  "skipped": 1,
+  "seconds": 42.37,
+  "skip_reason": "Windows symlink creation requires a privilege unavailable to this process",
+  "original_36_regressions_preserved": true,
+  "powershell_runner_parse": "passed",
+  "sie_reasoning_live_run": "not_executed_key_unavailable",
+  "repository_docker_execution": "blocked_named_pipe_permission_denied",
+  "competition_qualified_repository_cases": 0
+}

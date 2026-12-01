@@ -1,0 +1,278 @@
+{
+  "kind": "real_pinned_repository_baseline_reproduction",
+  "cases": [
+    {
+      "case": "sqlglot-8541",
+      "repository": "https://github.com/tobymao/sqlglot",
+      "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+      "licence": "MIT",
+      "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+      "baseline": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 58,
+        "regression_total": 58,
+        "diagnostic": "typed_results_differ",
+        "available": true,
+        "details": {
+          "queries": [
+            {
+              "source_sql": "SELECT MAX(a,b) FROM t",
+              "target_sql": "SELECT MAX(a, b) FROM t",
+              "source_engine": "sqlite",
+              "target_engine": "duckdb",
+              "schema": [
+                {
+                  "table": "t",
+                  "columns": [
+                    [
+                      "a",
+                      "INTEGER"
+                    ],
+                    [
+                      "b",
+                      "INTEGER"
+                    ]
+                  ]
+                }
+              ],
+              "checks": [
+                {
+                  "passed": false,
+                  "source_count": 7,
+                  "target_count": 1,
+                  "missing_count": 7,
+                  "extra_count": 1
+                }
+              ]
+            },
+            {
+              "source_sql": "SELECT MIN(a,b) FROM t",
+              "target_sql": "SELECT MIN(a, b) FROM t",
+              "source_engine": "sqlite",
+              "target_engine": "duckdb",
+              "schema": [
+                {
+                  "table": "t",
+                  "columns": [
+                    [
+                      "a",
+                      "INTEGER"
+                    ],
+                    [
+                      "b",
+                      "INTEGER"
+                    ]
+                  ]
+                }
+              ],
+              "checks": [
+                {
+                  "passed": false,
+                  "source_count": 7,
+                  "target_count": 1,
+                  "missing_count": 7,
+                  "extra_count": 1
+                }
+              ]
+            }
+          ],
+          "regression_modules": [
+            "tests.dialects.test_sqlite",
+            "tests.dialects.test_duckdb"
+          ],
+          "failed_test_ids": []
+        }
+      },
+      "seconds": 19.052437899983488,
+      "containers": [
+        {
+          "action": "container_verification",
+          "seconds": 5.074151700013317,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        },
+        {
+          "action": "container_verification",
+          "seconds": 9.961416500009364,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        }
+      ],
+      "competition_qualified": false,
+      "autonomous_patch_verified": false
+    },
+    {
+      "case": "sqlglot-8315",
+      "repository": "https://github.com/tobymao/sqlglot",
+      "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+      "licence": "MIT",
+      "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+      "baseline": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 13,
+        "regression_total": 13,
+        "diagnostic": "typed_results_differ",
+        "available": true,
+        "details": {
+          "queries": [
+            {
+              "source_sql": "SELECT GREATEST(a,b) FROM t",
+              "target_sql": "SELECT MAX(a, b) FROM t",
+              "source_engine": "duckdb",
+              "target_engine": "sqlite",
+              "schema": [
+                {
+                  "table": "t",
+                  "columns": [
+                    [
+                      "a",
+                      "INTEGER"
+                    ],
+                    [
+                      "b",
+                      "INTEGER"
+                    ]
+                  ]
+                }
+              ],
+              "checks": [
+                {
+                  "passed": false,
+                  "source_count": 7,
+                  "target_count": 7,
+                  "missing_count": 2,
+                  "extra_count": 2
+                }
+              ]
+            },
+            {
+              "source_sql": "SELECT LEAST(a,b) FROM t",
+              "target_sql": "SELECT MIN(a, b) FROM t",
+              "source_engine": "duckdb",
+              "target_engine": "sqlite",
+              "schema": [
+                {
+                  "table": "t",
+                  "columns": [
+                    [
+                      "a",
+                      "INTEGER"
+                    ],
+                    [
+                      "b",
+                      "INTEGER"
+                    ]
+                  ]
+                }
+              ],
+              "checks": [
+                {
+                  "passed": false,
+                  "source_count": 7,
+                  "target_count": 7,
+                  "missing_count": 2,
+                  "extra_count": 2
+                }
+              ]
+            }
+          ],
+          "regression_modules": [
+            "tests.dialects.test_sqlite"
+          ],
+          "failed_test_ids": []
+        }
+      },
+      "seconds": 15.06391630001599,
+      "containers": [
+        {
+          "action": "container_verification",
+          "seconds": 4.7971767999988515,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        },
+        {
+          "action": "container_verification",
+          "seconds": 7.02909009999712,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        }
+      ],
+      "competition_qualified": false,
+      "autonomous_patch_verified": false
+    },
+    {
+      "case": "sqlglot-8946",
+      "repository": "https://github.com/tobymao/sqlglot",
+      "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+      "licence": "MIT",
+      "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+      "baseline": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 51,
+        "regression_total": 51,
+        "diagnostic": "target_execution_error",
+        "available": true,
+        "details": {
+          "queries": [
+            {
+              "source_sql": "SELECT a/b FROM t",
+              "target_sql": "SELECT CAST(\"t\".\"a\" / \"t\".\"b\" AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+              "source_engine": "sqlite",
+              "target_engine": "duckdb",
+              "schema": [
+                {
+                  "table": "t",
+                  "columns": [
+                    [
+                      "a",
+                      "INTEGER"
+                    ],
+                    [
+                      "b",
+                      "INTEGER"
+                    ]
+                  ]
+                }
+              ],
+              "checks": [
+                {
+                  "source_error": null,
+                  "target_error": "execution_error",
+                  "source_error_type": null,
+                  "target_error_type": "ConversionException"
+                }
+              ]
+            }
+          ],
+          "regression_modules": [
+            "tests.test_generator",
+            "tests.dialects.test_duckdb"
+          ],
+          "failed_test_ids": []
+        }
+      },
+      "seconds": 18.929987800016534,
+      "containers": [
+        {
+          "action": "container_verification",
+          "seconds": 5.061259000009159,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        },
+        {
+          "action": "container_verification",
+          "seconds": 10.74166860000696,
+          "image": "sha256:0c0a3f15c387a68179edabcc6058563257be5aceaad2af314ed78fcd8dd3ff52",
+          "network": "none"
+        }
+      ],
+      "competition_qualified": false,
+      "autonomous_patch_verified": false
+    }
+  ],
+  "reasoning_key_available": false,
+  "qualifying_repository_cases": 0
+}

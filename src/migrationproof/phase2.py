@@ -1,0 +1,187 @@
+"""Operator entry point for reasoning agents and controlled evaluations."""
+import argparse
+from dataclasses import asdict
+import json
+from pathlib import Path
+import subprocess
+from .case_runner import RepositoryCase, prepare, validate_checkout, DockerVerifier
+from .context import Evidence, ContextRetriever, RetrievalCache, index_repository
+from .evaluation import compare, MODES
+from .execution import Table
+from .orchestration import EngineeringAgent, AgentBudget, SQLVerifier
+from .reasoning import configured_reasoner, ModelFailure
+from .repository_tools import RepositoryTools, ToolRefusal, isolated_copy, digest, ApprovalAuthority, Edit
+from .sie import Retrieval
+
+
+def _retriever(chunks, mode, cache):
+    if mode == "none":
+        return None
+    return ContextRetriever(chunks, mode=mode,
+                            service=Retrieval() if mode.startswith("sie") else None,
+                            cache=RetrievalCache(cache))
+
+
+def _runtime_paths(root):
+    result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
+                            check=True, timeout=5)
+    return [name for name in result.stdout.decode().split("\x00") if name and
+            not any(part.startswith(".") for part in Path(name).parts)
+            and (Path(root)/name).is_file()
+            and Path(name).suffix.lower() not in {".gz", ".gif", ".png", ".jpg", ".jpeg", ".pdf"}
+            and (Path(root)/name).stat().st_size <= 500_000]
+
+
+def repository_setup(case, checkout, parent, evaluator, image, mode, cache):
+    validate_checkout(case, checkout)
+    root = isolated_copy(checkout, parent, _runtime_paths(checkout))
+    tools = RepositoryTools(root, readable=case.readable, editable=case.editable)
+    verifier = DockerVerifier(root, evaluator, case, image)
+    problem = {"case_id": case.id, "repository": case.repository, "revision": case.revision,
+               "symptom": case.symptom, "schema": {"t": {"a": "INTEGER", "b": "INTEGER"}},
+               "objective": "Repair source code; leave all upstream tests unchanged."}
+    controls = {"readable": list(case.readable), "editable": list(case.editable),
+                "regression_modules": list(case.regression_modules), "image": image,
+                "source_tree_sha256": tools.fingerprint(), "scope": "repository"}
+    if mode == "deterministic":
+        def baseline():
+            observed = verifier.verify()
+            return {"status": "unsupported_repository_patch", "baseline": asdict(observed),
+                    "attempts": 0, "note": "Existing deterministic engine repairs SQL, not source repositories."}
+        return {"problem": problem, "controls": controls, "deterministic": baseline}
+    chunks = index_repository(root, case.readable, repository=case.repository, revision=case.revision)
+    return {"problem": problem, "controls": controls, "model": configured_reasoner(),
+            "verifier": verifier, "repository": tools, "retriever": _retriever(chunks, mode, cache),
+            "action_scope": "repository"}
+
+
+def sql_setup(problem, mode, corpus, cache):
+    fixtures = []
+    for fixture in problem.get("fixtures", [[]]):
+        fixtures.append(tuple(Table(t["name"], tuple(tuple(c) for c in t["columns"]),
+                                     tuple(tuple(r) for r in t["rows"])) for t in fixture))
+    verifier = SQLVerifier(problem["source_sql"], problem["target_sql"],
+        source_engine=problem.get("source_engine", "sqlite"),
+        target_engine=problem.get("target_engine", "duckdb"), fixtures=tuple(fixtures))
+    if mode == "deterministic":
+        from .agent import run
+        if len(fixtures) != 1:
+            raise ToolRefusal("legacy_baseline_supports_one_fixture")
+        return {"problem": problem, "controls": {"scope": "sql"}, "deterministic": lambda: run(
+            problem["source_sql"], source_engine=problem.get("source_engine", "sqlite"),
+            target_engine=problem.get("target_engine", "duckdb"), tables=fixtures[0],
+            baseline_sql=problem["target_sql"])}
+    return {"problem": problem, "controls": {"scope": "sql"},
+            "model": configured_reasoner(), "verifier": verifier,
+            "retriever": _retriever(corpus, mode, cache) if mode != "none" else None}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "evaluate-sql", "evaluate-repository", "index", "apply-reviewed"])
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--case")
+    parser.add_argument("--checkout")
+    parser.add_argument("--workspace", default="work/phase2")
+    parser.add_argument("--cache", default="work/retrieval-cache")
+    parser.add_argument("--evaluator", default="evaluator")
+    parser.add_argument("--image")
+    parser.add_argument("--problem")
+    parser.add_argument("--corpus")
+    parser.add_argument("--mode", choices=MODES, default="none")
+    parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--proposal")
+    parser.add_argument("--approve-shared-change", action="store_true")
+    args = parser.parse_args(argv)
+    destination = Path(args.output)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        budget = AgentBudget(max_attempts=args.attempts)
+        parent = Path(args.workspace)
+        parent.mkdir(parents=True, exist_ok=True)
+        if args.command in {"prepare", "index", "run-repository", "evaluate-repository", "apply-reviewed"}:
+            if not args.case:
+                raise ToolRefusal("case_manifest_required")
+            case = RepositoryCase.load(args.case)
+        if args.command == "apply-reviewed":
+            if not args.approve_shared_change or not args.proposal or not args.checkout:
+                raise ToolRefusal("explicit_approval_proposal_and_target_required")
+            validate_checkout(case, args.checkout)
+            proposal_path = Path(args.proposal)
+            if proposal_path.stat().st_size > 2_000_000:
+                raise ToolRefusal("proposal_budget_exceeded")
+            proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+            if proposal.get("status") != "verified_repair" or proposal.get("revision") != case.revision:
+                raise ToolRefusal("only_verified_matching_revision_proposals_allowed")
+            authority = ApprovalAuthority()
+            tools = RepositoryTools(args.checkout, readable=case.readable, editable=case.editable,
+                                    shared=True, authority=authority)
+            if proposal.get("target_fingerprint") != tools.fingerprint():
+                raise ToolRefusal("target_changed_since_review")
+            edits = [Edit(**record) for record in proposal["edits"]]
+            approval = authority.approve(tools, edits, human_confirmed=True)
+            result = {"status": "applied_with_human_approval", "patch_sha256": tools.apply(edits, approval=approval),
+                      "repository": case.repository, "revision": case.revision,
+                      "shared_branch_committed": False, "shared_branch_pushed": False}
+        elif args.command == "prepare":
+            checkout = prepare(case, parent)
+            result = {"status": "prepared", "checkout": str(checkout), "case": case.id, "revision": case.revision}
+        elif args.command == "index":
+            validate_checkout(case, args.checkout)
+            chunks = index_repository(args.checkout, case.readable, repository=case.repository, revision=case.revision)
+            result = [asdict(e) for e in chunks]
+        elif args.command in {"run-repository", "evaluate-repository"}:
+            if not args.checkout or not args.image:
+                raise ToolRefusal("checkout_and_pinned_image_required")
+            def factory(case_id, mode, trial):
+                return repository_setup(case, args.checkout, parent, args.evaluator, args.image, mode,
+                                        Path(args.cache)/mode/f"trial-{trial}")
+            if args.command == "evaluate-repository":
+                result = compare([case.id], factory, repeats=args.repeats, budget=budget)
+            else:
+                setup = factory(case.id, args.mode, 0)
+                result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
+                    setup["model"], setup["verifier"], repository=setup["repository"],
+                    retriever=setup["retriever"], budget=budget, action_scope="repository").run(setup["problem"])
+                result.update(repository=case.repository, revision=case.revision, licence=case.licence,
+                              issue=case.issue, competition_qualified=False)
+        else:
+            if not args.problem:
+                raise ToolRefusal("problem_file_required")
+            problem_path = Path(args.problem)
+            if problem_path.stat().st_size > 100_000:
+                raise ToolRefusal("problem_budget_exceeded")
+            problem = json.loads(problem_path.read_text(encoding="utf-8"))
+            corpus = []
+            if args.corpus:
+                corpus_path = Path(args.corpus)
+                if corpus_path.stat().st_size > 2_000_000:
+                    raise ToolRefusal("corpus_budget_exceeded")
+                corpus = [Evidence(**entry) for entry in json.loads(corpus_path.read_text(encoding="utf-8"))]
+                if any(not e.repository.startswith("https://github.com/") for e in corpus):
+                    raise ToolRefusal("public_corpus_required")
+            def factory(case_id, mode, trial):
+                return sql_setup(problem, mode, corpus, Path(args.cache)/mode/f"trial-{trial}")
+            if args.command == "evaluate-sql":
+                result = compare([digest(json.dumps(problem, sort_keys=True))], factory,
+                                 repeats=args.repeats, budget=budget)
+            else:
+                setup = factory("sql", args.mode, 0)
+                result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
+                    setup["model"], setup["verifier"], retriever=setup["retriever"], budget=budget).run(problem)
+        destination.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
+        if isinstance(result, dict) and result.get("patch"):
+            destination.with_suffix(".diff").write_text(result["patch"], encoding="utf-8")
+        return 0
+    except Exception as error:
+        result = {"status": "blocked", "error_type": type(error).__name__,
+                  "diagnostic": str(error) if isinstance(error, (ToolRefusal, ModelFailure)) else
+                      "Check configured model, public checkout, pinned Docker image and running engine.",
+                  "competition_qualified": False}
+        destination.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
