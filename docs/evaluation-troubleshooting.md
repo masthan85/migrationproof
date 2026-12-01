@@ -57,3 +57,30 @@ Once the diagnostic succeeds, start with one repeat:
 Use three repeats only after the first full comparison is healthy. The console
 prints the actual report directory. Review every case's completeness, errors,
 independent verification and upstream test results before interpreting its rates.
+
+## Larger-context profile read timeouts
+
+The live larger-context Qwen trial stopped before source inspection with
+SIEConnectionError/ReadTimeout. This establishes a request timeout, not whether
+cold start, generation latency, or a service problem caused it. The default
+request timeout remains 30 seconds. Set MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS
+explicitly to a finite value greater than zero and no greater than 180 seconds.
+It applies to both SIE and the optional compatible chat provider.
+
+For the SIE SDK, provisioning and response-read each receive that timeout.
+The agent clamps it to its remaining scheduling budget before each decision.
+The scheduling budget is not a hard process-kill deadline: an in-flight SDK call
+can include separate provisioning/read phases. No generation retries were added;
+a timeout can leave upstream execution/billing uncertain, so do not auto-retry.
+
+After pulling this correction, a single larger-context trial can use:
+
+```powershell
+$env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '150'
+$env:MIGRATIONPROOF_MODEL = 'Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec'
+.\.venv\Scripts\python.exe -m migrationproof.phase2 run-repository --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --image $imageId --mode none --attempts 2 --output-tokens 4096 --wall-seconds 600 --output benchmarks/qwen-256k-8541-timeout150.json
+Get-Content benchmarks/qwen-256k-8541-timeout150.json -Raw | ConvertFrom-Json | Select-Object status,error,error_details,source_inspected,attempts,baseline,verification
+```
+
+Use the existing SIE key, prepared checkout and image variables. Output/patch
+limits and independent verification remain unchanged. Live success is unverified.
