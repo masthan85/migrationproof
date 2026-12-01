@@ -80,7 +80,7 @@ def sql_setup(problem, mode, corpus, cache):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "evaluate-sql", "evaluate-repository", "index", "apply-reviewed"])
+    parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "probe-repository", "evaluate-sql", "evaluate-repository", "index", "apply-reviewed"])
     parser.add_argument("--output", required=True)
     parser.add_argument("--case")
     parser.add_argument("--checkout")
@@ -119,10 +119,12 @@ def main(argv=None):
             label += " MODEL ERROR " + "/".join(str(details[k]) for k in ("stage", "error_type", "cause_type", "http_status", "provider_code", "parameter", "finish_reason") if k in details)
         print(label, flush=True)
     try:
-        budget = AgentBudget(max_attempts=args.attempts, max_output_tokens=args.output_tokens)
+        budget = AgentBudget(max_steps=1 if args.command == "probe-repository" else 12,
+                             max_attempts=1 if args.command == "probe-repository" else args.attempts,
+                             max_output_tokens=args.output_tokens)
         parent = Path(args.workspace)
         parent.mkdir(parents=True, exist_ok=True)
-        if args.command in {"prepare", "index", "run-repository", "evaluate-repository", "apply-reviewed"}:
+        if args.command in {"prepare", "index", "run-repository", "probe-repository", "evaluate-repository", "apply-reviewed"}:
             if not args.case:
                 raise ToolRefusal("case_manifest_required")
             case = RepositoryCase.load(args.case)
@@ -153,9 +155,11 @@ def main(argv=None):
             validate_checkout(case, args.checkout)
             chunks = index_repository(args.checkout, case.readable, repository=case.repository, revision=case.revision)
             result = [asdict(e) for e in chunks]
-        elif args.command in {"run-repository", "evaluate-repository"}:
+        elif args.command in {"run-repository", "probe-repository", "evaluate-repository"}:
             if not args.checkout or not args.image:
                 raise ToolRefusal("checkout_and_pinned_image_required")
+            if args.command == "probe-repository" and args.mode == "deterministic":
+                raise ToolRefusal("probe_requires_reasoning_mode")
             def factory(case_id, mode, trial):
                 return repository_setup(case, args.checkout, parent, args.evaluator, args.image, mode,
                                         Path(args.cache)/mode/f"trial-{trial}")
@@ -169,6 +173,12 @@ def main(argv=None):
                     retriever=setup["retriever"], budget=budget, action_scope="repository").run(setup["problem"])
                 result.update(repository=case.repository, revision=case.revision, licence=case.licence,
                               issue=case.issue, competition_qualified=False)
+                if args.command == "probe-repository":
+                    result["agent_status"] = result["status"]
+                    ready = not result.get("error") and any(
+                        e.get("action") == "tool" and e.get("outcome") == "ok"
+                        and e.get("tool") in {"read", "find", "search"} for e in result.get("actions", []))
+                    result.update(probe_only=True, status="investigation_ready" if ready else result["status"])
         else:
             if not args.problem:
                 raise ToolRefusal("problem_file_required")

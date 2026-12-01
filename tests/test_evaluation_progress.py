@@ -34,7 +34,7 @@ def test_safe_sdk_failure_diagnostics_do_not_include_body_or_keys():
         def chat_completions(self, *args, **kwargs):
             raise APIError("sensitive message and request headers")
     report = EngineeringAgent(SIEModel(client=Client()), MemoryVerifier()).run({})
-    assert report["error_details"] == {"stage": "request", "error_type": "APIError", "reasoning_effort": "low",
+    assert report["error_details"] == {"stage": "request", "error_type": "APIError", "reasoning_effort": "provider_default",
         "http_status": 400, "provider_code": "UNSUPPORTED_PARAMETER", "parameter": "parallel_tool_calls"}
     assert "sensitive message" not in json.dumps(report)
 

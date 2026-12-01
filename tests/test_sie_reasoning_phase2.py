@@ -37,7 +37,7 @@ def test_sdk_function_call_is_a_validated_proposal_with_usage():
     identity, messages, kwargs = client.calls[0]
     assert identity == "zai-org/GLM-5.3-Flash:relay"
     assert kwargs["max_completion_tokens"] == 256
-    assert kwargs["extra_body"] == {"temperature": 0, "top_p": 1, "reasoning_effort": "low"}
+    assert kwargs["extra_body"] == {"temperature": 0, "top_p": 1}
     assert kwargs["parallel_tool_calls"] is False and kwargs["max_oom_retries"] == 0
 
 

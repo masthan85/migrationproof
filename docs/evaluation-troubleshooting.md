@@ -1,7 +1,7 @@
 # Long or silent Phase 2 evaluations
 
 If repository calls still truncate at 4096 tokens after a SQL smoke succeeds,
-see [GLM reasoning-budget controls](glm-reasoning-budget.md) before another run.
+see [SIE gateway and investigation guidance](glm-reasoning-budget.md) before another run.
 
 Three cases, five modes and three repeats mean 45 trial combinations. This can
 take tens of minutes, particularly on a cold embedding cache. Duration alone

@@ -27,12 +27,12 @@ def safe_failure_details(error, stage):
         details["http_status"] = status
     allowed_codes = {"INVALID_REQUEST", "UNSUPPORTED_PARAMETER", "MODEL_NOT_FOUND", "INSUFFICIENT_CREDITS",
                      "RELAY_UNAVAILABLE", "RATE_LIMIT", "PROVISIONING", "MODEL_LOADING", "INPUT_TOO_LONG",
-                     "RESOURCE_EXHAUSTED", "UPSTREAM_ERROR", "INTERNAL_ERROR", "AUTHENTICATION_ERROR"}
+                     "RESOURCE_EXHAUSTED", "UPSTREAM_ERROR", "INTERNAL_ERROR", "AUTHENTICATION_ERROR", "unsupported_field"}
     code = getattr(error, "code", None)
     if isinstance(code, str) and code in allowed_codes:
         details["provider_code"] = code
     param = getattr(error, "param", None)
-    if isinstance(param, str) and param in {"parallel_tool_calls", "tools", "tool_choice", "max_completion_tokens", "model", "messages", "temperature", "top_p"}:
+    if isinstance(param, str) and param in {"parallel_tool_calls", "tools", "tool_choice", "max_completion_tokens", "model", "messages", "temperature", "top_p", "reasoning_effort"}:
         details["parameter"] = param
     return details
 
@@ -213,11 +213,9 @@ class SIEModel:
         self.identity, self.timeout = model, timeout
         if reasoning_effort not in {"auto", "provider_default", "low", "high", "max"}:
             raise ValueError("Invalid reasoning effort")
-        family = model.rsplit("/", 1)[-1].split(":", 1)[0].lower()
-        if reasoning_effort == "auto":
-            self.reasoning_effort = "low" if family in {"glm-5.3", "glm-5.3-flash"} else None
-        else:
-            self.reasoning_effort = None if reasoning_effort == "provider_default" else reasoning_effort
+        if reasoning_effort not in {"auto", "provider_default"}:
+            raise ModelFailure("sie_gateway_reasoning_effort_unsupported_use_provider_default")
+        self.reasoning_effort = None
         self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default"}
         self.actions = {"read", "find", "search", "sql", "patch", "verify", "stop"}
         if client is None:
@@ -255,8 +253,6 @@ class SIEModel:
         message = None
         result = None
         extra = {"temperature": 0, "top_p": 1}
-        if self.reasoning_effort is not None:
-            extra["reasoning_effort"] = self.reasoning_effort
         try:
             result = self.client.chat_completions(self.identity, prepared,
                 max_completion_tokens=max_tokens, extra_body=extra,

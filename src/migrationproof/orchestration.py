@@ -145,16 +145,25 @@ class EngineeringAgent:
             raise ToolRefusal("agent_requires_isolated_workspace")
         self.model, self.verifier, self.repository = model, verifier, repository
         self.retriever, self.budget, self.action_scope = retriever, budget, action_scope
-        if hasattr(model, "set_capabilities"):
-            actions = {"stop", "verify", "sql" if action_scope == "sql" else "patch"}
-            if repository:
+        self.source_inspected = False
+        self._configure_tools()
+
+    def _configure_tools(self):
+        if hasattr(self.model, "set_capabilities"):
+            actions = {"stop"}
+            if self.action_scope == "sql":
+                actions.update({"sql", "verify"})
+            elif self.source_inspected:
+                actions.update({"patch", "verify"})
+            if self.repository:
                 actions.update({"read", "find"})
-            if retriever:
+            if self.retriever:
                 actions.add("search")
-            model.set_capabilities(actions)
+            self.model.set_capabilities(actions)
 
     def run(self, problem):
         start = time.perf_counter()
+        self.source_inspected = False
         deadline = time.monotonic() + self.budget.wall_seconds
         if hasattr(self.verifier, "set_deadline"):
             self.verifier.set_deadline(deadline)
@@ -181,6 +190,8 @@ class EngineeringAgent:
             task = {"problem": problem, "readable": sorted(self.repository.readable) if self.repository else [],
                     "editable": sorted(self.repository.editable) if self.repository else [],
                     "attempt_limit": self.budget.max_attempts, "action_scope": self.action_scope}
+            if self.action_scope == "repository":
+                task["required_first_step"] = "Read an editable source file before proposing any patch. Choose one small investigative action now."
             task_json = json.dumps(task, ensure_ascii=True)
             if len(SYSTEM) + len(task_json) > self.budget.context_chars - 500:
                 report["error"] = "task_context_budget_exceeded"
@@ -213,6 +224,7 @@ class EngineeringAgent:
                                 {"role": "user", "content": json.dumps({"observations": transcript})}]
                     try:
                         model_start = time.perf_counter()
+                        self._configure_tools()
                         if hasattr(self.model, "timeout"):
                             self.model.timeout = min(self.model.timeout, max(0.01, deadline-time.monotonic()))
                         reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
@@ -264,6 +276,8 @@ class EngineeringAgent:
                                 raise ToolRefusal("line_budget_exceeded")
                             lines = self.repository.read(args["path"]).splitlines(True)
                             content = "".join(lines[first-1:last])[:8000]
+                            if args["path"] in self.repository.editable and content.strip():
+                                self.source_inspected = True
                             identity = digest(args["path"]+str(first)+content)
                             known_evidence.add(identity)
                             observation.update(id=identity, path=args["path"], start_line=first, text=content)
@@ -289,6 +303,8 @@ class EngineeringAgent:
                         elif decision.action == "patch":
                             if self.action_scope != "repository" or self.repository is None or set(args) != {"edits"}:
                                 raise ToolRefusal("patch_not_authorized")
+                            if not self.source_inspected:
+                                raise ToolRefusal("source_inspection_required")
                             edits = [Edit(**edit) for edit in args["edits"]]
                             observation["patch_sha256"] = self.repository.apply(edits)
                             changed = True
@@ -310,14 +326,16 @@ class EngineeringAgent:
                                     report["candidate_sql"] = candidate
                         history.add("tool", tool=decision.action, outcome="ok",
                                     observation_sha256=digest(json.dumps(observation, sort_keys=True)))
-                    except Exception:
+                    except Exception as error:
                         # No raw exception text crosses the audit/model boundary.
-                        observation = {"action": decision.action, "error": "tool_refused_or_failed"}
+                        code = "source_inspection_required" if isinstance(error, ToolRefusal) and str(error) == "source_inspection_required" else "tool_refused_or_failed"
+                        observation = {"action": decision.action, "error": code}
                         history.add("tool", tool=decision.action, outcome="refused")
                     observations.append(observation)
                     if report["status"] == "verified_repair":
                         break
         report.update(attempts=attempts, seconds=time.perf_counter()-start,
+                      source_inspected=self.source_inspected,
                       usage={**totals, "complete": not missing_usage}, actions=history.events,
                       evidence_ids=sorted(known_evidence),
                       patch=self.repository.diff() if self.repository else "")
