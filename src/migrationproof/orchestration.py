@@ -170,6 +170,7 @@ class EngineeringAgent:
                     details_sha256=digest(json.dumps(baseline.details, sort_keys=True)))
         report = {"status": "unresolved", "model": self.model.identity,
                   "baseline": asdict(baseline), "problem_sha256": digest(json.dumps(problem, sort_keys=True))}
+        report["model_settings"] = getattr(self.model, "settings", {})
         report["runtime"] = {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
                              "duckdb": version("duckdb"), "sqlglot": version("sqlglot")}
         if baseline.accepted:
@@ -217,9 +218,17 @@ class EngineeringAgent:
                         reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
                     except Exception as error:
                         details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
+                        usage = details.get("reported_usage", {})
+                        failure_tokens = {"input_tokens": usage.get("prompt_tokens", usage.get("input_tokens")),
+                                          "output_tokens": usage.get("completion_tokens", usage.get("output_tokens"))}
+                        for name, value in failure_tokens.items():
+                            if type(value) is int and value >= 0:
+                                totals[name] += value
+                            else:
+                                failure_tokens[name] = None
+                                missing_usage = True
                         history.add("model_failure", outcome="refused", seconds=time.perf_counter()-model_start,
-                                    input_tokens=None, output_tokens=None, details=details)
-                        missing_usage = True
+                                    **failure_tokens, details=details, provider_usage=usage)
                         report["error"] = "model_request_failed"
                         report["error_details"] = details
                         break
