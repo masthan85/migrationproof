@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MigrationProof local secrets and outputs
+.env
+.env.*
+!.env.example
+artifacts/
