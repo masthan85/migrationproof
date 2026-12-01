@@ -84,3 +84,19 @@ Get-Content benchmarks/qwen-256k-8541-timeout150.json -Raw | ConvertFrom-Json | 
 
 Use the existing SIE key, prepared checkout and image variables. Output/patch
 limits and independent verification remain unchanged. Live success is unverified.
+
+## Investigation with no patch attempts
+
+The live 8541 larger-context trial completed 12 decisions (five reads, seven
+finds), with no patch and no request error. It exhausted the step budget; it did
+not demonstrate a repair. Reports now state step_budget_exhausted explicitly.
+Find observations include their approved file and literal query alongside matches,
+including empty results, so the model can associate each result with its request.
+Every decision receives the current step and remaining step count.
+
+Three identical successful read/find/search requests with identical results stop
+with repeated_investigation_without_progress. The second occurrence warns the
+model to choose another action or stop. A candidate/verification action clears
+the investigation counters because source state may have changed. Step, token,
+patch, independent-verification and human-approval limits remain authoritative.
+This control prevents repeated calls; it does not force or prove a repair.

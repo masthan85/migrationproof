@@ -177,10 +177,12 @@ def main(argv=None):
                               issue=case.issue, competition_qualified=False)
                 if args.command == "probe-repository":
                     result["agent_status"] = result["status"]
-                    ready = not result.get("error") and any(
+                    ready = result.get("error") in {None, "step_budget_exhausted"} and any(
                         e.get("action") == "tool" and e.get("outcome") == "ok"
                         and e.get("tool") in {"read", "find", "search"} for e in result.get("actions", []))
                     result.update(probe_only=True, status="investigation_ready" if ready else result["status"])
+                    if ready:
+                        result.pop("error", None)
         else:
             if not args.problem:
                 raise ToolRefusal("problem_file_required")

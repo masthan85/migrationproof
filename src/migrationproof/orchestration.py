@@ -171,6 +171,7 @@ class EngineeringAgent:
             self.retriever.set_deadline(deadline)
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
+        investigation_repeats = {}
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
@@ -212,7 +213,14 @@ class EngineeringAgent:
                     if attempts >= self.budget.max_attempts or time.perf_counter()-start > self.budget.wall_seconds:
                         report["error"] = "agent_budget_exhausted"
                         break
-                    remaining = self.budget.context_chars - len(SYSTEM) - len(task_json) - 100
+                    step_task = dict(task)
+                    if self.action_scope == "repository" and self.source_inspected:
+                        step_task.pop("required_first_step", None)
+                        step_task["next_step_guidance"] = (
+                            "Source inspection completed. Propose an evidence-based patch when ready; "
+                            "use different investigation actions only when more evidence is needed, or stop.")
+                    step_task_json = json.dumps(step_task, ensure_ascii=True)
+                    remaining = self.budget.context_chars - len(SYSTEM) - len(step_task_json) - 100
                     transcript = []
                     for observation in reversed(observations):
                         encoded = json.dumps(observation, ensure_ascii=True)
@@ -220,8 +228,10 @@ class EngineeringAgent:
                             transcript.insert(0, observation)
                             remaining -= len(encoded)
                     messages = [{"role": "system", "content": SYSTEM},
-                                {"role": "user", "content": task_json},
-                                {"role": "user", "content": json.dumps({"observations": transcript})}]
+                                {"role": "user", "content": step_task_json},
+                                {"role": "user", "content": json.dumps({"observations": transcript,
+                                    "step": step+1, "step_limit": self.budget.max_steps,
+                                    "remaining_steps": self.budget.max_steps-step-1})}]
                     try:
                         model_start = time.perf_counter()
                         self._configure_tools()
@@ -288,6 +298,7 @@ class EngineeringAgent:
                             if not isinstance(query, str) or not 1 <= len(query) <= 120:
                                 raise ToolRefusal("find_budget_exceeded")
                             lines = self.repository.read(args["path"]).splitlines()
+                            observation.update(path=args["path"], query=query)
                             observation["matches"] = [{"line": i+1, "text": line[:400]}
                                 for i, line in enumerate(lines) if query.casefold() in line.casefold()][:10]
                         elif decision.action == "search":
@@ -314,6 +325,7 @@ class EngineeringAgent:
                         else:
                             raise ToolRefusal("unknown_action")
                         if decision.action in {"sql", "patch", "verify"}:
+                            investigation_repeats.clear()
                             attempts += 1
                             verified = self.verifier.verify(candidate)
                             observation["verification"] = asdict(verified)
@@ -332,8 +344,21 @@ class EngineeringAgent:
                         observation = {"action": decision.action, "error": code}
                         history.add("tool", tool=decision.action, outcome="refused")
                     observations.append(observation)
+                    if decision.action in {"read", "find", "search"} or "error" in observation:
+                        signature = digest(json.dumps({"action": decision.action,
+                            "arguments": decision.arguments, "result": observation}, sort_keys=True))
+                        investigation_repeats[signature] = investigation_repeats.get(signature, 0)+1
+                        if investigation_repeats[signature] >= 3:
+                            report["error"] = ("repeated_tool_refusal" if "error" in observation
+                                               else "repeated_investigation_without_progress")
+                            break
+                        if investigation_repeats[signature] == 2:
+                            observations.append({"warning": "identical_investigation_repeated",
+                                "next_step": "Use the observed result to choose a different action or stop."})
                     if report["status"] == "verified_repair":
                         break
+                else:
+                    report.setdefault("error", "step_budget_exhausted")
         report.update(attempts=attempts, seconds=time.perf_counter()-start,
                       source_inspected=self.source_inspected,
                       usage={**totals, "complete": not missing_usage}, actions=history.events,
