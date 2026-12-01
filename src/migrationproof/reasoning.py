@@ -207,10 +207,18 @@ class SIEModel:
     """Superlinked reasoning/function calling, reusing the existing SIE subscription."""
     DEFAULT_MODEL = "zai-org/GLM-5.3-Flash:relay"
 
-    def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30):
+    def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30, reasoning_effort="auto"):
         if not model or not 0 < timeout <= 60:
             raise ValueError("Invalid reasoning model configuration")
         self.identity, self.timeout = model, timeout
+        if reasoning_effort not in {"auto", "provider_default", "low", "high", "max"}:
+            raise ValueError("Invalid reasoning effort")
+        family = model.rsplit("/", 1)[-1].split(":", 1)[0].lower()
+        if reasoning_effort == "auto":
+            self.reasoning_effort = "low" if family in {"glm-5.3", "glm-5.3-flash"} else None
+        else:
+            self.reasoning_effort = None if reasoning_effort == "provider_default" else reasoning_effort
+        self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default"}
         self.actions = {"read", "find", "search", "sql", "patch", "verify", "stop"}
         if client is None:
             if not os.getenv("SIE_API_KEY"):
@@ -234,7 +242,9 @@ class SIEModel:
         prepared = [dict(message) for message in messages]
         instruction = ("\nNative function tools take precedence over the JSON text format: call exactly one "
                        "allowed function per response. These are proposals, never direct executions. "
-                       "Do not call parallel tools. For text-only fallback use the JSON decision schema.")
+                       "Do not call parallel tools. Take one small action now: inspect relevant code or "
+                       "retrieve context before planning an entire repository repair. Do not try to solve "
+                       "the whole task before the next tool action. For text-only fallback use the JSON decision schema.")
         if prepared and prepared[0].get("role") == "system":
             prepared[0]["content"] += instruction
         else:
@@ -243,9 +253,13 @@ class SIEModel:
         stage = "request"
         finish_reason = None
         message = None
+        result = None
+        extra = {"temperature": 0, "top_p": 1}
+        if self.reasoning_effort is not None:
+            extra["reasoning_effort"] = self.reasoning_effort
         try:
             result = self.client.chat_completions(self.identity, prepared,
-                max_completion_tokens=max_tokens, extra_body={"temperature": 0, "top_p": 1},
+                max_completion_tokens=max_tokens, extra_body=extra,
                 tools=function_tools(self.actions), tool_choice="auto", parallel_tool_calls=False,
                 provision_timeout_s=self.timeout, read_timeout_s=self.timeout, max_oom_retries=0)
             stage = "response_choices"
@@ -253,6 +267,7 @@ class SIEModel:
                 raise ValueError()
             choice = result["choices"][0]
             finish_reason = choice.get("finish_reason")
+            message = choice.get("message")
             if choice.get("finish_reason") in {"length", "content_filter"}:
                 raise ValueError()
             message = choice["message"]
@@ -296,6 +311,7 @@ class SIEModel:
                               provider_usage=provider_usage)
         except Exception as error:
             details = safe_failure_details(error, stage)
+            details["reasoning_effort"] = self.reasoning_effort or "provider_default"
             if isinstance(finish_reason, str) and finish_reason in {"length", "content_filter", "stop", "tool_calls"}:
                 details["finish_reason"] = finish_reason
             if isinstance(message, dict):
@@ -304,13 +320,22 @@ class SIEModel:
                 details["content_type"] = type(content).__name__
                 details["content_chars"] = len(content) if isinstance(content, str) else 0
                 details["tool_call_count"] = len(calls) if isinstance(calls, list) else 0
+                reasoning = message.get("reasoning_content")
+                details["reasoning_chars"] = len(reasoning) if isinstance(reasoning, str) else 0
+            if isinstance(result, dict):
+                from .sie import Retrieval
+                try:
+                    details["reported_usage"] = Retrieval._reported_usage(result)
+                except (TypeError, ValueError, AttributeError):
+                    details["reported_usage"] = {}
             raise ModelFailure("sie_reasoning_request_failed", details=details) from None
 
 
 def configured_reasoner():
     provider = os.getenv("MIGRATIONPROOF_REASONING_PROVIDER", "sie")
     if provider == "sie":
-        return SIEModel(os.getenv("MIGRATIONPROOF_MODEL") or SIEModel.DEFAULT_MODEL)
+        return SIEModel(os.getenv("MIGRATIONPROOF_MODEL") or SIEModel.DEFAULT_MODEL,
+                        reasoning_effort=os.getenv("MIGRATIONPROOF_REASONING_EFFORT") or "auto")
     if provider == "chat":
         return ChatModel.from_environment()
     raise ModelFailure("unsupported_reasoning_provider")

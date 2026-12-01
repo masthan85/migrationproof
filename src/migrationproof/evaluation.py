@@ -24,6 +24,7 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
     if max_model_failures is not None and not 1 <= max_model_failures <= 10:
         raise ValueError("Invalid model failure limit")
     trials, fingerprints, conditions = [], {}, {}
+    model_settings_hash = None
     failures, aborted = 0, None
     for trial in range(repeats):
         if aborted:
@@ -56,6 +57,10 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
                         if model_identity is not None and model_identity != identity:
                             raise ValueError("reasoning_model_changed_between_conditions")
                         model_identity = identity
+                        settings_hash = digest(json.dumps(getattr(setup["model"], "settings", {}), sort_keys=True))
+                        if model_settings_hash is not None and model_settings_hash != settings_hash:
+                            raise ValueError("reasoning_settings_changed_between_conditions")
+                        model_settings_hash = settings_hash
                         actual_mode = getattr(setup.get("retriever"), "mode", "none")
                         if actual_mode != mode:
                             raise ValueError("retrieval_condition_mismatch")
