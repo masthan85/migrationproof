@@ -10,9 +10,9 @@ class Retrieval:
     def encode(self, text):
         return self.client.encode(os.getenv("SIE_EMBED_MODEL", "BAAI/bge-m3"), {"text": text})["dense"]
     def rerank(self, query, documents):
-        from sie_sdk.types import Item
+        items = [{"id": str(i), "text": d} for i, d in enumerate(documents)]
         return self.client.score(os.getenv("SIE_RERANK_MODEL", "Qwen/Qwen3-Reranker-0.6B"),
-            Item(text=query), [Item(text=d) for d in documents])
+            {"text": query}, items)
 
 def cosine(a,b):
     if len(a) != len(b):
