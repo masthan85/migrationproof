@@ -94,6 +94,8 @@ def main(argv=None):
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--attempts", type=int, default=3)
     parser.add_argument("--output-tokens", type=int, default=2048)
+    parser.add_argument("--wall-seconds", type=float, default=180,
+                        help="Agent scheduling budget in seconds, 1 through 1800")
     parser.add_argument("--max-model-failures", type=int, choices=range(0, 11), default=2,
                         help="Stop repeated model request failures; 0 disables the circuit breaker")
     parser.add_argument("--proposal")
@@ -121,7 +123,7 @@ def main(argv=None):
     try:
         budget = AgentBudget(max_steps=1 if args.command == "probe-repository" else 12,
                              max_attempts=1 if args.command == "probe-repository" else args.attempts,
-                             max_output_tokens=args.output_tokens)
+                             max_output_tokens=args.output_tokens, wall_seconds=args.wall_seconds)
         parent = Path(args.workspace)
         parent.mkdir(parents=True, exist_ok=True)
         if args.command in {"prepare", "index", "run-repository", "probe-repository", "evaluate-repository", "apply-reviewed"}:

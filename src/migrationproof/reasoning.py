@@ -94,7 +94,7 @@ class ChatModel:
             raise ValueError("HTTPS or an explicit local endpoint is required")
         if parsed.username or parsed.password or parsed.query or parsed.fragment or not parsed.hostname:
             raise ValueError("Credentials and query strings are forbidden in model URLs")
-        if not model or not 0 < timeout <= 60:
+        if not model or not 0 < timeout <= 180:
             raise ValueError("Invalid model configuration")
         self.endpoint, self.identity, self.timeout = endpoint, model, timeout
         self._key, self._opener = api_key, opener or build_opener(NoRedirect())
@@ -105,7 +105,7 @@ class ChatModel:
         model = os.getenv("MIGRATIONPROOF_MODEL")
         if not endpoint or not model:
             raise ModelFailure("reasoning_model_not_configured")
-        return cls(endpoint, model, os.getenv("MIGRATIONPROOF_MODEL_API_KEY"))
+        return cls(endpoint, model, os.getenv("MIGRATIONPROOF_MODEL_API_KEY"), timeout=_configured_timeout())
 
     def decide(self, messages, *, max_tokens):
         if not 1 <= max_tokens <= 4096:
@@ -208,7 +208,7 @@ class SIEModel:
     DEFAULT_MODEL = "zai-org/GLM-5.3-Flash:relay"
 
     def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30, reasoning_effort="auto"):
-        if not model or not 0 < timeout <= 60:
+        if not model or not 0 < timeout <= 180:
             raise ValueError("Invalid reasoning model configuration")
         self.identity, self.timeout = model, timeout
         if reasoning_effort not in {"auto", "provider_default", "low", "high", "max"}:
@@ -308,6 +308,7 @@ class SIEModel:
         except Exception as error:
             details = safe_failure_details(error, stage)
             details["reasoning_effort"] = self.reasoning_effort or "provider_default"
+            details["request_timeout_seconds"] = self.timeout
             if isinstance(finish_reason, str) and finish_reason in {"length", "content_filter", "stop", "tool_calls"}:
                 details["finish_reason"] = finish_reason
             if isinstance(message, dict):
@@ -327,10 +328,20 @@ class SIEModel:
             raise ModelFailure("sie_reasoning_request_failed", details=details) from None
 
 
+def _configured_timeout():
+    try:
+        timeout = float(os.getenv("MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS", "30"))
+    except ValueError:
+        raise ModelFailure("model_timeout_must_be_between_0_and_180_seconds") from None
+    if not 0 < timeout <= 180:
+        raise ModelFailure("model_timeout_must_be_between_0_and_180_seconds")
+    return timeout
+
+
 def configured_reasoner():
     provider = os.getenv("MIGRATIONPROOF_REASONING_PROVIDER", "sie")
     if provider == "sie":
-        return SIEModel(os.getenv("MIGRATIONPROOF_MODEL") or SIEModel.DEFAULT_MODEL,
+        return SIEModel(os.getenv("MIGRATIONPROOF_MODEL") or SIEModel.DEFAULT_MODEL, timeout=_configured_timeout(),
                         reasoning_effort=os.getenv("MIGRATIONPROOF_REASONING_EFFORT") or "auto")
     if provider == "chat":
         return ChatModel.from_environment()

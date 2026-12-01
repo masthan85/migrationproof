@@ -35,7 +35,8 @@ def test_safe_sdk_failure_diagnostics_do_not_include_body_or_keys():
             raise APIError("sensitive message and request headers")
     report = EngineeringAgent(SIEModel(client=Client()), MemoryVerifier()).run({})
     assert report["error_details"] == {"stage": "request", "error_type": "APIError", "reasoning_effort": "provider_default",
-        "http_status": 400, "provider_code": "UNSUPPORTED_PARAMETER", "parameter": "parallel_tool_calls"}
+        "http_status": 400, "provider_code": "UNSUPPORTED_PARAMETER", "parameter": "parallel_tool_calls",
+        "request_timeout_seconds": 30}
     assert "sensitive message" not in json.dumps(report)
 
 
