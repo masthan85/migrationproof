@@ -54,3 +54,14 @@ def test_timeout_is_not_retried_and_has_safe_diagnostics():
     assert client.calls == 1 and report["error"] == "model_request_failed"
     assert 0 < report["error_details"]["request_timeout_seconds"] <= 150
     assert "private endpoint" not in json.dumps(report)
+
+
+def test_comparison_refuses_timeout_changes_with_same_model():
+    from migrationproof.evaluation import compare
+    from test_sie_reasoning_phase2 import Client, response
+    def factory(case, mode, trial):
+        model = SIEModel(client=Client(response('stop', {})), timeout=30 if trial == 0 else 150)
+        return {'problem': {}, 'model': model, 'verifier': MemoryVerifier()}
+    report = compare(['case'], factory, repeats=2, modes=('none',))
+    assert report['trials'][1]['status'] == 'blocked'
+    assert report['trials'][1]['success'] is None

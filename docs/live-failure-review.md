@@ -74,3 +74,25 @@ Do not merge on the assumption that all screenshots show one error, or that
 runs on the same explicit model/profile, phase timeout, token budget and agent
 budget. Changing model or profile is an experimental condition change; never
 combine those trials into one retrieval comparison.
+
+## Combined integration review
+
+The SIE adapter's appended instruction is now phase-aware as well as the agent's
+task message; it no longer tells an agent with completed source inspection to
+keep investigating. Initial request timeout is part of model_settings, so a
+comparative evaluation refuses timeout changes between conditions. The PowerShell
+benchmark runner now forwards -WallSeconds to the same CLI scheduling budget.
+Changing a process environment or opening a fresh terminal can still restore the
+original GLM/30-second defaults; configuration changes are not silently persisted.
+
+Review configuration used for the latest larger-context trial (not an automatic
+fallback and not a claim that this model can repair all cases): provider=sie,
+model=Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec,
+reasoning_effort=provider_default, phase timeout=150 seconds, output cap=4096,
+agent scheduling budget=600 seconds and patch attempts=2. Keep these fixed when
+comparing retrieval modes. Do not pool the prior GLM and bare-Qwen runs.
+
+An independent offline Docker recheck of all three pinned checkouts reproduced
+the expected defects while unchanged upstream tests passed 58/58, 13/13 and
+51/51. Those are baseline reproductions, not autonomous repairs. See
+sie-support-evidence.md for the redacted provider questions and known limitations.

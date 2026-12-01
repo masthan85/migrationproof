@@ -92,3 +92,16 @@ def test_real_sdk_multiturn_read_find_patch_preserves_protocol_and_verification(
     observations = json.loads(requests[2]['messages'][-1]['content'])['observations']
     assert observations[-1]['path'] == 'code.py' and observations[-1]['query'] == 'value'
     assert report['verification']['independent_passed'] and report['attempts'] == 1
+
+
+def test_native_instruction_respects_completed_inspection(tmp_path):
+    # The adapter's appended system instruction must not reintroduce the
+    # investigation-only instruction removed by the orchestrator's phase switch.
+    from migrationproof.reasoning import SIEModel
+    from test_sie_reasoning_phase2 import Client, response
+    client = Client(response('stop', {}))
+    SIEModel(client=client).decide([{'role': 'system', 'content': 'policy'},
+        {'role': 'user', 'content': 'Source inspection completed. Propose a patch when ready.'}], max_tokens=4096)
+    system = client.calls[0][1][0]['content']
+    assert 'current task phase' in system and 'Once source inspection is complete' in system
+    assert 'retrieve context before planning' not in system

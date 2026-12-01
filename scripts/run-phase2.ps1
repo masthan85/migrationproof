@@ -6,7 +6,8 @@ param(
     [string]$PythonExe = "",
     [string]$OutputRoot = "",
     [ValidateRange(0,10)][int]$MaxModelFailures = 2,
-    [ValidateRange(1,4096)][int]$OutputTokens = 2048
+    [ValidateRange(1,4096)][int]$OutputTokens = 2048,
+    [ValidateRange(1,1800)][int]$WallSeconds = 180
 )
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
@@ -63,7 +64,7 @@ foreach ($caseId in @('sqlglot-8541', 'sqlglot-8315', 'sqlglot-8946')) {
     & $PythonExe -m migrationproof.phase2 prepare --case $manifest --workspace work/phase2 --output $preparedPath
     if ($LASTEXITCODE -ne 0) { throw "Pinned checkout preparation failed for $caseId. Read the redacted preparation report." }
     $prepared = Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json
-    & $PythonExe -m migrationproof.phase2 evaluate-repository --case $manifest --checkout $prepared.checkout --image $ImageId --workspace work/phase2 --cache "$CacheRoot/$caseId" --repeats $Repeats --max-model-failures $MaxModelFailures --output-tokens $OutputTokens --output "$OutputRoot/$caseId.json"
+    & $PythonExe -m migrationproof.phase2 evaluate-repository --case $manifest --checkout $prepared.checkout --image $ImageId --workspace work/phase2 --cache "$CacheRoot/$caseId" --repeats $Repeats --max-model-failures $MaxModelFailures --output-tokens $OutputTokens --wall-seconds $WallSeconds --output "$OutputRoot/$caseId.json"
     if ($LASTEXITCODE -eq 3) { throw "Stopped repeated model errors. Read $OutputRoot/$caseId.json before spending more credits." }
     if ($LASTEXITCODE -ne 0) { throw "Evaluation setup failed for $caseId. Read $OutputRoot/$caseId.json." }
 }

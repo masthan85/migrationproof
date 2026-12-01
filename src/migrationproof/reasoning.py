@@ -216,7 +216,8 @@ class SIEModel:
         if reasoning_effort not in {"auto", "provider_default"}:
             raise ModelFailure("sie_gateway_reasoning_effort_unsupported_use_provider_default")
         self.reasoning_effort = None
-        self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default"}
+        self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default",
+                         "request_timeout_seconds": timeout}
         self.actions = {"read", "find", "search", "sql", "patch", "verify", "stop"}
         if client is None:
             if not os.getenv("SIE_API_KEY"):
@@ -240,9 +241,10 @@ class SIEModel:
         prepared = [dict(message) for message in messages]
         instruction = ("\nNative function tools take precedence over the JSON text format: call exactly one "
                        "allowed function per response. These are proposals, never direct executions. "
-                       "Do not call parallel tools. Take one small action now: inspect relevant code or "
-                       "retrieve context before planning an entire repository repair. Do not try to solve "
-                       "the whole task before the next tool action. For text-only fallback use the JSON decision schema.")
+                       "Do not call parallel tools. Take one small action consistent with the current "
+                       "task phase and observed evidence. Once source inspection is complete, propose a "
+                       "patch when ready rather than repeating investigation. For text-only fallback "
+                       "use the JSON decision schema.")
         if prepared and prepared[0].get("role") == "system":
             prepared[0]["content"] += instruction
         else:
