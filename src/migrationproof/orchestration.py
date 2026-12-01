@@ -215,11 +215,13 @@ class EngineeringAgent:
                         if hasattr(self.model, "timeout"):
                             self.model.timeout = min(self.model.timeout, max(0.01, deadline-time.monotonic()))
                         reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
-                    except Exception:
+                    except Exception as error:
+                        details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
                         history.add("model_failure", outcome="refused", seconds=time.perf_counter()-model_start,
-                                    input_tokens=None, output_tokens=None)
+                                    input_tokens=None, output_tokens=None, details=details)
                         missing_usage = True
                         report["error"] = "model_request_failed"
+                        report["error_details"] = details
                         break
                     decision = reply.decision
                     for name in totals:

@@ -13,7 +13,28 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 
 class ModelFailure(RuntimeError):
-    pass
+    def __init__(self, message, *, details=None):
+        super().__init__(message)
+        self.details = details or {}
+
+
+def safe_failure_details(error, stage):
+    details = {"stage": stage, "error_type": type(error).__name__}
+    if error.__cause__ is not None:
+        details["cause_type"] = type(error.__cause__).__name__
+    status = getattr(error, "status_code", getattr(error, "code", None))
+    if type(status) is int and 100 <= status <= 599:
+        details["http_status"] = status
+    allowed_codes = {"INVALID_REQUEST", "UNSUPPORTED_PARAMETER", "MODEL_NOT_FOUND", "INSUFFICIENT_CREDITS",
+                     "RELAY_UNAVAILABLE", "RATE_LIMIT", "PROVISIONING", "MODEL_LOADING", "INPUT_TOO_LONG",
+                     "RESOURCE_EXHAUSTED", "UPSTREAM_ERROR", "INTERNAL_ERROR", "AUTHENTICATION_ERROR"}
+    code = getattr(error, "code", None)
+    if isinstance(code, str) and code in allowed_codes:
+        details["provider_code"] = code
+    param = getattr(error, "param", None)
+    if isinstance(param, str) and param in {"parallel_tool_calls", "tools", "tool_choice", "max_completion_tokens", "model", "messages", "temperature", "top_p"}:
+        details["parameter"] = param
+    return details
 
 
 @dataclass(frozen=True)
@@ -97,26 +118,28 @@ class ChatModel:
         if self._key:
             headers["Authorization"] = "Bearer " + self._key
         request = Request(self.endpoint, data=payload, headers=headers, method="POST")
+        stage = "request"
         try:
             with self._opener.open(request, timeout=self.timeout) as response:
                 raw = response.read(65_537)
+            stage = "response_validation"
             if len(raw) > 65_536:
                 raise ValueError()
             value = json.loads(raw)
             content = value["choices"][0]["message"]["content"]
             decision = Decision.parse(content)
             validate_arguments(decision.action, decision.arguments)
-            usage = value.get("usage", {})
+            usage = value.get("usage") or {}
             tokens = [usage.get("prompt_tokens"), usage.get("completion_tokens")]
             if any(t is not None and (type(t) is not int or t < 0) for t in tokens):
                 raise ValueError()
             cost = usage.get("cost")
             if cost is not None and (type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0):
                 raise ValueError()
-            return ModelReply(decision, value.get("model", self.identity), *tokens, cost)
-        except Exception:
+            return ModelReply(decision, value.get("model") or self.identity, *tokens, cost)
+        except Exception as error:
             # Provider exceptions can contain authorization headers or echoed prompts.
-            raise ModelFailure("model_request_failed") from None
+            raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
 
 
 def _strict_object(pairs):
@@ -217,23 +240,30 @@ class SIEModel:
         else:
             prepared.insert(0, {"role": "system", "content": instruction})
         start = time.perf_counter()
+        stage = "request"
+        finish_reason = None
+        message = None
         try:
             result = self.client.chat_completions(self.identity, prepared,
                 max_completion_tokens=max_tokens, extra_body={"temperature": 0, "top_p": 1},
                 tools=function_tools(self.actions), tool_choice="auto", parallel_tool_calls=False,
                 provision_timeout_s=self.timeout, read_timeout_s=self.timeout, max_oom_retries=0)
+            stage = "response_choices"
             if len(result.get("choices", [])) != 1:
                 raise ValueError()
             choice = result["choices"][0]
+            finish_reason = choice.get("finish_reason")
             if choice.get("finish_reason") in {"length", "content_filter"}:
                 raise ValueError()
             message = choice["message"]
+            stage = "tool_call_validation"
             calls = message.get("tool_calls") or []
             if calls:
                 if len(calls) != 1 or calls[0].get("type") != "function":
                     raise ValueError()
                 function = calls[0]["function"]
                 action, raw = function["name"], function["arguments"]
+                stage = "tool_arguments"
                 if action not in self.actions or not isinstance(raw, str) or len(raw) > 65_536:
                     raise ValueError()
                 args = json.loads(raw, object_pairs_hook=_strict_object)
@@ -244,6 +274,7 @@ class SIEModel:
                 decision = Decision.parse(json.dumps({"action": action, "arguments": args,
                                                      "evidence_ids": evidence}))
             else:
+                stage = "text_decision"
                 content = message.get("content")
                 if not isinstance(content, str) or len(content) > 65_536:
                     raise ValueError()
@@ -251,19 +282,29 @@ class SIEModel:
                 if decision.action not in self.actions:
                     raise ValueError()
                 validate_arguments(decision.action, decision.arguments)
-            usage = result.get("usage", {})
+            stage = "usage_validation"
+            usage = result.get("usage") or {}
             tokens = [usage.get("prompt_tokens"), usage.get("completion_tokens")]
             if any(t is not None and (type(t) is not int or t < 0) for t in tokens):
                 raise ValueError()
             from .sie import Retrieval
             provider_usage = Retrieval._reported_usage(result)
-            model = result.get("model", self.identity)
+            model = result.get("model") or self.identity
             if not isinstance(model, str) or len(model) > 256:
                 raise ValueError()
             return ModelReply(decision, model, *tokens, latency_seconds=time.perf_counter()-start,
                               provider_usage=provider_usage)
-        except Exception:
-            raise ModelFailure("sie_reasoning_request_failed") from None
+        except Exception as error:
+            details = safe_failure_details(error, stage)
+            if isinstance(finish_reason, str) and finish_reason in {"length", "content_filter", "stop", "tool_calls"}:
+                details["finish_reason"] = finish_reason
+            if isinstance(message, dict):
+                content = message.get("content")
+                calls = message.get("tool_calls")
+                details["content_type"] = type(content).__name__
+                details["content_chars"] = len(content) if isinstance(content, str) else 0
+                details["tool_call_count"] = len(calls) if isinstance(calls, list) else 0
+            raise ModelFailure("sie_reasoning_request_failed", details=details) from None
 
 
 def configured_reasoner():

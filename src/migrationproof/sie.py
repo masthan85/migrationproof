@@ -38,8 +38,8 @@ class Retrieval:
     @staticmethod
     def _reported_usage(result):
         from .context import _usage
-        request = result.get("request", {})
-        values = {**result.get("usage", {}), **request.get("usage", {})}
+        request = result.get("request") or {}
+        values = {**(result.get("usage") or {}), **(request.get("usage") or {})}
         if "credits_debited" in request:
             values["credits_debited"] = request["credits_debited"]
         if "credits_debited_decimal" in request:

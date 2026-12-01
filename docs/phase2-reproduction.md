@@ -92,6 +92,10 @@ python -m migrationproof.phase2 evaluate-sql --problem cases/reasoning-division.
 ```
 
 These last two commands are **smoke tests**, never qualifying repository cases.
+For a long or failing run, see [evaluation troubleshooting](evaluation-troubleshooting.md).
+The updated runner shows per-trial progress, checkpoints results, preserves
+previous runs in separate timestamped directories and stops repeated model
+request failures. Diagnose one model smoke call before restarting a full run.
 `benchmarks/phase2-availability.json` records this environment's two-repeat
 availability run: reasoning conditions are blocked, while deterministic SQL
 repair is actually measured. Missing conditions have null success rates and zero
