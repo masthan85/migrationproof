@@ -95,10 +95,14 @@ The scripted models in those tests are explicitly test doubles; they are not
 live reasoning measurements. A real SQLite/DuckDB integration verifies a model
 proposal through independent engine execution.
 
-Latest complete local run: **103 passed, 1 skipped in 42.37 seconds**. The skipped
+Initial Phase 2 local run: **103 passed, 1 skipped in 42.37 seconds**. The skipped
 test requires Windows symlink-creation privilege. All original 36 regressions are
 included. The PowerShell runner also passed its parser check. SIE reasoning
 tests use SDK-contract test doubles and do not claim a live generation result.
+
+The subsequent full-request review passed **111 tests, with one skip, in 48.77
+seconds**, plus all 16 focused final retrieval checks. See `request-review.md`
+and `benchmarks/prompt-review-verification.json` for the latest review results.
 
 The initial restricted run could not access Docker or fetch Git repositories.
 During the subsequent request review, approved execution successfully accessed
