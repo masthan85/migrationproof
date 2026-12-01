@@ -1,0 +1,99 @@
+[
+  {
+    "issue": 8541,
+    "source_dialect": "sqlite",
+    "target_dialect": "duckdb",
+    "sql": "SELECT MAX(a,b) FROM t",
+    "translated": "SELECT CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE GREATEST(a, b) END FROM t",
+    "source": [
+      [
+        5
+      ],
+      [
+        7
+      ],
+      [
+        null
+      ]
+    ],
+    "target": [
+      [
+        5
+      ],
+      [
+        7
+      ],
+      [
+        null
+      ]
+    ],
+    "error": null,
+    "reproduced": false,
+    "url": "https://github.com/tobymao/sqlglot/issues/8541",
+    "sqlglot": "30.36.0",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "agent_supported": false,
+    "qualification": "historical_reproduction_only_not_submission_qualified",
+    "historical_release_commit": "2e86ded7d0f6474e9041882058358616fb911464",
+    "historical_snapshot_agent_supported": true,
+    "qualifies": false
+  },
+  {
+    "issue": 8315,
+    "source_dialect": "duckdb",
+    "target_dialect": "sqlite",
+    "sql": "SELECT GREATEST(a,b) AS hi, LEAST(a,b) AS lo FROM t",
+    "translated": "SELECT MAX(COALESCE(a, b), COALESCE(b, a)) AS hi, MIN(COALESCE(a, b), COALESCE(b, a)) AS lo FROM t",
+    "source": [
+      [
+        1,
+        1
+      ]
+    ],
+    "target": [
+      [
+        1,
+        1
+      ]
+    ],
+    "reproduced": false,
+    "url": "https://github.com/tobymao/sqlglot/issues/8315",
+    "sqlglot": "30.36.0",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "agent_supported": false,
+    "qualification": "historical_reproduction_only_not_submission_qualified",
+    "historical_release_commit": "2e86ded7d0f6474e9041882058358616fb911464",
+    "historical_snapshot_agent_supported": true,
+    "qualifies": false
+  },
+  {
+    "issue": 8946,
+    "source_dialect": "sqlite",
+    "target_dialect": "duckdb",
+    "sql": "SELECT a / b FROM t",
+    "translated": "SELECT CAST(TRUNC(\"t\".\"a\" / NULLIF(\"t\".\"b\", 0)) AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+    "source": [
+      [
+        null
+      ]
+    ],
+    "target": [
+      [
+        null
+      ]
+    ],
+    "error": null,
+    "reproduced": false,
+    "url": "https://github.com/tobymao/sqlglot/issues/8946",
+    "sqlglot": "30.36.0",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "agent_supported": false,
+    "qualification": "historical_reproduction_only_not_submission_qualified",
+    "historical_release_commit": "2e86ded7d0f6474e9041882058358616fb911464",
+    "historical_snapshot_agent_supported": true,
+    "qualifies": false
+  }
+]
