@@ -2,10 +2,34 @@ param(
     [int]$Repeats = 3,
     [switch]$BuildEvaluator,
     [string]$ImageId = "",
-    [string]$CacheRoot = "work/phase2-live-cache"
+    [string]$CacheRoot = "work/phase2-live-cache",
+    [string]$PythonExe = ""
 )
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
+if (-not $PythonExe) {
+    $projectPython = Join-Path (Get-Location) '.venv/Scripts/python.exe'
+    if (Test-Path -LiteralPath $projectPython -PathType Leaf) {
+        $PythonExe = $projectPython
+    } else {
+        $PythonExe = (Get-Command python -ErrorAction Stop).Source
+    }
+}
+if (-not (Test-Path -LiteralPath $PythonExe -PathType Leaf)) {
+    throw "Python executable not found. Supply -PythonExe with your virtual environment's python.exe path."
+}
+$PythonExe = (Resolve-Path -LiteralPath $PythonExe).Path
+$importCheck = @'
+try:
+    import migrationproof.phase2
+except Exception:
+    raise SystemExit(1)
+'@
+& $PythonExe -c $importCheck
+if ($LASTEXITCODE -ne 0) {
+    throw "MigrationProof is not installed in the selected Python environment. Run: & '$PythonExe' -m pip install -e '.[test]'"
+}
+Write-Output "Using Python: $PythonExe"
 $provider = if ($env:MIGRATIONPROOF_REASONING_PROVIDER) { $env:MIGRATIONPROOF_REASONING_PROVIDER } else { 'sie' }
 if ($provider -notin @('sie', 'chat')) { throw "Reasoning provider must be sie or chat." }
 if ($provider -eq 'chat' -and (-not $env:MIGRATIONPROOF_MODEL_ENDPOINT -or -not $env:MIGRATIONPROOF_MODEL)) {
@@ -27,10 +51,10 @@ New-Item -ItemType Directory -Force work/phase2, benchmarks/phase2-live | Out-Nu
 foreach ($caseId in @('sqlglot-8541', 'sqlglot-8315', 'sqlglot-8946')) {
     $manifest = "cases/repository/$caseId.json"
     $preparedPath = "work/phase2/$caseId-prepared.json"
-    python -m migrationproof.phase2 prepare --case $manifest --workspace work/phase2 --output $preparedPath
+    & $PythonExe -m migrationproof.phase2 prepare --case $manifest --workspace work/phase2 --output $preparedPath
     if ($LASTEXITCODE -ne 0) { throw "Pinned checkout preparation failed for $caseId. Read the redacted preparation report." }
     $prepared = Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json
-    python -m migrationproof.phase2 evaluate-repository --case $manifest --checkout $prepared.checkout --image $ImageId --workspace work/phase2 --cache "$CacheRoot/$caseId" --repeats $Repeats --output "benchmarks/phase2-live/$caseId.json"
+    & $PythonExe -m migrationproof.phase2 evaluate-repository --case $manifest --checkout $prepared.checkout --image $ImageId --workspace work/phase2 --cache "$CacheRoot/$caseId" --repeats $Repeats --output "benchmarks/phase2-live/$caseId.json"
     if ($LASTEXITCODE -ne 0) { throw "Evaluation setup failed for $caseId. Read its redacted report." }
 }
 Write-Output 'Evaluation reports are in benchmarks/phase2-live. Review measured sample counts and blockers before drawing conclusions.'
