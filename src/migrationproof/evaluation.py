@@ -11,7 +11,7 @@ MODES = ("none", "lexical", "sie_embeddings", "sie_rerank", "deterministic")
 
 
 def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
-            model_identity=None):
+            model_identity=None, progress=None, checkpoint=None, max_model_failures=None):
     """factory(case_id, mode, trial) must create fresh verifier/workspace/model state.
 
     Returns {problem, verifier, model, repository?, retriever?, deterministic?}.
@@ -21,13 +21,22 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
         raise ValueError("Invalid evaluation sample budget")
     if set(modes) - set(MODES) or len(modes) != len(set(modes)):
         raise ValueError("Invalid evaluation modes")
+    if max_model_failures is not None and not 1 <= max_model_failures <= 10:
+        raise ValueError("Invalid model failure limit")
     trials, fingerprints, conditions = [], {}, {}
+    failures, aborted = 0, None
     for trial in range(repeats):
+        if aborted:
+            break
         for case_id in case_ids:
+            if aborted:
+                break
             for mode in modes:
                 start = time.perf_counter()
                 record = {"case": case_id, "mode": mode, "trial": trial,
                           "qualification": "not_qualified", "budget": asdict(budget)}
+                if progress:
+                    progress({"case": case_id, "mode": mode, "trial": trial, "state": "starting"})
                 try:
                     setup = factory(case_id, mode, trial)
                     fingerprint = digest(json.dumps(setup["problem"], sort_keys=True))
@@ -73,6 +82,26 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
                     from .measurements import summarize
                     record["metrics"] = record["report"].get("metrics", summarize(record["report"]))
                 trials.append(record)
+                model_failed = (record.get("report", {}).get("error") == "model_request_failed"
+                                or record.get("error_type") == "ModelFailure")
+                if model_failed:
+                    failures += 1
+                elif mode != "deterministic":
+                    failures = 0
+                if max_model_failures is not None and failures >= max_model_failures:
+                    aborted = {"reason": "repeated_model_request_failures", "after_trials": len(trials)}
+                if progress:
+                    progress({"case": case_id, "mode": mode, "trial": trial, "state": record["status"],
+                              "seconds": record["seconds"], "model_error": model_failed,
+                              "error_details": record.get("report", {}).get("error_details", {})})
+                if checkpoint:
+                    checkpoint(_evaluation_report(trials, modes, repeats, model_identity, len(case_ids), aborted))
+                if aborted:
+                    break
+    return _evaluation_report(trials, modes, repeats, model_identity, len(case_ids), aborted)
+
+
+def _evaluation_report(trials, modes, repeats, model_identity, case_count, aborted):
     summary = {}
     for mode in modes:
         measured = [t for t in trials if t["mode"] == mode and t["status"] == "measured"]
@@ -85,7 +114,9 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
         regression_total = sum(t.get("metrics", {}).get("regression_total") or 0 for t in measured)
         regression_passed = sum(t.get("metrics", {}).get("regression_passed") or 0 for t in measured)
         summary[mode]["regression_pass_rate"] = regression_passed / regression_total if regression_total else None
+        summary[mode]["not_run"] = case_count*repeats - sum(t["mode"] == mode for t in trials)
     return {"schema_version": 1, "kind": "controlled_agent_evaluation", "repeats": repeats,
+            "complete": len(trials) == case_count*repeats*len(modes) and aborted is None, "aborted": aborted,
             "model": model_identity, "qualifying_repository_cases": 0, "trials": trials,
             "summary": summary,
             "limitations": ["Supplied fixtures are finite evidence, not universal SQL equivalence.",

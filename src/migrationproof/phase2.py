@@ -4,6 +4,8 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import subprocess
+import os
+import tempfile
 from .case_runner import RepositoryCase, prepare, validate_checkout, DockerVerifier
 from .context import Evidence, ContextRetriever, RetrievalCache, index_repository
 from .evaluation import compare, MODES
@@ -91,13 +93,33 @@ def main(argv=None):
     parser.add_argument("--mode", choices=MODES, default="none")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--output-tokens", type=int, default=2048)
+    parser.add_argument("--max-model-failures", type=int, choices=range(0, 11), default=2,
+                        help="Stop repeated model request failures; 0 disables the circuit breaker")
     parser.add_argument("--proposal")
     parser.add_argument("--approve-shared-change", action="store_true")
     args = parser.parse_args(argv)
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    def checkpoint(report):
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent, delete=False) as stream:
+            temporary = stream.name
+            json.dump(report, stream, indent=2, allow_nan=False)
+        try:
+            os.replace(temporary, destination)
+        finally:
+            if Path(temporary).exists():
+                Path(temporary).unlink()
+    def progress(event):
+        label = f"[{event['case']}] repeat {event['trial']+1}/{args.repeats} {event['mode']}: {event['state']}"
+        if "seconds" in event:
+            label += f" ({event['seconds']:.1f}s)"
+        if event.get("model_error"):
+            details = event.get("error_details", {})
+            label += " MODEL ERROR " + "/".join(str(details[k]) for k in ("stage", "error_type", "cause_type", "http_status", "provider_code", "parameter", "finish_reason") if k in details)
+        print(label, flush=True)
     try:
-        budget = AgentBudget(max_attempts=args.attempts)
+        budget = AgentBudget(max_attempts=args.attempts, max_output_tokens=args.output_tokens)
         parent = Path(args.workspace)
         parent.mkdir(parents=True, exist_ok=True)
         if args.command in {"prepare", "index", "run-repository", "evaluate-repository", "apply-reviewed"}:
@@ -138,7 +160,8 @@ def main(argv=None):
                 return repository_setup(case, args.checkout, parent, args.evaluator, args.image, mode,
                                         Path(args.cache)/mode/f"trial-{trial}")
             if args.command == "evaluate-repository":
-                result = compare([case.id], factory, repeats=args.repeats, budget=budget)
+                result = compare([case.id], factory, repeats=args.repeats, budget=budget,
+                    checkpoint=checkpoint, progress=progress, max_model_failures=args.max_model_failures or None)
             else:
                 setup = factory(case.id, args.mode, 0)
                 result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
@@ -165,7 +188,8 @@ def main(argv=None):
                 return sql_setup(problem, mode, corpus, Path(args.cache)/mode/f"trial-{trial}")
             if args.command == "evaluate-sql":
                 result = compare([digest(json.dumps(problem, sort_keys=True))], factory,
-                                 repeats=args.repeats, budget=budget)
+                                 repeats=args.repeats, budget=budget, checkpoint=checkpoint,
+                                 progress=progress, max_model_failures=args.max_model_failures or None)
             else:
                 setup = factory("sql", args.mode, 0)
                 result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
@@ -173,7 +197,7 @@ def main(argv=None):
         destination.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
         if isinstance(result, dict) and result.get("patch"):
             destination.with_suffix(".diff").write_text(result["patch"], encoding="utf-8")
-        return 0
+        return 3 if isinstance(result, dict) and (result.get("aborted") or result.get("error") == "model_request_failed") else 0
     except Exception as error:
         result = {"status": "blocked", "error_type": type(error).__name__,
                   "diagnostic": str(error) if isinstance(error, (ToolRefusal, ModelFailure)) else
