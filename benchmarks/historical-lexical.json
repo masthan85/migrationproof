@@ -33,7 +33,7 @@
       },
       "error": "no_matching_retrieved_rule",
       "issue": 8541,
-      "seconds": 2.2231831999961287
+      "seconds": 1.4857511000009254
     },
     {
       "query_sha256": "c7f7d22eadd71a5063dafab41c3b9f953c831c36e91ab5fa4eb68f7920f3785b",
@@ -65,7 +65,7 @@
       },
       "error": "no_matching_retrieved_rule",
       "issue": 8315,
-      "seconds": 1.9351847000070848
+      "seconds": 1.5115870000154246
     },
     {
       "query_sha256": "99e9bc46f3806413fe1e7ae65188513b88800dc36b42fb6c3e1d9a2f3312d928",
@@ -101,7 +101,7 @@
         "extra_count": 0
       },
       "issue": 8946,
-      "seconds": 2.9050347000011243
+      "seconds": 2.4083073000074364
     }
   ],
   "tokens": null,

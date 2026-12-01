@@ -25,7 +25,7 @@
         "extra_count": 0
       },
       "issue": 8541,
-      "seconds": 3.466809200006537
+      "seconds": 2.0312962000025436
     },
     {
       "query_sha256": "c7f7d22eadd71a5063dafab41c3b9f953c831c36e91ab5fa4eb68f7920f3785b",
@@ -49,7 +49,7 @@
         "extra_count": 0
       },
       "issue": 8315,
-      "seconds": 2.993472699978156
+      "seconds": 1.7456348999985494
     },
     {
       "query_sha256": "99e9bc46f3806413fe1e7ae65188513b88800dc36b42fb6c3e1d9a2f3312d928",
@@ -70,7 +70,7 @@
         "extra_count": 0
       },
       "issue": 8946,
-      "seconds": 3.300217599986354
+      "seconds": 1.9034498000110034
     }
   ],
   "tokens": null,
