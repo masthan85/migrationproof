@@ -52,6 +52,7 @@ class Verification:
     regression_total: int
     diagnostic: str = ""
     available: bool = True
+    details: dict = field(default_factory=dict)
 
     @property
     def accepted(self):
@@ -80,27 +81,36 @@ class SQLVerifier:
 
     def verify(self, candidate_sql=None):
         passed, diagnostic = 0, "equivalent_on_supplied_fixtures"
+        details = {"source_sql": self.source_sql, "target_sql": candidate_sql or self.target_sql,
+                   "source_engine": self.source_engine, "target_engine": self.target_engine,
+                   "schema": [{"table": t.name, "columns": list(t.columns)}
+                              for t in self.fixtures[0]], "checks": []}
         for tables in self.fixtures:
             try:
                 remaining = self.deadline - time.monotonic()
                 if remaining <= 0:
-                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False)
+                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False, details)
                 source = execute(self.source_engine, self.source_sql, min(self.timeout, remaining), tables=tables)
                 remaining = self.deadline - time.monotonic()
                 if remaining <= 0:
-                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False)
+                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False, details)
                 target = execute(self.target_engine, candidate_sql or self.target_sql,
                                  min(self.timeout, remaining), tables=tables)
                 if source.error or target.error:
                     diagnostic = "source_"+source.error if source.error else "target_"+target.error
-                elif reconcile(source.rows, target.rows)["passed"]:
-                    passed += 1
+                    details["checks"].append({"source_error": source.error, "target_error": target.error,
+                        "source_error_type": source.error_type, "target_error_type": target.error_type})
                 else:
-                    diagnostic = "typed_results_differ"
+                    comparison = reconcile(source.rows, target.rows)
+                    details["checks"].append(comparison)
+                    if comparison["passed"]:
+                        passed += 1
+                    else:
+                        diagnostic = "typed_results_differ"
             except (ValueError, TypeError):
                 diagnostic = "unsafe_or_unverifiable_sql"
         return Verification(passed == len(self.fixtures), passed == len(self.fixtures),
-                            passed, len(self.fixtures), diagnostic)
+                            passed, len(self.fixtures), diagnostic, details=details)
 
 
 class ActionHistory:
@@ -148,12 +158,16 @@ class EngineeringAgent:
         deadline = time.monotonic() + self.budget.wall_seconds
         if hasattr(self.verifier, "set_deadline"):
             self.verifier.set_deadline(deadline)
+        if self.retriever and hasattr(self.retriever, "set_deadline"):
+            self.retriever.set_deadline(deadline)
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
-        history.add("baseline", verification=asdict(baseline))
+        audit_baseline = {k: v for k, v in asdict(baseline).items() if k != "details"}
+        history.add("baseline", verification=audit_baseline,
+                    details_sha256=digest(json.dumps(baseline.details, sort_keys=True)))
         report = {"status": "unresolved", "model": self.model.identity,
                   "baseline": asdict(baseline), "problem_sha256": digest(json.dumps(problem, sort_keys=True))}
         report["runtime"] = {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,
@@ -171,7 +185,18 @@ class EngineeringAgent:
                 report["error"] = "task_context_budget_exceeded"
             else:
                 observations.append({"verification": asdict(baseline)})
+                if self.retriever:
+                    try:
+                        records = self.retriever.search((json.dumps(problem)+" "+baseline.diagnostic)[:8000])
+                        known_evidence.update(r["id"] for r in records)
+                        observations.append({"action": "initial_retrieval", "evidence": records})
+                        history.add("tool", tool="search", outcome="ok", evidence_ids=[r["id"] for r in records])
+                    except Exception:
+                        report.update(status="blocked", error="initial_retrieval_failed")
+                        history.add("tool", tool="search", outcome="refused")
                 for step in range(self.budget.max_steps):
+                    if report["status"] == "blocked":
+                        break
                     if attempts >= self.budget.max_attempts or time.perf_counter()-start > self.budget.wall_seconds:
                         report["error"] = "agent_budget_exhausted"
                         break
@@ -266,6 +291,8 @@ class EngineeringAgent:
                             verified = self.verifier.verify(candidate)
                             observation["verification"] = asdict(verified)
                             report["verification"] = asdict(verified)
+                            if not verified.available:
+                                report.update(status="blocked", error="verification_backend_unavailable")
                             if verified.accepted:
                                 report["status"] = "verified_repair"
                                 if candidate is not None:
@@ -284,13 +311,19 @@ class EngineeringAgent:
                       evidence_ids=sorted(known_evidence),
                       patch=self.repository.diff() if self.repository else "")
         if missing_usage:
-            report["usage"] = {"input_tokens": None, "output_tokens": None, "complete": False}
+            report["usage"] = {"input_tokens": None, "output_tokens": None, "complete": False,
+                               "observed_input_tokens": totals["input_tokens"],
+                               "observed_output_tokens": totals["output_tokens"]}
         if self.retriever:
-            report["retrieval_events"] = self.retriever.events
+            report["retrieval_events"] = list(getattr(self.retriever, "events", []))
         if self.repository:
             report["target_fingerprint"] = self.repository.initial_fingerprint
             try:
                 report["edits"] = [asdict(e) for e in self.repository.review_edits()]
             except ToolRefusal:
                 report.update(edits=[], proposal_error="manual_patch_review_required")
+        from .measurements import summarize
+        report["metrics"] = summarize(report)
+        if hasattr(self.verifier, "events"):
+            report["verification_events"] = list(self.verifier.events)
         return report

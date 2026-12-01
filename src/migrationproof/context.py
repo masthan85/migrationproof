@@ -145,18 +145,36 @@ class ContextRetriever:
             self.embed_model = os.getenv("SIE_EMBED_MODEL", embed_model)
             self.rerank_model = os.getenv("SIE_RERANK_MODEL", rerank_model)
         self.events = []
+        self.deadline = float("inf")
+
+    def set_deadline(self, deadline):
+        self.deadline = deadline
+        if self.service and hasattr(self.service, "set_deadline"):
+            self.service.set_deadline(deadline)
+
+    def _check_deadline(self):
+        if time.monotonic() >= self.deadline:
+            raise ToolRefusal("retrieval_time_budget_exceeded")
 
     def _encode(self, text, identity):
+        self._check_deadline()
         key = json.dumps(["embedding", self.embed_model, identity, digest(text)])
         vector = self.cache.get(key) if self.cache else None
         hit = vector is not None
         usage = {}
         start = time.perf_counter()
         if not hit:
-            if hasattr(self.service, "encode_with_usage"):
-                vector, usage = self.service.encode_with_usage(text)
-            else:
-                vector = self.service.encode(text)
+            try:
+                if hasattr(self.service, "encode_with_usage"):
+                    vector, usage = self.service.encode_with_usage(text)
+                else:
+                    vector = self.service.encode(text)
+            except Exception:
+                self.events.append({"action": "embed", "cache_hit": False,
+                                    "seconds": time.perf_counter()-start, "usage": {}, "outcome": "failed"})
+                raise
+        self.events.append({"action": "embed", "cache_hit": hit,
+                            "seconds": time.perf_counter()-start, "usage": _usage(usage)})
         if hasattr(vector, "tolist"):
             vector = vector.tolist()
         if (not isinstance(vector, list) or not 0 < len(vector) <= 8192 or
@@ -164,11 +182,20 @@ class ContextRetriever:
             raise ToolRefusal("invalid_embedding")
         if self.cache and not hit:
             self.cache.put(key, vector)
-        self.events.append({"action": "embed", "cache_hit": hit,
-                            "seconds": time.perf_counter()-start, "usage": _usage(usage)})
         return vector
 
     def search(self, query):
+        start = time.perf_counter()
+        try:
+            return self._search(query)
+        except Exception:
+            self.events.append({"action": "search", "outcome": "failed",
+                                "seconds": time.perf_counter()-start,
+                                "evidence_ids": [], "mode": self.mode})
+            raise
+
+    def _search(self, query):
+        self._check_deadline()
         if not isinstance(query, str) or len(query) > 8000:
             raise ToolRefusal("retrieval_query_budget_exceeded")
         start = time.perf_counter()
@@ -180,6 +207,7 @@ class ContextRetriever:
             scores = [cosine(q, self._encode(e.text, e.revision+e.id)) for e in self.evidence]
         ranked = sorted(range(len(scores)), key=lambda i: (-scores[i], self.evidence[i].id))[:self.budget.shortlist]
         if self.mode == "sie_rerank":
+            self._check_deadline()
             rerank_start = time.perf_counter()
             key = json.dumps(["rerank", self.rerank_model, digest(query),
                               [(self.evidence[i].id, self.evidence[i].revision,
@@ -188,7 +216,15 @@ class ContextRetriever:
             hit = result is not None
             if not hit:
                 rerank = getattr(self.service, "rerank_with_usage", self.service.rerank)
-                raw = rerank(query, [self.evidence[i].text for i in ranked])
+                try:
+                    raw = rerank(query, [self.evidence[i].text for i in ranked])
+                except Exception:
+                    self.events.append({"action": "rerank", "cache_hit": False,
+                        "usage": {}, "outcome": "failed", "seconds": time.perf_counter()-rerank_start})
+                    raise
+                self.events.append({"action": "rerank", "cache_hit": False,
+                    "usage": _usage(raw.get("usage", {})) if isinstance(raw, dict) else {},
+                    "seconds": time.perf_counter()-rerank_start})
                 result = {"scores": raw["scores"], "usage": _usage(raw.get("usage", {}))}
             entries = result["scores"]
             if len(entries) != len(ranked):
@@ -203,9 +239,9 @@ class ContextRetriever:
             if self.cache and not hit:
                 self.cache.put(key, result)
             ranked = [i for i, score in sorted(rescored, key=lambda pair: (-pair[1], pair[0]))]
-            self.events.append({"action": "rerank", "cache_hit": hit,
-                                "usage": {} if hit else result["usage"],
-                                "seconds": time.perf_counter()-rerank_start})
+            if hit:
+                self.events.append({"action": "rerank", "cache_hit": True,
+                                    "usage": {}, "seconds": time.perf_counter()-rerank_start})
         output, remaining = [], self.budget.context_chars
         for index in ranked[:self.budget.top_k]:
             record = asdict(self.evidence[index])

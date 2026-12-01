@@ -69,6 +69,9 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
                     # Never turn missing credentials/backends into a measured failure/zero.
                     record.update(status="blocked", success=None, error_type=type(error).__name__)
                 record["seconds"] = time.perf_counter()-start
+                if "report" in record:
+                    from .measurements import summarize
+                    record["metrics"] = record["report"].get("metrics", summarize(record["report"]))
                 trials.append(record)
     summary = {}
     for mode in modes:
@@ -78,6 +81,10 @@ def compare(case_ids, factory, *, repeats=1, budget=AgentBudget(), modes=MODES,
                          "successes": sum(t["success"] for t in measured),
                          "success_rate": sum(t["success"] for t in measured)/len(measured) if measured else None,
                          "mean_seconds": statistics.mean(t["seconds"] for t in measured) if measured else None}
+        summary[mode]["mean_attempts"] = statistics.mean(t["report"].get("attempts", 0) for t in measured) if measured else None
+        regression_total = sum(t.get("metrics", {}).get("regression_total") or 0 for t in measured)
+        regression_passed = sum(t.get("metrics", {}).get("regression_passed") or 0 for t in measured)
+        summary[mode]["regression_pass_rate"] = regression_passed / regression_total if regression_total else None
     return {"schema_version": 1, "kind": "controlled_agent_evaluation", "repeats": repeats,
             "model": model_identity, "qualifying_repository_cases": 0, "trials": trials,
             "summary": summary,

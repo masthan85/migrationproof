@@ -27,6 +27,7 @@ def _runtime_paths(root):
                             check=True, timeout=5)
     return [name for name in result.stdout.decode().split("\x00") if name and
             not any(part.startswith(".") for part in Path(name).parts)
+            and (Path(root)/name).is_file()
             and Path(name).suffix.lower() not in {".gz", ".gif", ".png", ".jpg", ".jpeg", ".pdf"}
             and (Path(root)/name).stat().st_size <= 500_000]
 

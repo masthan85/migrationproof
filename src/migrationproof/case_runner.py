@@ -186,11 +186,13 @@ class DockerVerifier:
             fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER")), rows),),)
             independent = True
             diagnostic = "issue_derived_probes_passed"
+            details = {"queries": [], "regression_modules": list(self.case.regression_modules)}
             for query, translation in zip(queries, translations):
                 verifier = SQLVerifier(query, translation, source_engine=source_engine,
                                        target_engine=target_engine, fixtures=fixtures)
                 verifier.set_deadline(self.deadline)
                 result = verifier.verify()
+                details["queries"].append(result.details)
                 if not result.accepted:
                     independent, diagnostic = False, result.diagnostic
         except (ValueError, KeyError, IndexError, TypeError):
@@ -199,6 +201,7 @@ class DockerVerifier:
         count = re.search(r"Ran (\d+) tests?", regression_text or "")
         total = int(count.group(1)) if count else 1
         regression_passed = total if regression_code == 0 and count else 0
+        details["failed_test_ids"] = re.findall(r"^(?:FAIL|ERROR): ([A-Za-z_][A-Za-z_0-9.]*)", regression_text or "", re.MULTILINE)[:30]
         return Verification(independent and regression_passed == total, independent,
                             regression_passed, total,
-                            diagnostic if regression_passed == total else "upstream_regressions_failed")
+                            diagnostic if regression_passed == total else "upstream_regressions_failed", details=details)

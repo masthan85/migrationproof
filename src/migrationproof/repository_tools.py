@@ -89,7 +89,8 @@ class RepositoryTools:
         return self.path(name).read_text(encoding="utf-8")
 
     def fingerprint(self):
-        return digest(json.dumps({n: digest(self.read(n)) for n in sorted(self.readable)}, sort_keys=True))
+        return digest(json.dumps({n: hashlib.sha256(self.path(n).read_bytes()).hexdigest()
+                                  for n in sorted(self.readable)}, sort_keys=True))
 
     def apply(self, edits, *, approval=None):
         if not 0 < len(edits) <= 8 or len({e.path for e in edits}) != len(edits):

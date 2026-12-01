@@ -18,9 +18,12 @@ source revision, not a generated-SQL snapshot as the patch target.
   revision. Qualification must review whether that historical revision is accepted.
 
 The earlier 30.18.0 wheel experiments establish historical reproduction evidence
-only. No Phase 2 full-checkout failure, autonomous source patch, or upstream
-regression success has yet been measured in this restricted environment. The
-case harness produces those artifacts when run locally with Docker and a model.
+only. Subsequent approved Phase 2 execution fetched full pinned checkouts and
+reproduced all three behavioral failures, while their upstream regression suites
+passed (58/58, 13/13, 51/51). This is recorded in
+`benchmarks/phase2-repository-baselines.json`. Autonomous source patches remain
+unverified because the SIE key is unavailable to this process. The case harness
+can complete those trials locally with the same Docker image and a model.
 Do not count a candidate as completed until its recorded baseline fails, its
 agent-generated source diff passes independent engine checks, and its unchanged
 original regression suites pass. No known upstream solution is placed in the

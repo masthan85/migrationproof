@@ -72,8 +72,8 @@ a non-root user, read-only repository/evaluator mounts and root filesystem,
 512 MB memory, one CPU, 128 processes, a 64 MB temporary filesystem, dropped
 capabilities and no new privileges. Output is capped at 256 KB and timeouts clean
 up the container. Dependencies are installed during the explicitly requested image
-build, not during agent actions. The Dockerfile base tag is mutable; retain the
-resolved image ID in reports for reproducibility.
+build, not during agent actions. The Dockerfile base is pinned to the digest
+observed during the real evaluator build; reports also retain the resolved image ID.
 
 Upstream Python code is untrusted. Its container emits only candidate SQL, never
 a trusted success assertion. Host-side validation executes that SQL in fresh
@@ -98,7 +98,14 @@ text, known patch, future revision or evaluation oracle is supplied as context.
 Pretrained model knowledge cannot be excluded; this is an evaluation limitation.
 
 Retrieval has configurable chunk, shortlist, top-k and context budgets. Embedding
-and reranking caches include model identity, revision/content identity and query.
+and reranking modes now retrieve initial context before the first reasoning
+decision, so the supporting capability is actually used even when the model does
+not explicitly request a search. Further searches remain available within the
+step budget. Public failure details include emitted SQL, schema, typed comparison
+counts and safe error-class names. The audit stores hashes of those details,
+not their SQL or data values.
+
+Embedding and reranking caches include model identity, revision/content identity and query.
 Evaluation namespaces caches by mode and trial. Reusing the same cache directory
 across separate runs creates a warm-cache experiment; cache-hit events disclose it.
 Use a new `--cache` directory for a cold run. BGE-M3 and Qwen3 remain the defaults.

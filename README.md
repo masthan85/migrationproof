@@ -28,9 +28,10 @@ See [architecture and trust boundaries](docs/phase2-architecture.md) and
 [case provenance and evaluation methodology](docs/phase2-cases-and-methodology.md).
 
 Three pinned public source-repair candidates are registered. They are **not yet
-competition-qualified or completed autonomous repository repairs**. This agent's
-execution environment cannot access the user's Docker named pipe or live model
-credentials. Reports distinguish blocked conditions from actual measurements.
+competition-qualified or completed autonomous repository repairs**. Approved
+Docker execution now reproduces all three failures from full pinned checkouts;
+their existing upstream suites pass. Live SIE reasoning remains blocked by the
+missing key in this process. Reports distinguish these results from blocked trials.
 The user's successful live SIE historical replay is recorded separately in
 `benchmarks/user-reported-live-phase1.json`; it is not a Phase 2 result.
 

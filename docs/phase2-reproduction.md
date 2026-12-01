@@ -100,13 +100,16 @@ test requires Windows symlink-creation privilege. All original 36 regressions ar
 included. The PowerShell runner also passed its parser check. SIE reasoning
 tests use SDK-contract test doubles and do not claim a live generation result.
 
-After the user started Docker successfully, this execution environment rechecked
-it and received **permission denied** on the Windows Docker named pipe. The
-daemon is running for the user; it is not accessible to this restricted process.
-No attempt was made to bypass that restriction. Native Git fetch also lacked
-network access. The connected GitHub API verified main, the pinned upstream
-revision, its source tree and MIT licence, but that is not a full local checkout.
-Run the commands above in your local PowerShell to complete repository execution.
+The initial restricted run could not access Docker or fetch Git repositories.
+During the subsequent request review, approved execution successfully accessed
+Docker, built the evaluator image, fetched three complete pinned checkouts and
+reproduced all three independent behavioral failures. The unchanged upstream
+regression modules passed: 58/58 for 8541, 13/13 for 8315, and 51/51 for 8946.
+These counts overlap across case suites and are not 122 unique tests.
+See `benchmarks/phase2-repository-baselines.json` for actual SQL, comparison
+counts, safe error classes, image identity and container timings. The missing
+SIE key still prevents autonomous model-generated patch validation here. Run
+the commands above locally to complete those trials.
 
 This process lacks the SIE key, so default SIE reasoning and retrieval are blocked. No key was
 searched for, printed or committed. The user's previously successful live SIE
