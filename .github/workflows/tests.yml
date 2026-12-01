@@ -3,6 +3,8 @@ on: [push, pull_request]
 jobs:
   tests:
     runs-on: windows-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
     steps:
       - uses: actions/checkout@v4
         with:
