@@ -6,8 +6,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
+      - name: Verify checked out revision
+        shell: pwsh
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actualRevision = git rev-parse HEAD
+          if ($actualRevision -ne $env:EXPECTED_REVISION) { throw "Checkout revision mismatch" }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
