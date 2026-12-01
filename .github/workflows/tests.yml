@@ -1,0 +1,24 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: windows-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
+      - name: Verify checked out revision
+        shell: pwsh
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actualRevision = git rev-parse HEAD
+          if ($actualRevision -ne $env:EXPECTED_REVISION) { throw "Checkout revision mismatch" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest -q

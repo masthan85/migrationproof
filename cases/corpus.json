@@ -1,0 +1,8 @@
+[
+  {"id":"null_extrema", "rule":"null_extrema",
+   "text":"SQLite DuckDB SQL migration semantics MAX MIN GREATEST LEAST: SQLite scalar extrema propagate NULL; DuckDB extrema ignore NULL. Use dialect-aware translation and independent result verification.",
+   "source":"https://github.com/tobymao/sqlglot/issues/8315", "revision":"2e86ded7d0f6474e9041882058358616fb911464"},
+  {"id":"sqlite_division", "rule":"sqlite_division",
+   "text":"SQLite DuckDB SQL migration semantics SELECT a / b FROM t: integer division requires truncation and a zero denominator NULLIF guard. SELECT 5/2 should produce an integer.",
+   "source":"https://github.com/tobymao/sqlglot/issues/8946", "revision":"2e86ded7d0f6474e9041882058358616fb911464"}
+]
