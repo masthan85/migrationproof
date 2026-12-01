@@ -12,6 +12,16 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
+The PowerShell runner prefers `.venv\Scripts\python.exe` automatically, even
+when the environment is not activated. It checks the MigrationProof import
+before Docker builds or case preparation. You can choose another environment
+explicitly with `-PythonExe C:\path\to\venv\Scripts\python.exe`. If import fails,
+install the project using that same executable:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+```
+
 Default reasoning uses Superlinked with the existing SIE key. The default model
 is `zai-org/GLM-5.3-Flash:relay`; no additional API subscription is required.
 Use the same model across conditions. Do not put a real key in a command saved
