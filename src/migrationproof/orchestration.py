@@ -171,6 +171,7 @@ class EngineeringAgent:
             self.retriever.set_deadline(deadline)
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
+        investigation_repeats = {}
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
@@ -221,7 +222,9 @@ class EngineeringAgent:
                             remaining -= len(encoded)
                     messages = [{"role": "system", "content": SYSTEM},
                                 {"role": "user", "content": task_json},
-                                {"role": "user", "content": json.dumps({"observations": transcript})}]
+                                {"role": "user", "content": json.dumps({"observations": transcript,
+                                    "step": step+1, "step_limit": self.budget.max_steps,
+                                    "remaining_steps": self.budget.max_steps-step-1})}]
                     try:
                         model_start = time.perf_counter()
                         self._configure_tools()
@@ -288,6 +291,7 @@ class EngineeringAgent:
                             if not isinstance(query, str) or not 1 <= len(query) <= 120:
                                 raise ToolRefusal("find_budget_exceeded")
                             lines = self.repository.read(args["path"]).splitlines()
+                            observation.update(path=args["path"], query=query)
                             observation["matches"] = [{"line": i+1, "text": line[:400]}
                                 for i, line in enumerate(lines) if query.casefold() in line.casefold()][:10]
                         elif decision.action == "search":
@@ -314,6 +318,7 @@ class EngineeringAgent:
                         else:
                             raise ToolRefusal("unknown_action")
                         if decision.action in {"sql", "patch", "verify"}:
+                            investigation_repeats.clear()
                             attempts += 1
                             verified = self.verifier.verify(candidate)
                             observation["verification"] = asdict(verified)
@@ -332,8 +337,20 @@ class EngineeringAgent:
                         observation = {"action": decision.action, "error": code}
                         history.add("tool", tool=decision.action, outcome="refused")
                     observations.append(observation)
+                    if decision.action in {"read", "find", "search"} and "error" not in observation:
+                        signature = digest(json.dumps({"action": decision.action,
+                            "arguments": decision.arguments, "result": observation}, sort_keys=True))
+                        investigation_repeats[signature] = investigation_repeats.get(signature, 0)+1
+                        if investigation_repeats[signature] >= 3:
+                            report["error"] = "repeated_investigation_without_progress"
+                            break
+                        if investigation_repeats[signature] == 2:
+                            observations.append({"warning": "identical_investigation_repeated",
+                                "next_step": "Use the observed result to choose a different action or stop."})
                     if report["status"] == "verified_repair":
                         break
+                else:
+                    report.setdefault("error", "step_budget_exhausted")
         report.update(attempts=attempts, seconds=time.perf_counter()-start,
                       source_inspected=self.source_inspected,
                       usage={**totals, "complete": not missing_usage}, actions=history.events,
