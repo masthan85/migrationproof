@@ -250,7 +250,7 @@ class AnthropicModel:
     DEFAULT_MODEL = "claude-sonnet-5-5"
     ENDPOINT = "https://api.anthropic.com/v1/messages"
     API_VERSION = "2023-06-01"
-    REQUEST_MAX_TOKENS = 16_384
+    REQUEST_MAX_TOKENS = 16_000
     INPUT_USD_PER_MILLION = 2.0
     OUTPUT_USD_PER_MILLION = 10.0
 
