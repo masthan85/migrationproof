@@ -95,8 +95,11 @@ including empty results, so the model can associate each result with its request
 Every decision receives the current step and remaining step count.
 
 Three identical successful read/find/search requests with identical results stop
-with repeated_investigation_without_progress. The second occurrence warns the
-model to choose another action or stop. A candidate/verification action clears
-the investigation counters because source state may have changed. Step, token,
-patch, independent-verification and human-approval limits remain authoritative.
-This control prevents repeated calls; it does not force or prove a repair.
+with repeated_investigation_without_progress. After the second identical result,
+repository runs tell the model to use existing evidence to propose a patch or
+stop, and restrict the available functions to those two actions. The dispatcher
+still refuses anything outside its deterministic permissions; any patch is
+independently verified. A candidate/verification action clears the investigation
+counters because source state may have changed. Step, token, patch,
+independent-verification and human-approval limits remain authoritative. This
+control directs the next decision; it does not guarantee a repair.
