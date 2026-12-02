@@ -13,16 +13,17 @@ from .reasoning import AnthropicModel, ModelFailure, configured_reasoner
 from .repository_tools import RepositoryTools
 
 
+# Only the unchanged test runs inside the try: any exception from it, SystemExit included, is a failure.
 _CHECK_RUNNER = """import contextlib, io, json, runpy, sys
 try:
     sys.path.insert(0, '/repo')
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         runpy.run_path('/repo/test_calculator.py', run_name='__main__')
-    print(json.dumps({'fixture': 'pass'}))
-    raise SystemExit(0)
 except BaseException:
     print(json.dumps({'fixture': 'fail'}))
     raise SystemExit(1)
+print(json.dumps({'fixture': 'pass'}))
+raise SystemExit(0)
 """
 
 
