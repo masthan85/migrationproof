@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import os
 import tempfile
+import time
 from .case_runner import RepositoryCase, prepare, validate_checkout, DockerVerifier
 from .context import Evidence, ContextRetriever, RetrievalCache, index_repository
 from .evaluation import compare, MODES
@@ -78,6 +79,51 @@ def sql_setup(problem, mode, corpus, cache):
             "retriever": _retriever(corpus, mode, cache) if mode != "none" else None}
 
 
+def apply_reviewed(case, args, parent, budget):
+    """Independently check the exact human-reviewed diff before touching the target."""
+    if not args.approve_shared_change or not args.proposal or not args.checkout:
+        raise ToolRefusal("explicit_approval_proposal_and_target_required")
+    if not args.image or not args.reviewed_diff_sha256:
+        raise ToolRefusal("pinned_image_and_reviewed_diff_digest_required")
+    validate_checkout(case, args.checkout)
+    proposal_path = Path(args.proposal)
+    if proposal_path.stat().st_size > 2_000_000:
+        raise ToolRefusal("proposal_budget_exceeded")
+    proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+    if proposal.get("status") != "verified_repair" or proposal.get("revision") != case.revision:
+        raise ToolRefusal("only_verified_matching_revision_proposals_allowed")
+    expected_diff = proposal.get("patch")
+    if not isinstance(expected_diff, str) or not expected_diff or digest(expected_diff) != args.reviewed_diff_sha256:
+        raise ToolRefusal("reviewed_diff_digest_mismatch")
+
+    authority = ApprovalAuthority()
+    target = RepositoryTools(args.checkout, readable=case.readable, editable=case.editable,
+                             shared=True, authority=authority)
+    if proposal.get("target_fingerprint") != target.initial_fingerprint:
+        raise ToolRefusal("target_changed_since_review")
+    edits = [Edit(**record) for record in proposal["edits"]]
+    root = isolated_copy(args.checkout, parent, _runtime_paths(args.checkout))
+    isolated = RepositoryTools(root, readable=case.readable, editable=case.editable)
+    if isolated.initial_fingerprint != target.initial_fingerprint:
+        raise ToolRefusal("target_changed_since_review")
+    isolated.apply(edits)
+    if isolated.diff() != expected_diff:
+        raise ToolRefusal("proposal_edits_do_not_match_reviewed_diff")
+    verifier = DockerVerifier(root, args.evaluator, case, args.image)
+    verifier.set_deadline(time.monotonic() + budget.wall_seconds)
+    verification = verifier.verify()
+    if not verification.accepted:
+        raise ToolRefusal("reviewed_patch_reverification_failed")
+    validate_checkout(case, args.checkout)
+    if target.fingerprint() != target.initial_fingerprint:
+        raise ToolRefusal("target_changed_since_review")
+    approval = authority.approve(target, edits, human_confirmed=True)
+    return {"status": "applied_with_human_approval", "patch_sha256": target.apply(edits, approval=approval),
+            "reviewed_diff_sha256": args.reviewed_diff_sha256, "verification": asdict(verification),
+            "verification_events": list(verifier.events), "repository": case.repository, "revision": case.revision,
+            "shared_branch_committed": False, "shared_branch_pushed": False}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "probe-repository", "evaluate-sql", "evaluate-repository", "index", "apply-reviewed"])
@@ -99,6 +145,7 @@ def main(argv=None):
     parser.add_argument("--max-model-failures", type=int, choices=range(0, 11), default=2,
                         help="Stop repeated model request failures; 0 disables the circuit breaker")
     parser.add_argument("--proposal")
+    parser.add_argument("--reviewed-diff-sha256", help="SHA-256 of the UTF-8 diff explicitly reviewed by the operator")
     parser.add_argument("--approve-shared-change", action="store_true")
     args = parser.parse_args(argv)
     destination = Path(args.output)
@@ -118,7 +165,7 @@ def main(argv=None):
             label += f" ({event['seconds']:.1f}s)"
         if event.get("model_error"):
             details = event.get("error_details", {})
-            label += " MODEL ERROR " + "/".join(str(details[k]) for k in ("stage", "error_type", "cause_type", "http_status", "provider_code", "parameter", "finish_reason") if k in details)
+            label += " MODEL ERROR " + "/".join(str(details[k]) for k in ("stage", "validation_rule", "tool", "error_type", "cause_type", "http_status", "provider_code", "parameter", "finish_reason") if k in details)
         print(label, flush=True)
     try:
         budget = AgentBudget(max_steps=1 if args.command == "probe-repository" else 12,
@@ -131,25 +178,7 @@ def main(argv=None):
                 raise ToolRefusal("case_manifest_required")
             case = RepositoryCase.load(args.case)
         if args.command == "apply-reviewed":
-            if not args.approve_shared_change or not args.proposal or not args.checkout:
-                raise ToolRefusal("explicit_approval_proposal_and_target_required")
-            validate_checkout(case, args.checkout)
-            proposal_path = Path(args.proposal)
-            if proposal_path.stat().st_size > 2_000_000:
-                raise ToolRefusal("proposal_budget_exceeded")
-            proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
-            if proposal.get("status") != "verified_repair" or proposal.get("revision") != case.revision:
-                raise ToolRefusal("only_verified_matching_revision_proposals_allowed")
-            authority = ApprovalAuthority()
-            tools = RepositoryTools(args.checkout, readable=case.readable, editable=case.editable,
-                                    shared=True, authority=authority)
-            if proposal.get("target_fingerprint") != tools.fingerprint():
-                raise ToolRefusal("target_changed_since_review")
-            edits = [Edit(**record) for record in proposal["edits"]]
-            approval = authority.approve(tools, edits, human_confirmed=True)
-            result = {"status": "applied_with_human_approval", "patch_sha256": tools.apply(edits, approval=approval),
-                      "repository": case.repository, "revision": case.revision,
-                      "shared_branch_committed": False, "shared_branch_pushed": False}
+            result = apply_reviewed(case, args, parent, budget)
         elif args.command == "prepare":
             checkout = prepare(case, parent)
             result = {"status": "prepared", "checkout": str(checkout), "case": case.id, "revision": case.revision}

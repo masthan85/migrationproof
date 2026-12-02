@@ -29,6 +29,63 @@ def test_cli_human_approval_flag_is_required(tmp_path):
     assert json.loads(output.read_text())["diagnostic"] == "explicit_approval_proposal_and_target_required"
 
 
+@pytest.mark.parametrize("scenario", ["pass", "forged_diff", "forged_edits", "forged_proof"])
+def test_cli_rechecks_reviewed_diff_and_verification_before_writing(tmp_path, monkeypatch, scenario):
+    from types import SimpleNamespace
+    from migrationproof import phase2 as cli
+    from migrationproof.orchestration import Verification
+    from migrationproof.repository_tools import digest
+
+    checkout = tmp_path / "target"
+    checkout.mkdir()
+    source = checkout / "code.py"
+    source.write_text("value = 1\n")
+    case = SimpleNamespace(readable=("code.py",), editable=("code.py",),
+                           revision="a"*40, repository="https://example.invalid/repo")
+    monkeypatch.setattr(cli.RepositoryCase, "load", lambda _: case)
+    monkeypatch.setattr(cli, "validate_checkout", lambda *args: None)
+    monkeypatch.setattr(cli, "_runtime_paths", lambda _: ["code.py"])
+    class Verifier:
+        events = []
+        def __init__(self, root, *args):
+            self.root = root
+        def set_deadline(self, deadline):
+            pass
+        def verify(self):
+            assert source.read_text() == "value = 1\n"
+            assert (self.root / "code.py").read_text() == "value = 2\n"
+            passed = scenario != "forged_proof"
+            return Verification(passed, passed, int(passed), 1, "result")
+    monkeypatch.setattr(cli, "DockerVerifier", Verifier)
+    candidate_dir = tmp_path / "candidate"
+    candidate_dir.mkdir()
+    (candidate_dir / "code.py").write_text(source.read_text())
+    candidate = RepositoryTools(candidate_dir, readable=case.readable, editable=case.editable)
+    edits = [Edit("code.py", "value = 1", "value = 2")]
+    candidate.apply(edits)
+    diff = candidate.diff()
+    proposal = tmp_path / "proposal.json"
+    report_edits = [Edit("code.py", "value = 1", "value = 3")] if scenario == "forged_edits" else edits
+    proposal.write_text(json.dumps({"status": "verified_repair", "revision": case.revision,
+        "target_fingerprint": candidate.initial_fingerprint, "patch": diff, "edits": [asdict(edit) for edit in report_edits]}))
+    output = tmp_path / "result.json"
+    code = cli.main(["apply-reviewed", "--case", "unused", "--checkout", str(checkout),
+                     "--workspace", str(tmp_path/"work"), "--image", "sha256:"+"b"*64,
+                     "--approve-shared-change", "--proposal", str(proposal),
+                     "--reviewed-diff-sha256", digest(diff+"changed") if scenario == "forged_diff" else digest(diff),
+                     "--output", str(output)])
+    report = json.loads(output.read_text())
+    if scenario == "pass":
+        assert code == 0 and report["verification"]["independent_passed"]
+        assert source.read_text() == "value = 2\n"
+    else:
+        expected = {"forged_diff": "reviewed_diff_digest_mismatch",
+                    "forged_edits": "proposal_edits_do_not_match_reviewed_diff",
+                    "forged_proof": "reviewed_patch_reverification_failed"}[scenario]
+        assert code == 2 and report["diagnostic"] == expected
+        assert source.read_text() == "value = 1\n"
+
+
 def test_review_proposal_round_trips_exact_changes(tmp_path):
     source, target = tmp_path / "source", tmp_path / "target"
     source.mkdir()

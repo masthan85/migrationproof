@@ -78,11 +78,16 @@ can still have diffs. After reviewing a **verified** proposal, the following
 explicit approval applies its approved files to the prepared target checkout:
 
 ```powershell
-python -m migrationproof.phase2 apply-reviewed --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --proposal benchmarks/case-8541.json --approve-shared-change --output benchmarks/approval-8541.json
+$proposal = Get-Content benchmarks/case-8541.json -Raw | ConvertFrom-Json
+$proposal.patch
+# After reviewing the displayed patch:
+python -m migrationproof.phase2 apply-reviewed --case cases/repository/sqlglot-8541.json --checkout $prepared.checkout --proposal benchmarks/case-8541.json --image $imageId --reviewed-diff-sha256 $proposal.diff_sha256 --approve-shared-change --output benchmarks/approval-8541.json
 ```
 
-That command does not commit, push or merge. Omit the approval flag and it refuses
-the change. Any target edit after proposal creation invalidates approval.
+That command recomputes the diff and reruns the independent verifier in a fresh
+isolated copy before writing the target. It does not commit, push or merge.
+Omit the approval flag and it refuses the change. Any target edit after proposal
+creation invalidates approval.
 
 To exercise the reasoning transport before paying for full repository trials:
 
