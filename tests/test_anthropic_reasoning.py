@@ -1,5 +1,6 @@
 import io
 import json
+from urllib.error import HTTPError
 
 import pytest
 
@@ -96,6 +97,27 @@ def test_anthropic_transport_exception_is_redacted():
     assert "secret" not in str(error.value) + json.dumps(error.value.details)
 
 
+def test_anthropic_http_error_reports_safe_provider_diagnostics_only():
+    class ErrorOpener:
+        def open(self, request, timeout):
+            body = json.dumps({"type": "error", "error": {
+                "type": "invalid_request_error",
+                "message": "messages.0.content contains private prompt text and an api key sk-secret",
+            }, "request_id": "req_ABC123"}).encode()
+            raise HTTPError(request.full_url, 400, "Bad Request", {"request-id": "req_ABC123"}, io.BytesIO(body))
+
+    model = AnthropicModel(api_key="sk-secret", opener=ErrorOpener())
+    with pytest.raises(ModelFailure) as error:
+        model.decide([{"role": "user", "content": "private prompt text"}], max_tokens=512)
+    details = error.value.details
+    assert details["http_status"] == 400
+    assert details["provider_error_type"] == "invalid_request_error"
+    assert details["rejected_field"] == "messages.0.content"
+    assert details["provider_request_id"] == "req_ABC123"
+    serialized = json.dumps(details)
+    assert "private prompt" not in serialized and "sk-secret" not in serialized
+
+
 def test_anthropic_is_independently_selectable_without_changing_sie_settings(monkeypatch):
     monkeypatch.setenv("MIGRATIONPROOF_REASONING_PROVIDER", "anthropic")
     monkeypatch.setenv("SIE_API_KEY", "sie-placeholder")
@@ -189,21 +211,17 @@ def _failure_details(opener):
     return caught.value.details
 
 
-def test_anthropic_http_error_reports_provider_error_type_message_and_request_id():
+def test_anthropic_http_error_names_a_credit_refusal_without_copying_the_message():
     body = {"type": "error", "error": {"type": "invalid_request_error",
             "message": "Your credit balance is too low to access the Anthropic API. key sk-ant-api03-AbC_123-xyz"}}
     details = _failure_details(ErrorOpener(400, body))
     assert details["http_status"] == 400
     assert details["provider_error_type"] == "invalid_request_error"
-    assert "credit balance is too low" in details["provider_error_message"]
+    assert details["provider_error_reason"] == "credit_balance_too_low"
     assert details["provider_request_id"] == "req_011CZtest"
-    assert "sk-ant-" not in json.dumps(details) and "local-test-secret" not in json.dumps(details)
-
-
-def test_anthropic_http_error_message_is_bounded():
-    body = {"type": "error", "error": {"type": "invalid_request_error", "message": "x" * 5000}}
-    details = _failure_details(ErrorOpener(400, body))
-    assert 0 < len(details["provider_error_message"]) <= 300
+    serialized = json.dumps(details)
+    assert "too low to access" not in serialized and "provider_error_message" not in details
+    assert "sk-ant-" not in serialized and "local-test-secret" not in serialized
 
 
 def test_anthropic_http_error_with_unparseable_body_keeps_only_the_status():

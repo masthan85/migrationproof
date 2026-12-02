@@ -128,6 +128,41 @@ def safe_failure_details(error, stage):
     param = getattr(error, "param", None)
     if isinstance(param, str) and param in {"parallel_tool_calls", "tools", "tool_choice", "max_completion_tokens", "model", "messages", "temperature", "top_p", "reasoning_effort"}:
         details["parameter"] = param
+    # urllib's HTTPError keeps the provider response body on the exception. Extract
+    # only stable labels and request IDs; never copy its free-form message, which
+    # could echo a prompt, argument, or credential.
+    if isinstance(error, HTTPError):
+        try:
+            body = json.loads(error.read(16_385))
+        except (OSError, ValueError, TypeError):
+            body = None
+        if isinstance(body, dict):
+            provider_error = body.get("error")
+            if isinstance(provider_error, dict):
+                provider_type = provider_error.get("type")
+                allowed_types = {"invalid_request_error", "authentication_error", "permission_error",
+                                 "not_found_error", "request_too_large", "rate_limit_error",
+                                 "api_error", "overloaded_error"}
+                if isinstance(provider_type, str) and provider_type in allowed_types:
+                    details["provider_error_type"] = provider_type
+                provider_param = provider_error.get("param")
+                if isinstance(provider_param, str) and re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.]{0,63}", provider_param):
+                    details["provider_parameter"] = provider_param
+                message = provider_error.get("message")
+                if isinstance(message, str):
+                    field = re.search(r"\b(max_tokens|model|messages(?:\.\d+)?(?:\.content(?:\.\d+)?)?|system|tools(?:\.\d+)?(?:\.(?:name|description|input_schema))?|tool_choice|thinking|output_config)\b", message)
+                    if field:
+                        details["rejected_field"] = field.group(1)
+                    if re.search(r"credit balance is too low", message, re.IGNORECASE):
+                        details["provider_error_reason"] = "credit_balance_too_low"
+            request_id = body.get("request_id")
+            if isinstance(request_id, str) and re.fullmatch(r"req_[A-Za-z0-9_-]{6,80}", request_id):
+                details["provider_request_id"] = request_id
+        headers = getattr(error, "headers", None)
+        header_request_id = headers.get("request-id") if headers is not None else None
+        if ("provider_request_id" not in details and isinstance(header_request_id, str)
+                and re.fullmatch(r"req_[A-Za-z0-9_-]{6,80}", header_request_id)):
+            details["provider_request_id"] = header_request_id
     return details
 
 
@@ -403,28 +438,7 @@ class AnthropicModel:
         except Exception as error:
             details = safe_failure_details(error, stage)
             details.update(reported_usage=self._reported_usage(result, self.identity), provider_model=self.identity)
-            if isinstance(error, HTTPError):
-                details.update(self._http_error_details(error))
             raise ModelFailure("anthropic_reasoning_request_failed", details=details) from None
-
-    def _http_error_details(self, error):
-        """Anthropic's error type and a bounded, redacted message: enough to name the cause of a 4xx."""
-        details = {}
-        request_id = error.headers.get("request-id") if error.headers is not None else None
-        if isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", request_id):
-            details["provider_request_id"] = request_id
-        try:
-            body = json.loads(error.read(16_384))
-            kind, message = body["error"]["type"], body["error"]["message"]
-        except Exception:
-            return details
-        if isinstance(kind, str) and re.fullmatch(r"[a-z_]{1,64}", kind):
-            details["provider_error_type"] = kind
-        if isinstance(message, str):
-            message = message.replace(self._key, "[redacted]")
-            message = re.sub(r"sk-ant-[A-Za-z0-9_-]+", "[redacted]", message)
-            details["provider_error_message"] = " ".join(message.split())[:300]
-        return details
 
 
 class _DuplicateArgument(ValueError):
