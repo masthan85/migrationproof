@@ -24,6 +24,8 @@ execution, independent SQL verification and explicit human approval for reviewed
 shared-file changes. Existing deterministic repair remains available unchanged.
 
 Start with [local setup and exact PowerShell commands](docs/phase2-reproduction.md).
+For the next bounded repository trial, evidence index and demo checklist, see
+[Phase 3 execution and submission](docs/phase3-execution.md).
 For a silent or failed evaluation, use [the troubleshooting guide](docs/evaluation-troubleshooting.md).
 See [architecture and trust boundaries](docs/phase2-architecture.md) and
 [case provenance and evaluation methodology](docs/phase2-cases-and-methodology.md).

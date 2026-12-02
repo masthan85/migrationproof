@@ -8,7 +8,7 @@ from importlib.metadata import version
 from typing import Protocol
 from .execution import execute, Table
 from .verification import reconcile
-from .reasoning import ModelFailure
+from .reasoning import CORRECTABLE_TOOL_RULES, ModelFailure, TOOLS
 from .repository_tools import Edit, ToolRefusal, digest
 
 
@@ -136,6 +136,27 @@ class ActionHistory:
         return True
 
 
+def compact_read(observation, seen):
+    """Keep recent source lines and preserve references to omitted overlap."""
+    if observation.get("action") != "read" or "text" not in observation:
+        return observation, set()
+    lines = list(enumerate(observation["text"].splitlines(keepends=True), observation["start_line"]))
+    keys = {(observation["path"], observation["source_version"], number, line) for number, line in lines}
+    if not keys & seen:
+        return observation, keys
+    segments = []
+    for number, line in lines:
+        if (observation["path"], observation["source_version"], number, line) in seen:
+            continue
+        if not segments or number != segments[-1]["end_line"]+1:
+            segments.append({"start_line": number, "end_line": number, "text": line})
+        else:
+            segments[-1]["end_line"] = number
+            segments[-1]["text"] += line
+    rest = {key: value for key, value in observation.items() if key != "text"}
+    return {**rest, "segments": segments, "overlap_omitted": True}, keys - seen
+
+
 class EngineeringAgent:
     def __init__(self, model, verifier, *, repository=None, retriever=None,
                  budget=AgentBudget(), action_scope="sql"):
@@ -172,6 +193,9 @@ class EngineeringAgent:
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
         investigation_repeats = {}
+        investigation_steps = 0
+        correction_used = False
+        source_version = 0
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
@@ -219,19 +243,32 @@ class EngineeringAgent:
                         step_task["next_step_guidance"] = (
                             "Source inspection completed. Propose an evidence-based patch when ready; "
                             "use different investigation actions only when more evidence is needed, or stop.")
+                        if investigation_steps >= 5:
+                            step_task["next_step_guidance"] += (
+                                " You have already gathered several observations. Use them to propose a small "
+                                "patch now if supported. Otherwise request at most one targeted missing fact or stop.")
                     step_task_json = json.dumps(step_task, ensure_ascii=True)
-                    remaining = self.budget.context_chars - len(SYSTEM) - len(step_task_json) - 100
+                    step_state = {"observations": [], "step": step+1, "step_limit": self.budget.max_steps,
+                                  "remaining_steps": self.budget.max_steps-step-1}
+                    remaining = self.budget.context_chars - len(SYSTEM) - len(step_task_json) - len(json.dumps(step_state))
                     transcript = []
+                    included = set()
+                    source_lines = set()
                     for observation in reversed(observations):
                         encoded = json.dumps(observation, ensure_ascii=True)
-                        if len(encoded) <= remaining:
-                            transcript.insert(0, observation)
-                            remaining -= len(encoded)
+                        if encoded in included:
+                            continue
+                        compact, lines = compact_read(observation, source_lines)
+                        chars = len(json.dumps(compact, ensure_ascii=True))+2
+                        if chars <= remaining:
+                            transcript.insert(0, compact)
+                            included.add(encoded)
+                            source_lines.update(lines)
+                            remaining -= chars
+                    step_state["observations"] = transcript
                     messages = [{"role": "system", "content": SYSTEM},
                                 {"role": "user", "content": step_task_json},
-                                {"role": "user", "content": json.dumps({"observations": transcript,
-                                    "step": step+1, "step_limit": self.budget.max_steps,
-                                    "remaining_steps": self.budget.max_steps-step-1})}]
+                                {"role": "user", "content": json.dumps(step_state)}]
                     try:
                         model_start = time.perf_counter()
                         self._configure_tools()
@@ -251,6 +288,24 @@ class EngineeringAgent:
                                 missing_usage = True
                         history.add("model_failure", outcome="refused", seconds=time.perf_counter()-model_start,
                                     **failure_tokens, details=details, provider_usage=usage)
+                        rule = details.get("validation_rule")
+                        if (self.action_scope == "repository" and not correction_used
+                                and details.get("stage") in {"tool_arguments", "text_decision"}
+                                and isinstance(rule, str) and rule in CORRECTABLE_TOOL_RULES
+                                and step+1 < self.budget.max_steps and time.monotonic() < deadline):
+                            correction_used = True
+                            observation = {"error": "model_tool_call_rejected", "validation_rule": rule,
+                                           "next_step": CORRECTABLE_TOOL_RULES[rule]}
+                            tool = details.get("tool")
+                            if isinstance(tool, str) and tool in TOOLS:
+                                observation["tool"] = tool
+                            field = details.get("validation_field")
+                            if isinstance(field, str) and field in {"path", "query", "sql", "start_line",
+                                                                  "end_line", "edits", "old", "new"}:
+                                observation["validation_field"] = field
+                            observations.append(observation)
+                            report["tool_argument_corrections"] = 1
+                            continue
                         report["error"] = "model_request_failed"
                         report["error_details"] = details
                         break
@@ -290,7 +345,8 @@ class EngineeringAgent:
                                 self.source_inspected = True
                             identity = digest(args["path"]+str(first)+content)
                             known_evidence.add(identity)
-                            observation.update(id=identity, path=args["path"], start_line=first, text=content)
+                            observation.update(id=identity, path=args["path"], start_line=first, text=content,
+                                               source_version=source_version)
                         elif decision.action == "find":
                             if self.repository is None or set(args) != {"path", "query"}:
                                 raise ToolRefusal("find_not_authorized")
@@ -318,6 +374,7 @@ class EngineeringAgent:
                                 raise ToolRefusal("source_inspection_required")
                             edits = [Edit(**edit) for edit in args["edits"]]
                             observation["patch_sha256"] = self.repository.apply(edits)
+                            source_version += 1
                             changed = True
                         elif decision.action == "verify":
                             if args or not changed:
@@ -326,6 +383,7 @@ class EngineeringAgent:
                             raise ToolRefusal("unknown_action")
                         if decision.action in {"sql", "patch", "verify"}:
                             investigation_repeats.clear()
+                            investigation_steps = 0
                             attempts += 1
                             verified = self.verifier.verify(candidate)
                             observation["verification"] = asdict(verified)
@@ -340,10 +398,24 @@ class EngineeringAgent:
                                     observation_sha256=digest(json.dumps(observation, sort_keys=True)))
                     except Exception as error:
                         # No raw exception text crosses the audit/model boundary.
-                        code = "source_inspection_required" if isinstance(error, ToolRefusal) and str(error) == "source_inspection_required" else "tool_refused_or_failed"
+                        allowed_refusals = {
+                            "source_inspection_required": "source_inspection_required",
+                            "invalid_path": "invalid_path",
+                            "hidden_or_traversing_path": "invalid_path",
+                            "link_path": "invalid_path",
+                            "path_outside_repository": "invalid_path",
+                            "file_not_authorized": "policy_violation",
+                            "edit_not_authorized": "policy_violation",
+                            "unobserved_evidence_reference": "policy_violation",
+                            "edit_preimage_not_unique": "edit_preimage_not_unique",
+                            "edit_budget_or_duplicate_path": "edit_budget_or_duplicate_path",
+                        }
+                        code = allowed_refusals.get(str(error), "tool_refused_or_failed") if isinstance(error, ToolRefusal) else "tool_refused_or_failed"
                         observation = {"action": decision.action, "error": code}
-                        history.add("tool", tool=decision.action, outcome="refused")
+                        history.add("tool", tool=decision.action, outcome="refused", diagnostic=code)
                     observations.append(observation)
+                    if decision.action in {"read", "find", "search"} and "error" not in observation:
+                        investigation_steps += 1
                     if decision.action in {"read", "find", "search"} or "error" in observation:
                         signature = digest(json.dumps({"action": decision.action,
                             "arguments": decision.arguments, "result": observation}, sort_keys=True))
@@ -372,6 +444,8 @@ class EngineeringAgent:
             report["retrieval_events"] = list(getattr(self.retriever, "events", []))
         if self.repository:
             report["target_fingerprint"] = self.repository.initial_fingerprint
+            if report["patch"]:
+                report["diff_sha256"] = digest(report["patch"])
             try:
                 report["edits"] = [asdict(e) for e in self.repository.review_edits()]
             except ToolRefusal:

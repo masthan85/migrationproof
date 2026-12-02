@@ -125,6 +125,8 @@ The agent accepts isolated repositories only. `ApprovalAuthority` issues
 single-use, in-process capabilities after an explicit operator confirmation,
 bound to both the exact edit digest and target fingerprint. A stale, changed or
 reused approval fails. The model has no authority object or approval tool.
-`apply-reviewed` requires `--approve-shared-change`, a verified proposal, a matching
-case revision, a clean target and an unchanged target fingerprint. It modifies
-approved files only and never commits, pushes, merges or deploys them.
+`apply-reviewed` requires explicit approval, the SHA-256 of the reviewed diff,
+a pinned evaluator image, a matching case revision, a clean target and an
+unchanged target fingerprint. It reconstructs the diff and reruns the independent
+verifier in a fresh isolated copy before applying approved files. It never commits,
+pushes, merges or deploys them.
