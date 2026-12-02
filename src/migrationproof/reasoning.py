@@ -433,7 +433,10 @@ class SIEModel:
                 if not isinstance(action, str) or action not in TOOL_NAMES:
                     raise InvalidToolArguments(action, "unsupported_tool", args)
                 if action not in self.actions:
-                    raise ProtocolViolation("policy_violation")
+                    # Capabilities change as the agent enters repair mode. A known
+                    # function outside the current phase is a rejected proposal:
+                    # report it safely and let the bounded correction loop recover.
+                    raise InvalidToolArguments(action, "unsupported_tool", args)
                 evidence = args.pop("evidence_ids", [])
                 decision = Decision.from_arguments(action, args, evidence)
                 validate_arguments(action, args)
