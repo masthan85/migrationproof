@@ -23,6 +23,11 @@ def summarize(report):
     credits = [_credits(usage) for usage in provider_calls]
     known_credits = sum((amount for amount in credits if amount is not None), Decimal(0))
     complete_credits = all(amount is not None for amount in credits)
+    costs = [e.get("cost", e.get("provider_usage", {}).get("cost_usd")) for e in model_calls]
+    currencies = {e.get("provider_usage", {}).get("cost_currency") for e in model_calls
+                  if e.get("cost") is not None or e.get("provider_usage", {}).get("cost_usd") is not None}
+    currency = next(iter(currencies)) if len(currencies) == 1 and all(value is not None for value in costs) else None
+    reported_cost = _sum_known(costs)
     result = {
         "model_calls": len(model_calls),
         "model_input_tokens": _sum_known([e.get("input_tokens") for e in model_calls]),
@@ -35,9 +40,9 @@ def summarize(report):
         "sie_credits": str(known_credits) if complete_credits else None,
         "observed_sie_credits": str(known_credits),
         "credits_complete": complete_credits,
-        "provider_reported_cost": _sum_known([e.get("cost") for e in model_calls]),
-        "cost_currency": None,
-        "cost_usd": None,
+        "provider_reported_cost": reported_cost,
+        "cost_currency": currency,
+        "cost_usd": reported_cost if currency == "USD" else None,
     }
     verification = report.get("verification", report.get("baseline", {}))
     total, passed = verification.get("regression_total"), verification.get("regression_passed")
