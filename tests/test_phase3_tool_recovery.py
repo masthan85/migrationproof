@@ -149,6 +149,12 @@ def test_repeated_investigation_transitions_to_patch_or_stop(tmp_path):
     allowed = {tool["function"]["name"] for tool in sent[3][1]["tools"]}
     assert allowed == {"patch", "stop"}
     assert {tool["function"]["name"] for tool in sent[4][1]["tools"]} == allowed
+    retry_state = json.loads(sent[4][0][-1]["content"])
+    assert retry_state["observations"][-1] == {
+        "action": "find",
+        "error": "unsupported_tool",
+        "rule": "Only patch or stop are allowed now; patch using an observed source edit, or stop if the evidence is insufficient.",
+    }
     rejection = next(event for event in result["actions"] if event["action"] == "model_failure")
     assert rejection["details"]["reason"] == "unsupported_tool"
     assert rejection["details"]["action"] == "find"
