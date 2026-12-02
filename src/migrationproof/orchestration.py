@@ -315,7 +315,13 @@ class EngineeringAgent:
                                     **failure_tokens, details=details, provider_usage=usage)
                         if isinstance(error, InvalidToolArguments):
                             invalid_calls += 1
-                            observations.append({"action": error.action, "error": error.reason, "rule": error.rule})
+                            rule = error.rule
+                            if repair_required and error.reason == "unsupported_tool":
+                                rule = (
+                                    "Only patch or stop are allowed now; patch using an observed source edit, "
+                                    "or stop if the evidence is insufficient."
+                                )
+                            observations.append({"action": error.action, "error": error.reason, "rule": rule})
                             if invalid_calls < 3:
                                 continue
                             report.update(error="repeated_invalid_arguments", error_details=details)
