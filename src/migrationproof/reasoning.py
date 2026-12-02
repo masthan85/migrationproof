@@ -26,6 +26,7 @@ _RULES = {
     "malformed_json": "Return a single valid JSON object.",
     "duplicate_argument": "Use each argument name only once.",
     "unsupported_tool": "Choose a tool allowed for this step.",
+    "no_tool_call": "Respond with exactly one call to one of the provided tools.",
     "missing_required_argument": "Include every required argument in the tool schema.",
     "unexpected_argument": "Use only the exact argument names in the tool schema.",
     "incorrect_argument_type": "Match the argument types in the tool schema.",
@@ -360,6 +361,8 @@ class AnthropicModel:
             message = result
             calls = [block for block in result["content"] if isinstance(block, dict) and block.get("type") == "tool_use"]
             stage = "tool_arguments"
+            if not calls:
+                raise InvalidToolArguments(None, "no_tool_call", {})
             if len(calls) != 1:
                 raise InvalidToolArguments(None, "unsupported_tool", {})
             call = calls[0]

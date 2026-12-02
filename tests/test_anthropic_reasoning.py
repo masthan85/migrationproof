@@ -79,7 +79,7 @@ def test_anthropic_truncation_or_text_only_response_fails_safely(payload):
     if payload.get("content", [{}])[0].get("type") == "text":
         with pytest.raises(InvalidToolArguments) as error:
             model.decide([{"role": "user", "content": "test"}], max_tokens=1024)
-        assert error.value.reason == "unsupported_tool"
+        assert error.value.reason == "no_tool_call"
         assert "private prompt" not in json.dumps(error.value.details)
         return
     with pytest.raises(ModelFailure) as error:
@@ -210,3 +210,15 @@ def test_anthropic_http_error_with_unparseable_body_keeps_only_the_status():
     details = _failure_details(ErrorOpener(400, b"<html>bad gateway</html>"))
     assert details["http_status"] == 400
     assert "provider_error_type" not in details and "provider_error_message" not in details
+
+
+def test_a_reply_without_a_tool_call_is_a_recoverable_no_tool_call():
+    text_only = {"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5",
+                 "content": [{"type": "text", "text": "I will look at the parser next."}],
+                 "stop_reason": "end_turn", "usage": {"input_tokens": 900, "output_tokens": 12}}
+    model = AnthropicModel(api_key="local-test-secret", opener=Opener(text_only))
+    model.set_capabilities({"read", "stop"})
+    with pytest.raises(InvalidToolArguments) as caught:
+        model.decide([{"role": "user", "content": "task"}], max_tokens=2048)
+    assert caught.value.reason == "no_tool_call"
+    assert "exactly one" in caught.value.rule
