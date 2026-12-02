@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 import json
 import math
 import os
+import re
 import time
 from typing import Protocol
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
@@ -398,10 +400,28 @@ class AnthropicModel:
         except Exception as error:
             details = safe_failure_details(error, stage)
             details.update(reported_usage=self._reported_usage(result, self.identity), provider_model=self.identity)
+            if isinstance(error, HTTPError):
+                details.update(self._http_error_details(error))
             raise ModelFailure("anthropic_reasoning_request_failed", details=details) from None
-        except Exception as error:
-            # Provider exceptions can contain authorization headers or echoed prompts.
-            raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
+
+    def _http_error_details(self, error):
+        """Anthropic's error type and a bounded, redacted message: enough to name the cause of a 4xx."""
+        details = {}
+        request_id = error.headers.get("request-id") if error.headers is not None else None
+        if isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", request_id):
+            details["provider_request_id"] = request_id
+        try:
+            body = json.loads(error.read(16_384))
+            kind, message = body["error"]["type"], body["error"]["message"]
+        except Exception:
+            return details
+        if isinstance(kind, str) and re.fullmatch(r"[a-z_]{1,64}", kind):
+            details["provider_error_type"] = kind
+        if isinstance(message, str):
+            message = message.replace(self._key, "[redacted]")
+            message = re.sub(r"sk-ant-[A-Za-z0-9_-]+", "[redacted]", message)
+            details["provider_error_message"] = " ".join(message.split())[:300]
+        return details
 
 
 class _DuplicateArgument(ValueError):

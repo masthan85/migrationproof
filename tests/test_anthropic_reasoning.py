@@ -164,3 +164,49 @@ def test_anthropic_call_cost_is_summarized_in_usd():
     assert metrics["provider_reported_cost"] == pytest.approx(0.0032)
     assert metrics["cost_currency"] == "USD" and metrics["cost_usd"] == pytest.approx(0.0032)
 
+
+
+from email.message import Message
+from urllib.error import HTTPError
+
+
+class ErrorOpener:
+    def __init__(self, status, body, request_id="req_011CZtest"):
+        self.status, self.body, self.request_id = status, body, request_id
+
+    def open(self, request, timeout):
+        headers = Message()
+        headers["request-id"] = self.request_id
+        raw = self.body if isinstance(self.body, bytes) else json.dumps(self.body).encode()
+        raise HTTPError(request.full_url, self.status, "error", headers, io.BytesIO(raw))
+
+
+def _failure_details(opener):
+    model = AnthropicModel(api_key="local-test-secret", opener=opener)
+    model.set_capabilities({"read", "stop"})
+    with pytest.raises(ModelFailure) as caught:
+        model.decide([{"role": "user", "content": "task"}], max_tokens=2048)
+    return caught.value.details
+
+
+def test_anthropic_http_error_reports_provider_error_type_message_and_request_id():
+    body = {"type": "error", "error": {"type": "invalid_request_error",
+            "message": "Your credit balance is too low to access the Anthropic API. key sk-ant-api03-AbC_123-xyz"}}
+    details = _failure_details(ErrorOpener(400, body))
+    assert details["http_status"] == 400
+    assert details["provider_error_type"] == "invalid_request_error"
+    assert "credit balance is too low" in details["provider_error_message"]
+    assert details["provider_request_id"] == "req_011CZtest"
+    assert "sk-ant-" not in json.dumps(details) and "local-test-secret" not in json.dumps(details)
+
+
+def test_anthropic_http_error_message_is_bounded():
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": "x" * 5000}}
+    details = _failure_details(ErrorOpener(400, body))
+    assert 0 < len(details["provider_error_message"]) <= 300
+
+
+def test_anthropic_http_error_with_unparseable_body_keeps_only_the_status():
+    details = _failure_details(ErrorOpener(400, b"<html>bad gateway</html>"))
+    assert details["http_status"] == 400
+    assert "provider_error_type" not in details and "provider_error_message" not in details
