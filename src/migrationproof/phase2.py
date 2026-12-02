@@ -139,6 +139,8 @@ def main(argv=None):
     parser.add_argument("--mode", choices=MODES, default="none")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--max-steps", type=int, default=12, help="Repository decision budget, up to 30")
+    parser.add_argument("--context-chars", type=int, default=24000, help="Repository context budget, up to 100000 characters")
     parser.add_argument("--output-tokens", type=int, default=2048)
     parser.add_argument("--wall-seconds", type=float, default=180,
                         help="Agent scheduling budget in seconds, 1 through 1800")
@@ -168,7 +170,10 @@ def main(argv=None):
             label += " MODEL ERROR " + "/".join(str(details[k]) for k in ("stage", "validation_rule", "tool", "error_type", "cause_type", "http_status", "provider_code", "parameter", "finish_reason") if k in details)
         print(label, flush=True)
     try:
-        budget = AgentBudget(max_steps=1 if args.command == "probe-repository" else 12,
+        repository_run = args.command in {"run-repository", "evaluate-repository"}
+        budget = AgentBudget(max_steps=(args.max_steps if repository_run else
+                                        1 if args.command == "probe-repository" else 12),
+                             context_chars=args.context_chars if repository_run else 24_000,
                              max_attempts=1 if args.command == "probe-repository" else args.attempts,
                              max_output_tokens=args.output_tokens, wall_seconds=args.wall_seconds)
         parent = Path(args.workspace)

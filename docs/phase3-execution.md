@@ -44,19 +44,23 @@ $preparedPath = "work/phase2/$run-8541-prepared.json"
 if ($LASTEXITCODE -ne 0) { throw 'Pinned checkout preparation failed' }
 $checkout = (Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json).checkout
 $reportPath = "benchmarks/$run-8541-phase3-none.json"
-& $python -m migrationproof.phase2 run-repository --case $case --checkout $checkout --image $imageId --mode none --attempts 2 --output-tokens 4096 --wall-seconds 600 --output $reportPath
+& $python -m migrationproof.phase2 run-repository --case $case --checkout $checkout --image $imageId --mode none --max-steps 30 --context-chars 100000 --attempts 2 --output-tokens 4096 --wall-seconds 600 --output $reportPath
 $result = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-$result | Select-Object status,error,error_details,tool_argument_corrections,attempts,source_inspected,verification,metrics | Format-List
+$result | Select-Object status,error,error_details,invalid_argument_calls,attempts,source_inspected,verification,metrics | Format-List
 $result.actions | Where-Object { $_.action -eq 'model_failure' } | Select-Object -ExpandProperty details | Format-List
 ```
 
 The two saved Qwen runs on 53780af produced identical action and token traces
 through a rejection at `tool_arguments`. They did not retain the argument
 values, so the exact failing rule cannot be recovered from those reports.
-Phase 3 records a fixed rule, and an allowlisted tool or field when available.
-It gives the model one correction for a recoverable format error within the
-existing repository step budget. Provider errors and policy violations do not
-trigger this correction. A past call can affect usage metrics even if rejected.
+The agent records a fixed reason code, argument names and types, string lengths,
+and integer line numbers without recording argument text. It retries after an
+invalid proposal without executing that tool; the third invalid proposal ends
+the run with `repeated_invalid_arguments`. After the same successful read, find
+or search repeats without new evidence, repository runs restrict the next tools
+to `patch` or `stop`. The separate step, attempt and time limits still apply.
+Provider failures and policy violations do not count as argument corrections.
+A rejected provider call can still affect usage metrics.
 
 After a real repair passes, rerun with `--mode sie_rerank`, a new output path and a
 new `--cache` directory. Keep both reports. Repeat the SIE-backed process for

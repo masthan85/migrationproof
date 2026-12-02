@@ -8,7 +8,7 @@ from importlib.metadata import version
 from typing import Protocol
 from .execution import execute, Table
 from .verification import reconcile
-from .reasoning import CORRECTABLE_TOOL_RULES, ModelFailure, TOOLS
+from .reasoning import InvalidToolArguments, ModelFailure, safe_failure_details
 from .repository_tools import Edit, ToolRefusal, digest
 
 
@@ -27,6 +27,19 @@ authorized in task data. A patch modifies an isolated copy only. Analyse failed
 verification and improve within the attempt budget. Never assert success as
 proof; only the independent verifier can establish success on supplied cases.
 """
+
+# These are fixed reason codes from the dispatcher and its trusted tools.
+TOOL_REFUSAL_CODES = frozenset({
+    "unobserved_evidence_reference", "read_not_authorized", "line_budget_exceeded",
+    "find_not_authorized", "find_budget_exceeded", "retrieval_not_available",
+    "sql_proposal_not_authorized", "patch_not_authorized", "source_inspection_required",
+    "no_candidate_to_verify", "unknown_action", "invalid_path", "hidden_or_traversing_path",
+    "file_not_authorized", "link_path", "path_outside_repository", "file_budget_exceeded",
+    "edit_budget_or_duplicate_path", "edit_not_authorized", "edit_preimage_not_unique",
+    "concurrent_file_change", "temporary_file_exists", "repository_verifier_rejects_sql_bypass",
+    "retrieval_time_budget_exceeded", "retrieval_query_budget_exceeded", "invalid_embedding",
+    "incomplete_reranking", "invalid_reranking", "cache_entry_budget_exceeded",
+})
 
 
 @dataclass(frozen=True)
@@ -169,8 +182,11 @@ class EngineeringAgent:
         self.source_inspected = False
         self._configure_tools()
 
-    def _configure_tools(self):
+    def _configure_tools(self, *, repair_required=False):
         if hasattr(self.model, "set_capabilities"):
+            if repair_required:
+                self.model.set_capabilities({"patch", "stop"})
+                return
             actions = {"stop"}
             if self.action_scope == "sql":
                 actions.update({"sql", "verify"})
@@ -192,10 +208,11 @@ class EngineeringAgent:
             self.retriever.set_deadline(deadline)
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
+        invalid_calls = 0
         investigation_repeats = {}
         investigation_steps = 0
-        correction_used = False
         source_version = 0
+        repair_required = False
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
@@ -243,7 +260,12 @@ class EngineeringAgent:
                         step_task["next_step_guidance"] = (
                             "Source inspection completed. Propose an evidence-based patch when ready; "
                             "use different investigation actions only when more evidence is needed, or stop.")
-                        if investigation_steps >= 5:
+                        if repair_required:
+                            step_task["next_step_guidance"] = (
+                                "Investigation repeated without new evidence. Use the existing observations "
+                                "to propose a small patch now, or stop if the evidence is insufficient.")
+                            step_task["allowed_actions"] = ["patch", "stop"]
+                        elif investigation_steps >= 5:
                             step_task["next_step_guidance"] += (
                                 " You have already gathered several observations. Use them to propose a small "
                                 "patch now if supported. Otherwise request at most one targeted missing fact or stop.")
@@ -271,12 +293,15 @@ class EngineeringAgent:
                                 {"role": "user", "content": json.dumps(step_state)}]
                     try:
                         model_start = time.perf_counter()
-                        self._configure_tools()
+                        self._configure_tools(repair_required=repair_required)
                         if hasattr(self.model, "timeout"):
                             self.model.timeout = min(self.model.timeout, max(0.01, deadline-time.monotonic()))
                         reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
                     except Exception as error:
-                        details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
+                        if isinstance(error, InvalidToolArguments):
+                            details = error.details or safe_failure_details(error, "tool_arguments")
+                        else:
+                            details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
                         usage = details.get("reported_usage", {})
                         failure_tokens = {"input_tokens": usage.get("prompt_tokens", usage.get("input_tokens")),
                                           "output_tokens": usage.get("completion_tokens", usage.get("output_tokens"))}
@@ -288,24 +313,19 @@ class EngineeringAgent:
                                 missing_usage = True
                         history.add("model_failure", outcome="refused", seconds=time.perf_counter()-model_start,
                                     **failure_tokens, details=details, provider_usage=usage)
-                        rule = details.get("validation_rule")
-                        if (self.action_scope == "repository" and not correction_used
-                                and details.get("stage") in {"tool_arguments", "text_decision"}
-                                and isinstance(rule, str) and rule in CORRECTABLE_TOOL_RULES
-                                and step+1 < self.budget.max_steps and time.monotonic() < deadline):
-                            correction_used = True
-                            observation = {"error": "model_tool_call_rejected", "validation_rule": rule,
-                                           "next_step": CORRECTABLE_TOOL_RULES[rule]}
-                            tool = details.get("tool")
-                            if isinstance(tool, str) and tool in TOOLS:
-                                observation["tool"] = tool
-                            field = details.get("validation_field")
-                            if isinstance(field, str) and field in {"path", "query", "sql", "start_line",
-                                                                  "end_line", "edits", "old", "new"}:
-                                observation["validation_field"] = field
-                            observations.append(observation)
-                            report["tool_argument_corrections"] = 1
-                            continue
+                        if isinstance(error, InvalidToolArguments):
+                            invalid_calls += 1
+                            rule = error.rule
+                            if repair_required and error.reason == "unsupported_tool":
+                                rule = (
+                                    "Only patch or stop are allowed now; patch using an observed source edit, "
+                                    "or stop if the evidence is insufficient."
+                                )
+                            observations.append({"action": error.action, "error": error.reason, "rule": rule})
+                            if invalid_calls < 3:
+                                continue
+                            report.update(error="repeated_invalid_arguments", error_details=details)
+                            break
                         report["error"] = "model_request_failed"
                         report["error_details"] = details
                         break
@@ -323,6 +343,11 @@ class EngineeringAgent:
                                 provider_usage=reply.provider_usage)
                     if time.monotonic() >= deadline:
                         report["error"] = "agent_budget_exhausted"
+                        break
+                    if repair_required and decision.action not in {"patch", "stop"}:
+                        history.add("tool", tool=decision.action, outcome="refused",
+                                    diagnostic="repair_decision_required")
+                        report["error"] = "repeated_investigation_without_progress"
                         break
                     observation = {"action": decision.action}
                     try:
@@ -375,6 +400,7 @@ class EngineeringAgent:
                             edits = [Edit(**edit) for edit in args["edits"]]
                             observation["patch_sha256"] = self.repository.apply(edits)
                             source_version += 1
+                            repair_required = False
                             changed = True
                         elif decision.action == "verify":
                             if args or not changed:
@@ -398,19 +424,11 @@ class EngineeringAgent:
                                     observation_sha256=digest(json.dumps(observation, sort_keys=True)))
                     except Exception as error:
                         # No raw exception text crosses the audit/model boundary.
-                        allowed_refusals = {
-                            "source_inspection_required": "source_inspection_required",
-                            "invalid_path": "invalid_path",
-                            "hidden_or_traversing_path": "invalid_path",
-                            "link_path": "invalid_path",
-                            "path_outside_repository": "invalid_path",
-                            "file_not_authorized": "policy_violation",
-                            "edit_not_authorized": "policy_violation",
-                            "unobserved_evidence_reference": "policy_violation",
-                            "edit_preimage_not_unique": "edit_preimage_not_unique",
-                            "edit_budget_or_duplicate_path": "edit_budget_or_duplicate_path",
-                        }
-                        code = allowed_refusals.get(str(error), "tool_refused_or_failed") if isinstance(error, ToolRefusal) else "tool_refused_or_failed"
+                        code = "tool_refused_or_failed"
+                        if isinstance(error, ToolRefusal) and error.args:
+                            reason = error.args[0]
+                            if isinstance(reason, str) and reason in TOOL_REFUSAL_CODES:
+                                code = reason
                         observation = {"action": decision.action, "error": code}
                         history.add("tool", tool=decision.action, outcome="refused", diagnostic=code)
                     observations.append(observation)
@@ -425,13 +443,21 @@ class EngineeringAgent:
                                                else "repeated_investigation_without_progress")
                             break
                         if investigation_repeats[signature] == 2:
+                            if (self.action_scope == "repository" and self.source_inspected
+                                    and decision.action in {"read", "find", "search"}
+                                    and "error" not in observation):
+                                repair_required = True
+                                history.add("phase_transition", phase="patch_or_stop",
+                                            reason="identical_investigation_repeated", tool=decision.action)
                             observations.append({"warning": "identical_investigation_repeated",
-                                "next_step": "Use the observed result to choose a different action or stop."})
+                                "next_step": ("Propose a patch or stop." if repair_required else
+                                              "Use the observed result to choose a different action or stop.")})
                     if report["status"] == "verified_repair":
                         break
                 else:
                     report.setdefault("error", "step_budget_exhausted")
         report.update(attempts=attempts, seconds=time.perf_counter()-start,
+                      invalid_argument_calls=invalid_calls,
                       source_inspected=self.source_inspected,
                       usage={**totals, "complete": not missing_usage}, actions=history.events,
                       evidence_ids=sorted(known_evidence),
