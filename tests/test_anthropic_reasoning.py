@@ -1,5 +1,6 @@
 import io
 import json
+from urllib.error import HTTPError
 
 import pytest
 
@@ -94,6 +95,27 @@ def test_anthropic_transport_exception_is_redacted():
         model.decide([{"role": "user", "content": "test"}], max_tokens=512)
     assert str(error.value) == "anthropic_reasoning_request_failed"
     assert "secret" not in str(error.value) + json.dumps(error.value.details)
+
+
+def test_anthropic_http_error_reports_safe_provider_diagnostics_only():
+    class ErrorOpener:
+        def open(self, request, timeout):
+            body = json.dumps({"type": "error", "error": {
+                "type": "invalid_request_error",
+                "message": "messages.0.content contains private prompt text and an api key sk-secret",
+            }, "request_id": "req_ABC123"}).encode()
+            raise HTTPError(request.full_url, 400, "Bad Request", {"request-id": "req_ABC123"}, io.BytesIO(body))
+
+    model = AnthropicModel(api_key="sk-secret", opener=ErrorOpener())
+    with pytest.raises(ModelFailure) as error:
+        model.decide([{"role": "user", "content": "private prompt text"}], max_tokens=512)
+    details = error.value.details
+    assert details["http_status"] == 400
+    assert details["provider_error_type"] == "invalid_request_error"
+    assert details["rejected_field"] == "messages.0.content"
+    assert details["provider_request_id"] == "req_ABC123"
+    serialized = json.dumps(details)
+    assert "private prompt" not in serialized and "sk-secret" not in serialized
 
 
 def test_anthropic_is_independently_selectable_without_changing_sie_settings(monkeypatch):

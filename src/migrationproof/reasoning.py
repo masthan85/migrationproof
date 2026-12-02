@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 import json
 import math
 import os
+import re
 import time
 from typing import Protocol
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
@@ -125,6 +127,39 @@ def safe_failure_details(error, stage):
     param = getattr(error, "param", None)
     if isinstance(param, str) and param in {"parallel_tool_calls", "tools", "tool_choice", "max_completion_tokens", "model", "messages", "temperature", "top_p", "reasoning_effort"}:
         details["parameter"] = param
+    # urllib's HTTPError keeps the provider response body on the exception. Extract
+    # only stable labels and request IDs; never copy its free-form message, which
+    # could echo a prompt, argument, or credential.
+    if isinstance(error, HTTPError):
+        try:
+            body = json.loads(error.read(16_385))
+        except (OSError, ValueError, TypeError):
+            body = None
+        if isinstance(body, dict):
+            provider_error = body.get("error")
+            if isinstance(provider_error, dict):
+                provider_type = provider_error.get("type")
+                allowed_types = {"invalid_request_error", "authentication_error", "permission_error",
+                                 "not_found_error", "request_too_large", "rate_limit_error",
+                                 "api_error", "overloaded_error"}
+                if isinstance(provider_type, str) and provider_type in allowed_types:
+                    details["provider_error_type"] = provider_type
+                provider_param = provider_error.get("param")
+                if isinstance(provider_param, str) and re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.]{0,63}", provider_param):
+                    details["provider_parameter"] = provider_param
+                message = provider_error.get("message")
+                if isinstance(message, str):
+                    field = re.search(r"\b(max_tokens|model|messages(?:\.\d+)?(?:\.content(?:\.\d+)?)?|system|tools(?:\.\d+)?(?:\.(?:name|description|input_schema))?|tool_choice|thinking|output_config)\b", message)
+                    if field:
+                        details["rejected_field"] = field.group(1)
+            request_id = body.get("request_id")
+            if isinstance(request_id, str) and re.fullmatch(r"req_[A-Za-z0-9_-]{6,80}", request_id):
+                details["provider_request_id"] = request_id
+        headers = getattr(error, "headers", None)
+        header_request_id = headers.get("request-id") if headers is not None else None
+        if ("provider_request_id" not in details and isinstance(header_request_id, str)
+                and re.fullmatch(r"req_[A-Za-z0-9_-]{6,80}", header_request_id)):
+            details["provider_request_id"] = header_request_id
     return details
 
 
