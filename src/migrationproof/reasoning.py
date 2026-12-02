@@ -245,6 +245,165 @@ class ChatModel:
             raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
 
 
+class AnthropicModel:
+    """Native Claude Messages API tools, normalized to the provider-neutral Decision."""
+    DEFAULT_MODEL = "claude-sonnet-5-5"
+    ENDPOINT = "https://api.anthropic.com/v1/messages"
+    API_VERSION = "2023-06-01"
+    REQUEST_MAX_TOKENS = 16_384
+    INPUT_USD_PER_MILLION = 2.0
+    OUTPUT_USD_PER_MILLION = 10.0
+
+    def __init__(self, model=DEFAULT_MODEL, api_key=None, *, timeout=30, opener=None):
+        if not model or not 0 < timeout <= 180:
+            raise ValueError("Invalid Anthropic model configuration")
+        key = api_key if api_key is not None else os.getenv("ANTHROPIC_API_KEY")
+        if not key:
+            raise ModelFailure("anthropic_api_key_unavailable")
+        self.identity, self.timeout, self._key = model, timeout, key
+        self._opener = opener or build_opener(NoRedirect())
+        self.actions = set(TOOL_NAMES)
+        self.settings = {"provider": "anthropic", "request_timeout_seconds": timeout,
+                         "request_max_tokens": self.REQUEST_MAX_TOKENS}
+
+    def set_capabilities(self, actions):
+        if not set(actions) <= TOOL_NAMES:
+            raise ValueError("Invalid model capabilities")
+        self.actions = set(actions)
+
+    @classmethod
+    def from_environment(cls):
+        model = os.getenv("MIGRATIONPROOF_ANTHROPIC_MODEL", cls.DEFAULT_MODEL)
+        return cls(model, timeout=_configured_timeout())
+
+    @staticmethod
+    def _messages(messages):
+        system, turns = [], []
+        for message in messages:
+            role, content = message.get("role"), message.get("content")
+            if not isinstance(content, str) or role not in {"system", "user", "assistant"}:
+                raise ProtocolViolation("provider_request_schema")
+            if role == "system":
+                system.append(content)
+            elif turns and turns[-1]["role"] == role:
+                turns[-1]["content"] += "\n\n" + content
+            else:
+                turns.append({"role": role, "content": content})
+        if not turns:
+            raise ProtocolViolation("provider_request_schema")
+        return "\n\n".join(system), turns
+
+    @staticmethod
+    def _tools(actions):
+        converted = []
+        for item in function_tools(actions):
+            function = item["function"]
+            converted.append({"name": function["name"], "description": function["description"],
+                              "input_schema": function["parameters"]})
+        return converted
+
+    @classmethod
+    def _reported_usage(cls, result, identity):
+        if not isinstance(result, dict):
+            return {}
+        usage = result.get("usage") or {}
+        input_tokens, output_tokens = usage.get("input_tokens"), usage.get("output_tokens")
+        if any(token is not None and (type(token) is not int or token < 0)
+               for token in (input_tokens, output_tokens)):
+            return {}
+        provider_model = result.get("model", identity)
+        if not isinstance(provider_model, str) or len(provider_model) > 256:
+            provider_model = identity
+        output = {"provider": "anthropic", "cost_currency": "USD", "model_id": provider_model,
+                  "cost_basis": "published_list_rate_estimate"}
+        if input_tokens is not None:
+            output["input_tokens"] = input_tokens
+        if output_tokens is not None:
+            output["output_tokens"] = output_tokens
+        if input_tokens is not None and output_tokens is not None:
+            output["cost_usd"] = (input_tokens*cls.INPUT_USD_PER_MILLION +
+                                  output_tokens*cls.OUTPUT_USD_PER_MILLION) / 1_000_000
+        return output
+
+    def decide(self, messages, *, max_tokens):
+        if not 1 <= max_tokens <= 4096 or len(json.dumps(messages)) > 160_000:
+            raise ModelFailure("model_request_budget_exceeded")
+        system, turns = self._messages(messages)
+        payload = {"model": self.identity, "max_tokens": max(self.REQUEST_MAX_TOKENS, max_tokens),
+                   "messages": turns, "tools": self._tools(self.actions),
+                   "tool_choice": {"type": "auto", "disable_parallel_tool_use": True}}
+        if system:
+            payload["system"] = system
+        raw_payload = json.dumps(payload, ensure_ascii=True).encode("utf-8")
+        if len(raw_payload) > 160_000:
+            raise ModelFailure("model_request_budget_exceeded")
+        request = Request(self.ENDPOINT, data=raw_payload, method="POST", headers={
+            "Content-Type": "application/json", "x-api-key": self._key,
+            "anthropic-version": self.API_VERSION,
+        })
+        start, stage, result, message = time.perf_counter(), "request", None, None
+        stop_reason = None
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                raw = response.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ProtocolViolation("provider_response_budget_exceeded")
+            result = json.loads(raw)
+            stage = "response_validation"
+            if not isinstance(result, dict) or not isinstance(result.get("content"), list):
+                raise ProtocolViolation("provider_response_schema")
+            stop_reason = result.get("stop_reason")
+            if stop_reason == "max_tokens":
+                raise ProtocolViolation("truncated_response")
+            message = result
+            calls = [block for block in result["content"] if isinstance(block, dict) and block.get("type") == "tool_use"]
+            stage = "tool_arguments"
+            if len(calls) != 1:
+                raise InvalidToolArguments(None, "unsupported_tool", {})
+            call = calls[0]
+            action, args = call.get("name"), call.get("input")
+            if not isinstance(action, str) or action not in TOOL_NAMES:
+                raise InvalidToolArguments(action, "unsupported_tool", args)
+            if action not in self.actions:
+                raise InvalidToolArguments(action, "unsupported_tool", args)
+            if not isinstance(args, dict):
+                validate_arguments(action, args)
+            evidence = args.pop("evidence_ids", [])
+            validate_arguments(action, args)
+            decision = Decision.from_arguments(action, args, evidence)
+            stage = "usage_validation"
+            usage = result.get("usage") or {}
+            input_tokens, output_tokens = usage.get("input_tokens"), usage.get("output_tokens")
+            if any(token is not None and (type(token) is not int or token < 0)
+                   for token in (input_tokens, output_tokens)):
+                raise ValueError()
+            if not isinstance(result.get("model", self.identity), str) or len(result.get("model", self.identity)) > 256:
+                raise ValueError()
+            cost = None if input_tokens is None or output_tokens is None else (
+                input_tokens*self.INPUT_USD_PER_MILLION + output_tokens*self.OUTPUT_USD_PER_MILLION
+            ) / 1_000_000
+            return ModelReply(decision, result.get("model") or self.identity, input_tokens, output_tokens,
+                              cost, time.perf_counter()-start,
+                              {"provider": "anthropic", "cost_currency": "USD", "cost_usd": cost,
+                               "cost_basis": "published_list_rate_estimate"})
+        except InvalidToolArguments as error:
+            error.details = safe_failure_details(error, stage)
+            error.details["reported_usage"] = self._reported_usage(result, self.identity)
+            error.details["provider_model"] = self.identity
+            raise
+        except ProtocolViolation as error:
+            details = safe_failure_details(error, stage)
+            details.update(reported_usage=self._reported_usage(result, self.identity), provider_model=self.identity)
+            raise ModelFailure("anthropic_reasoning_request_failed", details=details) from None
+        except Exception as error:
+            details = safe_failure_details(error, stage)
+            details.update(reported_usage=self._reported_usage(result, self.identity), provider_model=self.identity)
+            raise ModelFailure("anthropic_reasoning_request_failed", details=details) from None
+        except Exception as error:
+            # Provider exceptions can contain authorization headers or echoed prompts.
+            raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
+
+
 class _DuplicateArgument(ValueError):
     pass
 
@@ -500,4 +659,6 @@ def configured_reasoner():
                         reasoning_effort=os.getenv("MIGRATIONPROOF_REASONING_EFFORT") or "auto")
     if provider == "chat":
         return ChatModel.from_environment()
+    if provider == "anthropic":
+        return AnthropicModel.from_environment()
     raise ModelFailure("unsupported_reasoning_provider")
