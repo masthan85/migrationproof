@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from .case_runner import DockerVerifier
 from .orchestration import AgentBudget, EngineeringAgent, Verification
-from .reasoning import AnthropicModel, ModelFailure
+from .reasoning import AnthropicModel, ModelFailure, configured_reasoner
 from .repository_tools import RepositoryTools
 
 
@@ -39,11 +39,19 @@ class _FixtureVerifier(DockerVerifier):
         return Verification(passed, passed, int(passed), 1, diagnostic, available, details)
 
 
-def run_contract(image, workspace="work/provider-contract", *, output=None):
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", image or ""):
-        raise ValueError("A pinned local evaluator image digest is required")
+def _contract_model():
+    """The configured reasoner when MIGRATIONPROOF_REASONING_PROVIDER is set, otherwise Claude."""
+    if os.getenv("MIGRATIONPROOF_REASONING_PROVIDER"):
+        return configured_reasoner()
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise ModelFailure("anthropic_api_key_unavailable")
+    return AnthropicModel.from_environment()
+
+
+def run_contract(image, workspace="work/provider-contract", *, output=None, wall_seconds=300):
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", image or ""):
+        raise ValueError("A pinned local evaluator image digest is required")
+    model = _contract_model()
     workspace = Path(workspace).resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     report_path = Path(output).resolve() if output else workspace / "anthropic-contract.json"
@@ -59,9 +67,8 @@ def run_contract(image, workspace="work/provider-contract", *, output=None):
                                 editable=("calculator.py",))
         verifier = _FixtureVerifier(root, evaluator, SimpleNamespace(id="migrationproof-contract"), image,
                                     timeout=20)
-        model = AnthropicModel.from_environment()
         budget = AgentBudget(max_steps=10, max_attempts=3, context_chars=8_000,
-                             max_output_tokens=4096, wall_seconds=300)
+                             max_output_tokens=4096, wall_seconds=wall_seconds)
         result = EngineeringAgent(model, verifier, repository=tools, budget=budget,
                                   action_scope="repository").run({
             "objective": "Fix the seeded calculator defect so the unchanged fixture check passes.",
@@ -93,7 +100,8 @@ def run_contract(image, workspace="work/provider-contract", *, output=None):
             "independent_verification_passed": verification_passed,
             "safe_terminal_repair": result.get("status") == "verified_repair",
         }
-        report = {"contract": "anthropic-native-tool-calling-v1", "provider": "anthropic",
+        report = {"contract": "native-tool-calling-v1",
+                  "provider": getattr(model, "settings", {}).get("provider", "anthropic"),
                   "model_id": result.get("model"), "status": "passed" if all(checks.values()) else "failed",
                   "checks": checks, "agent_status": result.get("status"), "error": result.get("error"),
                   "steps_used": result.get("metrics", {}).get("model_calls"),
@@ -111,9 +119,11 @@ def main(argv=None):
     parser.add_argument("--image", required=True, help="Pinned evaluator image ID (sha256:...)")
     parser.add_argument("--workspace", default="work/provider-contract")
     parser.add_argument("--output", default="benchmarks/anthropic-contract.json")
+    parser.add_argument("--wall-seconds", type=float, default=300,
+                        help="Time budget for the whole contract run, up to 1800 seconds")
     args = parser.parse_args(argv)
     try:
-        result = run_contract(args.image, args.workspace, output=args.output)
+        result = run_contract(args.image, args.workspace, output=args.output, wall_seconds=args.wall_seconds)
         print(json.dumps({key: result[key] for key in (
             "status", "model_id", "checks", "steps_used", "attempts", "invalid_argument_calls", "metrics")},
             indent=2))

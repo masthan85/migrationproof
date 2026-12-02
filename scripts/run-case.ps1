@@ -1,15 +1,19 @@
 param(
     [ValidateSet('sqlglot-8541', 'sqlglot-8315', 'sqlglot-8946')][string]$Case = 'sqlglot-8541',
-    [ValidateSet('claude', 'glm')][string]$Reasoner = 'claude',
+    [ValidateSet('claude', 'glm', 'deepseek')][string]$Reasoner = 'claude',
     [ValidateSet('none', 'lexical', 'sie_embeddings', 'sie_rerank')][string]$Mode = 'none',
     [ValidateRange(1, 30)][int]$MaxSteps = 30,
     [ValidateRange(1, 1800)][int]$WallSeconds = 900,
     [switch]$BuildEvaluator,
     [string]$ImageId = "",
-    [string]$PythonExe = ""
+    [string]$PythonExe = "",
+    [string]$Model = "",
+    [switch]$ContractOnly
 )
-# One evidence run of the repository agent, reasoning with Claude Sonnet 5.5 (Anthropic) or
-# GLM-5.3-Flash (SIE Relay), with the offline Docker evaluator as the verifier. Keys come from this session or from .env
+# One evidence run of the repository agent, reasoning with Claude Sonnet 5.5 (Anthropic) or a model
+# served by SIE (GLM-5.3-Flash or DeepSeek-V4.1-Flash through SIE Relay, or any catalogue model given
+# with -Model), with the offline Docker evaluator as the verifier. -ContractOnly runs the two-file
+# tool-calling contract instead of a SQLGlot case. Keys come from this session or from .env
 # (which git ignores); they are loaded into this process only and never printed.
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
@@ -34,15 +38,18 @@ if ($Reasoner -eq 'claude') {
     if (-not $env:ANTHROPIC_API_KEY) { throw "Add ANTHROPIC_API_KEY to .env (git ignores it) or set it in this session." }
     $env:MIGRATIONPROOF_REASONING_PROVIDER = 'anthropic'
     $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '150'
+    if ($Model) { $env:MIGRATIONPROOF_ANTHROPIC_MODEL = $Model }
 } else {
-    if (-not $env:SIE_API_KEY) { throw "The glm reasoner runs on SIE and needs SIE_API_KEY in .env or in this session." }
+    if (-not $env:SIE_API_KEY) { throw "The $Reasoner reasoner runs on SIE and needs SIE_API_KEY in .env or in this session." }
     # As in SIE's own coding-agent recipe (examples/coding-agent-opencode, cloud): room for 32,768
-    # output tokens of private reasoning before the tool call, and the model's own sampling.
+    # output tokens of private reasoning before the tool call, and the model's own sampling. The agent
+    # stops waiting for any one model call after 300 seconds and retries that call once.
+    $sieModels = @{ 'glm' = 'zai-org/GLM-5.3-Flash:relay'; 'deepseek' = 'deepseek-ai/DeepSeek-V4.1-Flash-1017' }
     $env:MIGRATIONPROOF_REASONING_PROVIDER = 'sie'
-    $env:MIGRATIONPROOF_MODEL = 'zai-org/GLM-5.3-Flash:relay'
+    $env:MIGRATIONPROOF_MODEL = if ($Model) { $Model } else { $sieModels[$Reasoner] }
     $env:MIGRATIONPROOF_SIE_REQUEST_MAX_TOKENS = '32768'
     $env:MIGRATIONPROOF_SIE_SAMPLING = 'provider'
-    $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '600'
+    $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '300'
     if (-not $PSBoundParameters.ContainsKey('WallSeconds')) { $WallSeconds = 1800 }
 }
 
@@ -62,6 +69,15 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $preparedPath = "work/phase2/$stamp-$Case-prepared.json"
 $report = "benchmarks/$stamp-$Case-$Reasoner-$Mode.json"
 New-Item -ItemType Directory -Force work/phase2, benchmarks | Out-Null
+if ($ContractOnly) {
+    $report = "benchmarks/$stamp-contract-$Reasoner.json"
+    Write-Output "Running the two-file tool-calling contract with $Reasoner, up to $WallSeconds seconds. Report: $report"
+    & $PythonExe -m migrationproof.provider_contract --image $ImageId --output $report --wall-seconds $WallSeconds | Out-Null
+    $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+    Write-Output ("Contract: {0}  Model: {1}  Model calls: {2}  Error: {3}" -f $result.status, $result.model_id, $result.steps_used, $result.error)
+    if ($result.checks) { $result.checks.PSObject.Properties | ForEach-Object { Write-Output ("  {0}: {1}" -f $_.Name, $_.Value) } }
+    return
+}
 & $PythonExe -m migrationproof.phase2 prepare --case $manifest --workspace work/phase2 --output $preparedPath
 if ($LASTEXITCODE -ne 0) { throw "Pinned checkout preparation failed. Read $preparedPath." }
 $prepared = Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json
@@ -74,5 +90,5 @@ if ($verification) {
     Write-Output ("Independent check: {0}  Regression: {1}/{2}  ({3})" -f $verification.independent_passed, $verification.regression_passed, $verification.regression_total, $verification.diagnostic)
 }
 if ($result.metrics -and $Reasoner -eq 'claude') { Write-Output ("Model calls: {0}  Cost (USD, list-price estimate): {1}" -f $result.metrics.model_calls, $result.metrics.cost_usd) }
-if ($result.metrics -and $Reasoner -eq 'glm') { Write-Output ("Model calls: {0}  SIE credits: {1}" -f $result.metrics.model_calls, $result.metrics.observed_sie_credits) }
+if ($result.metrics -and $Reasoner -ne 'claude') { Write-Output ("Model calls: {0}  SIE credits: {1}" -f $result.metrics.model_calls, $result.metrics.observed_sie_credits) }
 if ($result.status -eq 'verified_repair') { Write-Output "Patch:"; Write-Output $result.patch }

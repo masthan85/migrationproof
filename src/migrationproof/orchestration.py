@@ -1,6 +1,7 @@
 """Bounded reasoning loop; only independent verifiers may declare success."""
 from dataclasses import dataclass, field, asdict
 import json
+import threading
 import time
 import platform
 import sqlite3
@@ -42,6 +43,34 @@ TOOL_REFUSAL_CODES = frozenset({
 })
 
 
+# Transport failures worth one more try. A refusal, such as an HTTP 400, is final.
+_RETRYABLE_REQUEST_ERRORS = frozenset({"ModelCallTimeout", "SIEConnectionError", "TimeoutError", "URLError"})
+
+
+def _within(limit, function, *args, **kwargs):
+    """Call function in a daemon thread and stop waiting after limit seconds.
+
+    Provider SDKs can wait far beyond their own timeouts (the SIE SDK follows continuations after a
+    read timeout), so the agent enforces the limit itself. An abandoned call ends in the background."""
+    outcome, done = {}, threading.Event()
+
+    def target():
+        try:
+            outcome["value"] = function(*args, **kwargs)
+        except BaseException as error:  # handed to the caller below
+            outcome["error"] = error
+        finally:
+            done.set()
+
+    threading.Thread(target=target, name="model-call", daemon=True).start()
+    if not done.wait(limit):
+        raise ModelFailure("model_call_timeout", details={"stage": "request", "error_type": "ModelCallTimeout",
+                                                         "limit_seconds": round(limit, 2)})
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
 @dataclass(frozen=True)
 class AgentBudget:
     max_steps: int = 12
@@ -49,11 +78,12 @@ class AgentBudget:
     context_chars: int = 24_000
     max_output_tokens: int = 2048
     wall_seconds: float = 180
+    model_call_seconds: float = 300
 
     def __post_init__(self):
         if not (1 <= self.max_attempts <= self.max_steps <= 30 and
                 2000 <= self.context_chars <= 100_000 and 1 <= self.max_output_tokens <= 4096
-                and 1 <= self.wall_seconds <= 1800):
+                and 1 <= self.wall_seconds <= 1800 and 0 < self.model_call_seconds <= 600):
             raise ValueError("Invalid agent budget")
 
 
@@ -198,6 +228,24 @@ class EngineeringAgent:
                 actions.add("search")
             self.model.set_capabilities(actions)
 
+    def _decide(self, messages, deadline, history):
+        """One model decision under a hard time limit; a timed-out or dropped request is retried once."""
+        for attempt in (1, 2):
+            limit = max(0.01, min(self.budget.model_call_seconds, deadline - time.monotonic()))
+            if hasattr(self.model, "timeout"):
+                self.model.timeout = min(self.model.timeout, limit)
+            started = time.perf_counter()
+            try:
+                return _within(limit, self.model.decide, messages, max_tokens=self.budget.max_output_tokens)
+            except ModelFailure as error:
+                details = error.details or {}
+                retryable = (not isinstance(error, InvalidToolArguments) and details.get("stage") == "request"
+                             and details.get("error_type") in _RETRYABLE_REQUEST_ERRORS)
+                if attempt == 2 or not retryable or deadline - time.monotonic() <= 0.01:
+                    raise
+                history.add("model_failure", outcome="retried", seconds=time.perf_counter()-started,
+                            input_tokens=None, output_tokens=None, details=details, provider_usage={})
+
     def run(self, problem):
         start = time.perf_counter()
         self.source_inspected = False
@@ -294,9 +342,7 @@ class EngineeringAgent:
                     try:
                         model_start = time.perf_counter()
                         self._configure_tools(repair_required=repair_required)
-                        if hasattr(self.model, "timeout"):
-                            self.model.timeout = min(self.model.timeout, max(0.01, deadline-time.monotonic()))
-                        reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
+                        reply = self._decide(messages, deadline, history)
                     except Exception as error:
                         if isinstance(error, InvalidToolArguments):
                             details = error.details or safe_failure_details(error, "tool_arguments")

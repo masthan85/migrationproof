@@ -43,7 +43,7 @@ def test_agent_clamps_timeout_to_remaining_scheduling_budget():
     assert 0 < client.calls[0][2]["read_timeout_s"] <= 10
 
 
-def test_timeout_is_not_retried_and_has_safe_diagnostics():
+def test_timeout_is_retried_once_and_has_safe_diagnostics():
     class TimeoutClient:
         calls = 0
         def chat_completions(self, *args, **kwargs):
@@ -51,7 +51,7 @@ def test_timeout_is_not_retried_and_has_safe_diagnostics():
             raise TimeoutError("private endpoint details")
     client = TimeoutClient()
     report = EngineeringAgent(SIEModel(client=client, timeout=150), MemoryVerifier()).run({})
-    assert client.calls == 1 and report["error"] == "model_request_failed"
+    assert client.calls == 2 and report["error"] == "model_request_failed"
     assert 0 < report["error_details"]["request_timeout_seconds"] <= 150
     assert "private endpoint" not in json.dumps(report)
 
