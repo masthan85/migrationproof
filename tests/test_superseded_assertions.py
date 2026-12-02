@@ -1,0 +1,98 @@
+"""Regression assertions that encoded the defect, and that upstream itself rewrote in its fix,
+must not make a correct repair unverifiable. Everything else in the suite must still pass."""
+import json
+from pathlib import Path
+
+import pytest
+
+from migrationproof.case_runner import DockerVerifier, RepositoryCase
+from migrationproof.repository_tools import ToolRefusal
+
+MIN_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
+MAX_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]"
+CORRECT = ["SELECT MAX(COALESCE(a, b), COALESCE(b, a)) FROM t",
+           "SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t"]
+
+
+def case(superseded=(MIN_ASSERTION, MAX_ASSERTION)):
+    return RepositoryCase("sqlglot-8315", "https://github.com/tobymao/sqlglot", "a"*40, "MIT",
+                          "https://github.com/tobymao/sqlglot/issues/8315",
+                          ("sqlglot/generators/sqlite.py",), ("sqlglot/generators/sqlite.py",),
+                          ("tests.dialects.test_sqlite",), "GREATEST/LEAST NULL semantics",
+                          superseded_assertions=tuple(superseded),
+                          superseded_by="https://github.com/tobymao/sqlglot/pull/8320")
+
+
+def failure(kind, assertion):
+    test_id, description = assertion.split(" [", 1)
+    method = test_id.rsplit(".", 1)[1]
+    return (f"{'='*70}\n{kind}: {method} ({test_id}) [{description}\n{'-'*70}\n"
+            "Traceback (most recent call last):\nAssertionError: 'new' != 'old'\n\n")
+
+
+def unittest_output(*failures):
+    summary = "OK" if not failures else "FAILED (" + ", ".join(
+        f"{name}={count}" for name, count in (("failures", sum(f[0] == "FAIL" for f in failures)),
+                                              ("errors", sum(f[0] == "ERROR" for f in failures))) if count) + ")"
+    return "".join(failure(*f) for f in failures) + f"{'-'*70}\nRan 13 tests in 0.103s\n\n{summary}\n"
+
+
+def verifier(tmp_path, monkeypatch, regression_text, translations=CORRECT, the_case=None):
+    instance = DockerVerifier(tmp_path / "repo", tmp_path / "evaluator", the_case or case(), "sha256:"+"a"*64)
+
+    def run(command):
+        if command[1] == "/evaluator/probe.py":
+            return 0, json.dumps({"translations": translations})
+        return (0 if regression_text.rstrip().endswith("OK") else 1), regression_text
+
+    monkeypatch.setattr(instance, "_run", run)
+    return instance
+
+
+def test_only_superseded_assertions_failing_counts_as_regression_pass(tmp_path, monkeypatch):
+    text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
+    result = verifier(tmp_path, monkeypatch, text).verify()
+    assert result.accepted and result.independent_passed
+    assert (result.regression_passed, result.regression_total) == (13, 13)
+    assert result.details["superseded_assertions_failed"] == sorted([MIN_ASSERTION, MAX_ASSERTION])
+
+
+def test_any_other_failure_still_fails_the_regression_check(tmp_path, monkeypatch):
+    other = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT ABS(a) FROM t]"
+    text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", other))
+    result = verifier(tmp_path, monkeypatch, text).verify()
+    assert not result.accepted and result.regression_passed == 0
+
+
+def test_an_error_is_never_treated_as_a_superseded_assertion(tmp_path, monkeypatch):
+    text = unittest_output(("ERROR", MIN_ASSERTION))
+    result = verifier(tmp_path, monkeypatch, text).verify()
+    assert not result.accepted and result.regression_passed == 0
+
+
+def test_without_superseded_assertions_the_same_failures_fail(tmp_path, monkeypatch):
+    text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
+    result = verifier(tmp_path, monkeypatch, text, the_case=case(superseded=())).verify()
+    assert not result.accepted and result.regression_passed == 0
+
+
+def test_superseded_assertions_do_not_rescue_a_wrong_translation(tmp_path, monkeypatch):
+    text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
+    result = verifier(tmp_path, monkeypatch, text,
+                      translations=["SELECT MAX(a, b) FROM t", "SELECT MIN(a, b) FROM t"]).verify()
+    assert not result.accepted and not result.independent_passed
+
+
+def test_a_superseded_assertion_outside_the_regression_modules_is_refused(tmp_path):
+    value = json.loads(Path("cases/repository/sqlglot-8315.json").read_text(encoding="utf-8"))
+    value["superseded_assertions"] = ["tests.test_optimizer.TestOptimizer.test_qualify [x]"]
+    path = tmp_path / "case.json"
+    path.write_text(json.dumps(value), encoding="utf-8")
+    with pytest.raises(ToolRefusal):
+        RepositoryCase.load(path)
+
+
+def test_the_8315_case_supersedes_exactly_the_assertions_upstream_rewrote():
+    loaded = RepositoryCase.load(Path("cases/repository/sqlglot-8315.json"))
+    assert set(loaded.superseded_assertions) == {MIN_ASSERTION, MAX_ASSERTION}
+    assert loaded.superseded_by == "https://github.com/tobymao/sqlglot/pull/8320"

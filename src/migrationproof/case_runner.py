@@ -28,12 +28,16 @@ class RepositoryCase:
     regression_modules: tuple[str, ...]
     symptom: str
     qualified: bool = False
+    # Assertions that encoded the defect and that the upstream fix itself rewrote. A correct
+    # repair must break them, so only these exact subtest failures are tolerated.
+    superseded_assertions: tuple[str, ...] = ()
+    superseded_by: str = ""
 
     @classmethod
     def load(cls, path):
         value = json.loads(Path(path).read_text(encoding="utf-8"))
-        for name in ("readable", "editable", "regression_modules"):
-            value[name] = tuple(value[name])
+        for name in ("readable", "editable", "regression_modules", "superseded_assertions"):
+            value[name] = tuple(value.get(name, ()))
         case = cls(**value)
         if not re.fullmatch(r"https://github.com/[\w.-]+/[\w.-]+", case.repository):
             raise ToolRefusal("public_upstream_required")
@@ -48,7 +52,34 @@ class RepositoryCase:
             raise ToolRefusal("invalid_regression_target")
         if case.qualified:
             raise ToolRefusal("qualification_requires_external_criteria_review")
+        for assertion in case.superseded_assertions:
+            match = re.fullmatch(r"(tests\.[A-Za-z_][A-Za-z_0-9.]*) \[(.{1,200})\]", assertion)
+            if not match or not any(match.group(1).startswith(m + ".") for m in case.regression_modules):
+                raise ToolRefusal("invalid_superseded_assertion")
+        if case.superseded_assertions and not re.fullmatch(
+                r"https://github.com/[\w.-]+/[\w.-]+/pull/\d+", case.superseded_by):
+            raise ToolRefusal("superseded_assertions_require_upstream_fix_reference")
         return case
+
+
+def superseded_failures(text, allowed):
+    """The failing subtests, if every failure is an allowed superseded assertion; otherwise None."""
+    if not allowed or not text:
+        return None
+    entries = re.findall(r"^(FAIL|ERROR): [A-Za-z_]\w* \(([A-Za-z_][\w.]*)\)(?: \[(.*)\])?$", text, re.MULTILINE)
+    summary = re.search(r"^FAILED \(([^)]*)\)$", text, re.MULTILINE)
+    if not entries or not summary:
+        return None
+    counts = dict(part.strip().split("=", 1) for part in summary.group(1).split(",") if "=" in part)
+    if set(counts) - {"failures", "skipped"} or counts.get("failures") != str(len(entries)):
+        return None
+    failed = set()
+    for kind, test_id, description in entries:
+        assertion = f"{test_id} [{description}]"
+        if kind != "FAIL" or not description or assertion not in allowed:
+            return None
+        failed.add(assertion)
+    return sorted(failed)
 
 
 def _environment():
@@ -202,6 +233,12 @@ class DockerVerifier:
         total = int(count.group(1)) if count else 1
         regression_passed = total if regression_code == 0 and count else 0
         details["failed_test_ids"] = re.findall(r"^(?:FAIL|ERROR): ([A-Za-z_][A-Za-z_0-9.]*)", regression_text or "", re.MULTILINE)[:30]
+        superseded = (superseded_failures(regression_text, set(self.case.superseded_assertions))
+                      if regression_code not in (None, 0) and count else None)
+        if superseded is not None:
+            regression_passed = total
+            details["superseded_assertions_failed"] = superseded
+            details["superseded_by"] = self.case.superseded_by
         return Verification(independent and regression_passed == total, independent,
                             regression_passed, total,
                             diagnostic if regression_passed == total else "upstream_regressions_failed", details=details)
