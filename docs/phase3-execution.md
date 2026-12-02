@@ -44,7 +44,7 @@ $preparedPath = "work/phase2/$run-8541-prepared.json"
 if ($LASTEXITCODE -ne 0) { throw 'Pinned checkout preparation failed' }
 $checkout = (Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json).checkout
 $reportPath = "benchmarks/$run-8541-phase3-none.json"
-& $python -m migrationproof.phase2 run-repository --case $case --checkout $checkout --image $imageId --mode none --attempts 2 --output-tokens 4096 --wall-seconds 600 --output $reportPath
+& $python -m migrationproof.phase2 run-repository --case $case --checkout $checkout --image $imageId --mode none --max-steps 30 --context-chars 100000 --attempts 2 --output-tokens 4096 --wall-seconds 600 --output $reportPath
 $result = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 $result | Select-Object status,error,error_details,invalid_argument_calls,attempts,source_inspected,verification,metrics | Format-List
 $result.actions | Where-Object { $_.action -eq 'model_failure' } | Select-Object -ExpandProperty details | Format-List
