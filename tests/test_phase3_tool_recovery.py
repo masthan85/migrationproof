@@ -34,15 +34,23 @@ def test_native_rejection_explains_rule_without_untrusted_data(name, raw, rule, 
     assert "private-value" not in json.dumps(details) and "secret-tool-name" not in json.dumps(details)
 
 
-def test_truncation_and_phase_policy_have_distinct_diagnostics():
+def test_truncation_filter_and_disallowed_tool_have_distinct_diagnostics():
     truncated = response("patch", {})
     truncated["choices"][0]["finish_reason"] = "length"
-    for payload, rule in ((truncated, "truncated_response"), (response("patch", {}), "policy_violation")):
+    filtered = response("patch", {})
+    filtered["choices"][0]["finish_reason"] = "content_filter"
+    for payload, rule in ((truncated, "truncated_response"), (filtered, "policy_violation")):
         model = SIEModel(client=Client(payload))
         model.set_capabilities({"read", "stop"})
         with pytest.raises(ModelFailure) as error:
             model.decide([], max_tokens=4096)
         assert error.value.details["validation_rule"] == rule
+
+    model = SIEModel(client=Client(response("patch", {})))
+    model.set_capabilities({"read", "stop"})
+    with pytest.raises(InvalidToolArguments) as error:
+        model.decide([], max_tokens=4096)
+    assert error.value.reason == "unsupported_tool"
 
 
 def test_sdk_wire_recovers_one_bad_find_without_executing_it(tmp_path):
@@ -119,6 +127,7 @@ def test_repeated_investigation_transitions_to_patch_or_stop(tmp_path):
         response("read", {"path": "code.py"}),
         response("find", {"path": "code.py", "query": "value"}),
         response("find", {"path": "code.py", "query": "value"}),
+        response("find", {"path": "code.py", "query": "value"}),
         response("patch", {"edits": [{"path": "code.py", "old": "value = 1", "new": "value = 2"}]}),
     ]
     sent = []
@@ -136,8 +145,13 @@ def test_repeated_investigation_transitions_to_patch_or_stop(tmp_path):
     result = EngineeringAgent(SIEModel(client=Client()), FileVerifier(), repository=tools,
                               action_scope="repository").run({})
     assert result["status"] == "verified_repair"
-    assert result["attempts"] == 1 and result["invalid_argument_calls"] == 0
+    assert result["attempts"] == 1 and result["invalid_argument_calls"] == 1
     allowed = {tool["function"]["name"] for tool in sent[3][1]["tools"]}
     assert allowed == {"patch", "stop"}
+    assert {tool["function"]["name"] for tool in sent[4][1]["tools"]} == allowed
+    rejection = next(event for event in result["actions"] if event["action"] == "model_failure")
+    assert rejection["details"]["reason"] == "unsupported_tool"
+    assert rejection["details"]["action"] == "find"
+    assert "value" not in json.dumps(rejection["details"])
     assert any(event["action"] == "phase_transition" and event.get("phase") == "patch_or_stop"
                for event in result["actions"])
