@@ -18,8 +18,57 @@ class ModelFailure(RuntimeError):
         self.details = details or {}
 
 
+TOOL_NAMES = frozenset({"read", "find", "search", "sql", "patch", "verify", "stop"})
+_ARGUMENT_NAMES = ("path", "query", "sql", "start_line", "end_line", "evidence_ids", "edits", "old", "new")
+_RULES = {
+    "malformed_json": "Return a single valid JSON object.",
+    "duplicate_argument": "Use each argument name only once.",
+    "unsupported_tool": "Choose a tool allowed for this step.",
+    "missing_required_argument": "Include every required argument in the tool schema.",
+    "unexpected_argument": "Use only the exact argument names in the tool schema.",
+    "incorrect_argument_type": "Match the argument types in the tool schema.",
+    "read_window_out_of_bounds": "Use integer line numbers starting at 1 and read at most 200 lines.",
+    "path_length_out_of_bounds": "Use a path of 1 to 256 characters.",
+    "find_query_length_out_of_bounds": "Use a literal find query of 1 to 120 characters.",
+    "search_query_length_out_of_bounds": "Use a search query of 1 to 8000 characters.",
+    "sql_length_out_of_bounds": "Use SQL of 1 to 8192 characters.",
+    "invalid_evidence_ids": "Provide evidence_ids as a list of at most 20 strings of at most 128 characters each.",
+    "malformed_edits": "Provide 1 to 8 edits with string path, old and new fields; old must be nonempty, path at most 256 characters, and old plus new at most 64000.",
+    "arguments_too_large": "Keep serialized arguments to at most 65536 characters.",
+}
+
+
+def _argument_shape(value, *, name=None, depth=0):
+    shape = {"type": type(value).__name__}
+    if isinstance(value, str):
+        shape["length"] = len(value)
+    elif type(value) is int and name in {"start_line", "end_line"}:
+        shape["line"] = value
+    elif isinstance(value, dict) and depth < 3:
+        shape["fields"] = {key: _argument_shape(value[key], name=key, depth=depth+1)
+                           for key in _ARGUMENT_NAMES if key in value}
+        shape["unrecognized_field_count"] = len(value) - len(shape["fields"])
+    elif isinstance(value, list):
+        shape["length"] = len(value)
+        if depth < 3:
+            shape["items"] = [_argument_shape(item, depth=depth+1) for item in value[:20]]
+    return shape
+
+
+class InvalidToolArguments(ModelFailure):
+    """A rejected proposal carrying only fixed labels and redacted argument metadata."""
+    def __init__(self, action, reason, arguments=None):
+        self.action = action if isinstance(action, str) and action in TOOL_NAMES else "unknown_tool"
+        self.reason = reason
+        self.rule = _RULES[reason]
+        self.shape = _argument_shape(arguments)
+        super().__init__(reason)
+
+
 def safe_failure_details(error, stage):
     details = {"stage": stage, "error_type": type(error).__name__}
+    if isinstance(error, InvalidToolArguments):
+        details.update(action=error.action, reason=error.reason, rule=error.rule, argument_shape=error.shape)
     if error.__cause__ is not None:
         details["cause_type"] = type(error.__cause__).__name__
     status = getattr(error, "status_code", getattr(error, "code", None))
@@ -45,21 +94,24 @@ class Decision:
 
     @classmethod
     def parse(cls, content):
-        try:
-            value = json.loads(content, object_pairs_hook=_strict_object)
-            if set(value) - {"action", "arguments", "evidence_ids"}:
-                raise ValueError()
-            action, arguments = value["action"], value.get("arguments", {})
-            evidence = value.get("evidence_ids", [])
-            if action not in {"read", "find", "search", "sql", "patch", "verify", "stop"}:
-                raise ValueError()
-            if not isinstance(arguments, dict) or not isinstance(evidence, list):
-                raise ValueError()
-            if len(evidence) > 20 or any(not isinstance(e, str) or len(e) > 128 for e in evidence):
-                raise ValueError()
-            return cls(action, arguments, tuple(evidence))
-        except (ValueError, KeyError, TypeError):
-            raise ModelFailure("invalid_model_decision") from None
+        value = _argument_object(content)
+        action, arguments = value.get("action"), value.get("arguments", {})
+        if "action" not in value:
+            raise InvalidToolArguments(action, "missing_required_argument", arguments)
+        if value.keys() - {"action", "arguments", "evidence_ids"}:
+            raise InvalidToolArguments(action, "unexpected_argument", value)
+        return cls.from_arguments(action, arguments, value.get("evidence_ids", []))
+
+    @classmethod
+    def from_arguments(cls, action, arguments, evidence):
+        if not isinstance(action, str) or action not in TOOL_NAMES:
+            raise InvalidToolArguments(action, "unsupported_tool", arguments)
+        if not isinstance(arguments, dict):
+            raise InvalidToolArguments(action, "incorrect_argument_type", arguments)
+        if not isinstance(evidence, list) or len(evidence) > 20 or any(
+                not isinstance(item, str) or len(item) > 128 for item in evidence):
+            raise InvalidToolArguments(action, "invalid_evidence_ids", {**arguments, "evidence_ids": evidence})
+        return cls(action, arguments, tuple(evidence))
 
 
 @dataclass(frozen=True)
@@ -119,6 +171,7 @@ class ChatModel:
             headers["Authorization"] = "Bearer " + self._key
         request = Request(self.endpoint, data=payload, headers=headers, method="POST")
         stage = "request"
+        value = None
         try:
             with self._opener.open(request, timeout=self.timeout) as response:
                 raw = response.read(65_537)
@@ -127,8 +180,10 @@ class ChatModel:
                 raise ValueError()
             value = json.loads(raw)
             content = value["choices"][0]["message"]["content"]
+            stage = "tool_arguments"
             decision = Decision.parse(content)
             validate_arguments(decision.action, decision.arguments)
+            stage = "usage_validation"
             usage = value.get("usage") or {}
             tokens = [usage.get("prompt_tokens"), usage.get("completion_tokens")]
             if any(t is not None and (type(t) is not int or t < 0) for t in tokens):
@@ -137,58 +192,102 @@ class ChatModel:
             if cost is not None and (type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0):
                 raise ValueError()
             return ModelReply(decision, value.get("model") or self.identity, *tokens, cost)
+        except InvalidToolArguments as error:
+            error.details = safe_failure_details(error, stage)
+            error.details["reported_usage"] = _reported_usage(value)
+            raise
         except Exception as error:
             # Provider exceptions can contain authorization headers or echoed prompts.
             raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
+
+
+class _DuplicateArgument(ValueError):
+    pass
 
 
 def _strict_object(pairs):
     value = {}
     for key, item in pairs:
         if key in value:
-            raise ValueError("duplicate_argument")
+            raise _DuplicateArgument()
         value[key] = item
     return value
+
+
+def _argument_object(raw, action=None):
+    if not isinstance(raw, str):
+        raise InvalidToolArguments(action, "incorrect_argument_type", raw)
+    if len(raw) > 65_536:
+        raise InvalidToolArguments(action, "arguments_too_large", raw)
+    try:
+        value = json.loads(raw, object_pairs_hook=_strict_object)
+    except _DuplicateArgument:
+        raise InvalidToolArguments(action, "duplicate_argument", raw) from None
+    except (ValueError, RecursionError):
+        raise InvalidToolArguments(action, "malformed_json", raw) from None
+    if not isinstance(value, dict):
+        raise InvalidToolArguments(action, "incorrect_argument_type", value)
+    return value
+
+
+def _reported_usage(result):
+    from .sie import Retrieval
+    try:
+        return Retrieval._reported_usage(result) if isinstance(result, dict) else {}
+    except (TypeError, ValueError, AttributeError):
+        return {}
 
 
 def validate_arguments(action, arguments):
     """Validate the data contract before the dispatcher checks permissions."""
     if not isinstance(arguments, dict):
-        raise ModelFailure("invalid_tool_arguments")
+        raise InvalidToolArguments(action, "incorrect_argument_type", arguments)
     required = {"read": {"path"}, "find": {"path", "query"}, "search": {"query"},
                 "sql": {"sql"}, "patch": {"edits"}, "verify": set(), "stop": set()}
     optional = {"start_line", "end_line"} if action == "read" else set()
-    if action not in required or not required[action] <= set(arguments) or set(arguments)-required[action]-optional:
-        raise ModelFailure("invalid_tool_arguments")
+    if not isinstance(action, str) or action not in required:
+        raise InvalidToolArguments(action, "unsupported_tool", arguments)
+    if not required[action] <= arguments.keys():
+        raise InvalidToolArguments(action, "missing_required_argument", arguments)
+    if arguments.keys() - required[action] - optional:
+        raise InvalidToolArguments(action, "unexpected_argument", arguments)
     for key, limit in (("path", 256), ("query", 120 if action == "find" else 8000), ("sql", 8192)):
-        if key in arguments and (not isinstance(arguments[key], str) or not 0 < len(arguments[key]) <= limit):
-            raise ModelFailure("invalid_tool_arguments")
+        if key in arguments:
+            if not isinstance(arguments[key], str):
+                raise InvalidToolArguments(action, "incorrect_argument_type", arguments)
+            if not 0 < len(arguments[key]) <= limit:
+                field = f"{action}_query" if key == "query" else key
+                raise InvalidToolArguments(action, f"{field}_length_out_of_bounds", arguments)
     if action == "read":
-        first, last = arguments.get("start_line", 1), arguments.get("end_line", arguments.get("start_line", 1)+99)
-        if type(first) is not int or type(last) is not int or not 1 <= first <= last <= first+199:
-            raise ModelFailure("invalid_tool_arguments")
+        if any(type(arguments.get(key, 1)) is not int for key in ("start_line", "end_line")):
+            raise InvalidToolArguments(action, "incorrect_argument_type", arguments)
+        first = arguments.get("start_line", 1)
+        last = arguments.get("end_line", first+99)
+        if not 1 <= first <= last <= first+199:
+            raise InvalidToolArguments(action, "read_window_out_of_bounds", arguments)
     if action == "patch":
         edits = arguments["edits"]
         if not isinstance(edits, list) or not 0 < len(edits) <= 8:
-            raise ModelFailure("invalid_tool_arguments")
+            raise InvalidToolArguments(action, "malformed_edits", arguments)
         for edit in edits:
             if (not isinstance(edit, dict) or set(edit) != {"path", "old", "new"} or
                     any(not isinstance(edit[k], str) for k in edit) or not edit["old"] or
                     len(edit["path"]) > 256 or len(edit["old"])+len(edit["new"]) > 64_000):
-                raise ModelFailure("invalid_tool_arguments")
+                raise InvalidToolArguments(action, "malformed_edits", arguments)
     return arguments
 
 
 def function_tools(actions):
     text = {"type": "string"}
+    path = {**text, "maxLength": 256}
     specs = {
-        "read": ({"path": text, "start_line": {"type": "integer", "minimum": 1},
+        "read": ({"path": path, "start_line": {"type": "integer", "minimum": 1},
                   "end_line": {"type": "integer", "minimum": 1}}, ["path"]),
-        "find": ({"path": text, "query": text}, ["path", "query"]),
-        "search": ({"query": text}, ["query"]),
-        "sql": ({"sql": text}, ["sql"]),
+        "find": ({"path": path, "query": {**text, "maxLength": 120}}, ["path", "query"]),
+        "search": ({"query": {**text, "maxLength": 8000}}, ["query"]),
+        "sql": ({"sql": {**text, "maxLength": 8192}}, ["sql"]),
         "patch": ({"edits": {"type": "array", "minItems": 1, "maxItems": 8,
-                    "items": {"type": "object", "properties": {"path": text, "old": text, "new": text},
+                    "items": {"type": "object", "properties": {"path": path, "old": text, "new": text},
                               "required": ["path", "old", "new"], "additionalProperties": False}}}, ["edits"]),
         "verify": ({}, []), "stop": ({}, []),
     }
@@ -196,8 +295,13 @@ def function_tools(actions):
     for name in sorted(actions):
         properties, required = specs[name]
         properties = {**properties, "evidence_ids": {"type": "array", "maxItems": 20, "items": text}}
+        description = f"Propose a restricted {name} action. Exact arguments: {', '.join(properties)}."
+        if name == "read":
+            description += " The window is limited to 200 lines; start_line and end_line are optional."
+        if name == "patch":
+            description += " Each edit has exact arguments path, old, new."
         tools.append({"type": "function", "function": {"name": name,
-            "description": "Propose a restricted " + name + " action. Host permissions and independent verification remain authoritative.",
+            "description": description + " Host permissions and independent verification remain authoritative.",
             "parameters": {"type": "object", "properties": properties, "required": required,
                            "additionalProperties": False}}})
     return tools
@@ -218,7 +322,7 @@ class SIEModel:
         self.reasoning_effort = None
         self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default",
                          "request_timeout_seconds": timeout}
-        self.actions = {"read", "find", "search", "sql", "patch", "verify", "stop"}
+        self.actions = set(TOOL_NAMES)
         if client is None:
             if not os.getenv("SIE_API_KEY"):
                 raise ModelFailure("reasoning_sie_key_unavailable")
@@ -231,7 +335,7 @@ class SIEModel:
         self.client = client
 
     def set_capabilities(self, actions):
-        if not set(actions) <= {"read", "find", "search", "sql", "patch", "verify", "stop"}:
+        if not set(actions) <= TOOL_NAMES:
             raise ValueError("Invalid model capabilities")
         self.actions = set(actions)
 
@@ -275,25 +379,22 @@ class SIEModel:
                 if len(calls) != 1 or calls[0].get("type") != "function":
                     raise ValueError()
                 function = calls[0]["function"]
-                action, raw = function["name"], function["arguments"]
                 stage = "tool_arguments"
-                if action not in self.actions or not isinstance(raw, str) or len(raw) > 65_536:
-                    raise ValueError()
-                args = json.loads(raw, object_pairs_hook=_strict_object)
-                if not isinstance(args, dict):
-                    raise ValueError()
+                action = function.get("name")
+                if "arguments" not in function:
+                    raise InvalidToolArguments(action, "missing_required_argument")
+                args = _argument_object(function["arguments"], action)
+                if not isinstance(action, str) or action not in self.actions:
+                    raise InvalidToolArguments(action, "unsupported_tool", args)
                 evidence = args.pop("evidence_ids", [])
+                decision = Decision.from_arguments(action, args, evidence)
                 validate_arguments(action, args)
-                decision = Decision.parse(json.dumps({"action": action, "arguments": args,
-                                                     "evidence_ids": evidence}))
             else:
                 stage = "text_decision"
                 content = message.get("content")
-                if not isinstance(content, str) or len(content) > 65_536:
-                    raise ValueError()
                 decision = Decision.parse(content)
                 if decision.action not in self.actions:
-                    raise ValueError()
+                    raise InvalidToolArguments(decision.action, "unsupported_tool", decision.arguments)
                 validate_arguments(decision.action, decision.arguments)
             stage = "usage_validation"
             usage = result.get("usage") or {}
@@ -322,11 +423,10 @@ class SIEModel:
                 reasoning = message.get("reasoning_content")
                 details["reasoning_chars"] = len(reasoning) if isinstance(reasoning, str) else 0
             if isinstance(result, dict):
-                from .sie import Retrieval
-                try:
-                    details["reported_usage"] = Retrieval._reported_usage(result)
-                except (TypeError, ValueError, AttributeError):
-                    details["reported_usage"] = {}
+                details["reported_usage"] = _reported_usage(result)
+            if isinstance(error, InvalidToolArguments):
+                error.details = details
+                raise
             raise ModelFailure("sie_reasoning_request_failed", details=details) from None
 
 

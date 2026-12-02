@@ -8,7 +8,7 @@ from importlib.metadata import version
 from typing import Protocol
 from .execution import execute, Table
 from .verification import reconcile
-from .reasoning import ModelFailure
+from .reasoning import InvalidToolArguments, ModelFailure, safe_failure_details
 from .repository_tools import Edit, ToolRefusal, digest
 
 
@@ -27,6 +27,19 @@ authorized in task data. A patch modifies an isolated copy only. Analyse failed
 verification and improve within the attempt budget. Never assert success as
 proof; only the independent verifier can establish success on supplied cases.
 """
+
+# These are fixed reason codes from the dispatcher and its trusted tools.
+TOOL_REFUSAL_CODES = frozenset({
+    "unobserved_evidence_reference", "read_not_authorized", "line_budget_exceeded",
+    "find_not_authorized", "find_budget_exceeded", "retrieval_not_available",
+    "sql_proposal_not_authorized", "patch_not_authorized", "source_inspection_required",
+    "no_candidate_to_verify", "unknown_action", "invalid_path", "hidden_or_traversing_path",
+    "file_not_authorized", "link_path", "path_outside_repository", "file_budget_exceeded",
+    "edit_budget_or_duplicate_path", "edit_not_authorized", "edit_preimage_not_unique",
+    "concurrent_file_change", "temporary_file_exists", "repository_verifier_rejects_sql_bypass",
+    "retrieval_time_budget_exceeded", "retrieval_query_budget_exceeded", "invalid_embedding",
+    "incomplete_reranking", "invalid_reranking", "cache_entry_budget_exceeded",
+})
 
 
 @dataclass(frozen=True)
@@ -171,6 +184,7 @@ class EngineeringAgent:
             self.retriever.set_deadline(deadline)
         history, known_evidence, observations = ActionHistory(), set(), []
         attempts, candidate, changed = 0, None, False
+        invalid_calls = 0
         investigation_repeats = {}
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
@@ -239,7 +253,10 @@ class EngineeringAgent:
                             self.model.timeout = min(self.model.timeout, max(0.01, deadline-time.monotonic()))
                         reply = self.model.decide(messages, max_tokens=self.budget.max_output_tokens)
                     except Exception as error:
-                        details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
+                        if isinstance(error, InvalidToolArguments):
+                            details = error.details or safe_failure_details(error, "tool_arguments")
+                        else:
+                            details = error.details if isinstance(error, ModelFailure) else {"stage": "adapter", "error_type": type(error).__name__}
                         usage = details.get("reported_usage", {})
                         failure_tokens = {"input_tokens": usage.get("prompt_tokens", usage.get("input_tokens")),
                                           "output_tokens": usage.get("completion_tokens", usage.get("output_tokens"))}
@@ -251,6 +268,13 @@ class EngineeringAgent:
                                 missing_usage = True
                         history.add("model_failure", outcome="refused", seconds=time.perf_counter()-model_start,
                                     **failure_tokens, details=details, provider_usage=usage)
+                        if isinstance(error, InvalidToolArguments):
+                            invalid_calls += 1
+                            observations.append({"action": error.action, "error": error.reason, "rule": error.rule})
+                            if invalid_calls < 3:
+                                continue
+                            report.update(error="repeated_invalid_arguments", error_details=details)
+                            break
                         report["error"] = "model_request_failed"
                         report["error_details"] = details
                         break
@@ -340,9 +364,13 @@ class EngineeringAgent:
                                     observation_sha256=digest(json.dumps(observation, sort_keys=True)))
                     except Exception as error:
                         # No raw exception text crosses the audit/model boundary.
-                        code = "source_inspection_required" if isinstance(error, ToolRefusal) and str(error) == "source_inspection_required" else "tool_refused_or_failed"
+                        code = "tool_refused_or_failed"
+                        if isinstance(error, ToolRefusal) and error.args:
+                            reason = error.args[0]
+                            if isinstance(reason, str) and reason in TOOL_REFUSAL_CODES:
+                                code = reason
                         observation = {"action": decision.action, "error": code}
-                        history.add("tool", tool=decision.action, outcome="refused")
+                        history.add("tool", tool=decision.action, outcome="refused", diagnostic=code)
                     observations.append(observation)
                     if decision.action in {"read", "find", "search"} or "error" in observation:
                         signature = digest(json.dumps({"action": decision.action,
@@ -360,6 +388,7 @@ class EngineeringAgent:
                 else:
                     report.setdefault("error", "step_budget_exhausted")
         report.update(attempts=attempts, seconds=time.perf_counter()-start,
+                      invalid_argument_calls=invalid_calls,
                       source_inspected=self.source_inspected,
                       usage={**totals, "complete": not missing_usage}, actions=history.events,
                       evidence_ids=sorted(known_evidence),
