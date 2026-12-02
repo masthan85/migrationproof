@@ -26,7 +26,7 @@ def test_configured_timeout_reaches_sdk_and_keeps_generation_retry_disabled(monk
     assert len(client.calls) == 1
 
 
-@pytest.mark.parametrize("value", ["0", "181", "nan", "inf", "invalid"])
+@pytest.mark.parametrize("value", ["0", "601", "nan", "inf", "invalid"])
 def test_invalid_timeout_refused_before_client_construction(monkeypatch, value):
     import sie_sdk
     monkeypatch.setenv("MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS", value)

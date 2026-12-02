@@ -1,5 +1,6 @@
 param(
     [ValidateSet('sqlglot-8541', 'sqlglot-8315', 'sqlglot-8946')][string]$Case = 'sqlglot-8541',
+    [ValidateSet('claude', 'glm')][string]$Reasoner = 'claude',
     [ValidateSet('none', 'lexical', 'sie_embeddings', 'sie_rerank')][string]$Mode = 'none',
     [ValidateRange(1, 30)][int]$MaxSteps = 30,
     [ValidateRange(1, 1800)][int]$WallSeconds = 900,
@@ -7,8 +8,8 @@ param(
     [string]$ImageId = "",
     [string]$PythonExe = ""
 )
-# One evidence run of the repository agent with Claude as the reasoning model and the
-# offline Docker evaluator as the verifier. Keys come from this session or from .env
+# One evidence run of the repository agent, reasoning with Claude Sonnet 5.5 (Anthropic) or
+# GLM-5.3-Flash (SIE Relay), with the offline Docker evaluator as the verifier. Keys come from this session or from .env
 # (which git ignores); they are loaded into this process only and never printed.
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
@@ -28,10 +29,22 @@ if (Test-Path -LiteralPath '.env' -PathType Leaf) {
         }
     }
 }
-if (-not $env:ANTHROPIC_API_KEY) { throw "Add ANTHROPIC_API_KEY to .env (git ignores it) or set it in this session." }
 if ($Mode -like 'sie*' -and -not $env:SIE_API_KEY) { throw "Mode $Mode needs SIE_API_KEY in .env or in this session." }
-$env:MIGRATIONPROOF_REASONING_PROVIDER = 'anthropic'
-if (-not $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS) { $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '150' }
+if ($Reasoner -eq 'claude') {
+    if (-not $env:ANTHROPIC_API_KEY) { throw "Add ANTHROPIC_API_KEY to .env (git ignores it) or set it in this session." }
+    $env:MIGRATIONPROOF_REASONING_PROVIDER = 'anthropic'
+    $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '150'
+} else {
+    if (-not $env:SIE_API_KEY) { throw "The glm reasoner runs on SIE and needs SIE_API_KEY in .env or in this session." }
+    # As in SIE's own coding-agent recipe (examples/coding-agent-opencode, cloud): room for 32,768
+    # output tokens of private reasoning before the tool call, and the model's own sampling.
+    $env:MIGRATIONPROOF_REASONING_PROVIDER = 'sie'
+    $env:MIGRATIONPROOF_MODEL = 'zai-org/GLM-5.3-Flash:relay'
+    $env:MIGRATIONPROOF_SIE_REQUEST_MAX_TOKENS = '32768'
+    $env:MIGRATIONPROOF_SIE_SAMPLING = 'provider'
+    $env:MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS = '600'
+    if (-not $PSBoundParameters.ContainsKey('WallSeconds')) { $WallSeconds = 1800 }
+}
 
 docker version --format '{{.Server.Version}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Start Docker Desktop with the Linux engine and retry." }
@@ -47,12 +60,12 @@ if ($ImageId -notmatch '^sha256:[a-f0-9]{64}$') { throw "Evaluator image not fou
 $manifest = "cases/repository/$Case.json"
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $preparedPath = "work/phase2/$stamp-$Case-prepared.json"
-$report = "benchmarks/$stamp-$Case-claude-$Mode.json"
+$report = "benchmarks/$stamp-$Case-$Reasoner-$Mode.json"
 New-Item -ItemType Directory -Force work/phase2, benchmarks | Out-Null
 & $PythonExe -m migrationproof.phase2 prepare --case $manifest --workspace work/phase2 --output $preparedPath
 if ($LASTEXITCODE -ne 0) { throw "Pinned checkout preparation failed. Read $preparedPath." }
 $prepared = Get-Content -LiteralPath $preparedPath -Raw | ConvertFrom-Json
-Write-Output "Running $Case with Claude, retrieval mode $Mode. Report: $report"
+Write-Output "Running $Case with $Reasoner, retrieval mode $Mode, up to $WallSeconds seconds. Report: $report"
 & $PythonExe -m migrationproof.phase2 run-repository --case $manifest --checkout $prepared.checkout --image $ImageId --mode $Mode --max-steps $MaxSteps --context-chars 100000 --attempts 3 --output-tokens 4096 --wall-seconds $WallSeconds --output $report
 $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
 $verification = $result.verification
@@ -60,5 +73,6 @@ Write-Output ("Status: {0}  Error: {1}  Attempts: {2}  Seconds: {3:N0}" -f $resu
 if ($verification) {
     Write-Output ("Independent check: {0}  Regression: {1}/{2}  ({3})" -f $verification.independent_passed, $verification.regression_passed, $verification.regression_total, $verification.diagnostic)
 }
-if ($result.metrics) { Write-Output ("Model calls: {0}  Cost (USD, list-price estimate): {1}" -f $result.metrics.model_calls, $result.metrics.cost_usd) }
+if ($result.metrics -and $Reasoner -eq 'claude') { Write-Output ("Model calls: {0}  Cost (USD, list-price estimate): {1}" -f $result.metrics.model_calls, $result.metrics.cost_usd) }
+if ($result.metrics -and $Reasoner -eq 'glm') { Write-Output ("Model calls: {0}  SIE credits: {1}" -f $result.metrics.model_calls, $result.metrics.observed_sie_credits) }
 if ($result.status -eq 'verified_repair') { Write-Output "Patch:"; Write-Output $result.patch }
