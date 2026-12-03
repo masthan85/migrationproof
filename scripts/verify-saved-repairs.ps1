@@ -17,6 +17,8 @@ if ($LASTEXITCODE -ne 0 -or $imageId -notmatch '^sha256:[0-9a-f]{64}$') {
 }
 
 $runId = Get-Date -Format 'yyyyMMdd-HHmmss'
+$results = [System.Collections.Generic.List[object]]::new()
+$mismatches = [System.Collections.Generic.List[string]]::new()
 $runs = @(
     @{ Case = 'sqlglot-8541'; Proposal = 'benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json'; Expected = 'verified_repair' },
     @{ Case = 'sqlglot-8541'; Proposal = 'benchmarks/20261202-235531-sqlglot-8541-deepseek-none.json'; Expected = 'verified_repair' },
@@ -44,10 +46,19 @@ foreach ($item in $runs) {
                     '--checkout',$prepared.checkout,'--image',$imageId,'--workspace',$workspace,
                     '--proposal',$proposalPath,'--wall-seconds','900','--output',$reportPath)
     & $pythonPath @verifyArgs
-    if ($LASTEXITCODE -ne 0) { throw "Saved proposal replay command failed: $label" }
+    if ($LASTEXITCODE -ne 0) {
+        $mismatches.Add("$label (verification command exit $LASTEXITCODE)")
+        $results.Add([pscustomobject]@{
+            Proposal = $label; Status = 'verification_command_failed'; Expected = $item.Expected
+            BaselineReproduced = $null; ProbePassed = $null; RegressionStatus = $null
+            RegressionPasses = $null; RegressionTotal = $null; RegressionFailures = $null
+            Exceptions = ''; Report = $reportPath
+        })
+        continue
+    }
     $result = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
     $verification = $result.verification
-    [pscustomobject]@{
+    $row = [pscustomobject]@{
         Proposal = $label
         Status = $result.status
         Expected = $item.Expected
@@ -59,6 +70,16 @@ foreach ($item in $runs) {
         RegressionFailures = $verification.regression_failures
         Exceptions = ($verification.regression_exceptions -join '; ')
         Report = $reportPath
-    } | Format-List
-    if ($result.status -ne $item.Expected) { throw "Unexpected verification result for $label" }
+    }
+    $results.Add($row)
+    $row | Format-List
+    if ($result.status -ne $item.Expected) { $mismatches.Add("$label (expected $($item.Expected), got $($result.status))") }
+}
+
+$summaryPath = "benchmarks/$runId-reverify-summary.json"
+$results | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $summaryPath -Encoding utf8
+Write-Host "Replay summary: $summaryPath"
+if ($mismatches.Count -gt 0) {
+    Write-Error ("Replay completed with outcome mismatches: " + ($mismatches -join '; '))
+    exit 1
 }
