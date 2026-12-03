@@ -27,7 +27,10 @@ flowchart LR
 `Reasoner` is a small protocol. The default `SIEModel` uses the installed
 Superlinked SDK's `chat_completions` method with
 `zai-org/GLM-5.3-Flash:relay`, reusing `SIE_API_KEY`. No second subscription is
-required. Native function-call names, JSON arguments, evidence IDs and types are
+required. This generic application default is distinct from the frozen
+competition benchmark profile: saved live repair runs use
+`deepseek-ai/DeepSeek-V4.1-Flash-1017`. No new live call was made during release
+validation. Native function-call names, JSON arguments, evidence IDs and types are
 validated before the independent dispatcher checks actual file/SQL permissions.
 Exactly one call is accepted per response; unknown, parallel, duplicate-key,
 malformed and truncated calls fail closed. The exposed tool schema is narrowed

@@ -1,8 +1,8 @@
 # Infer-a-thon engineering status
 
-**Snapshot:** 3 December 2026. **Base:** merged main commit `41822ea`. **Implementation branch:** `codex/competition-safety-validation`. **Internal target:** 4 December. **Submission deadline supplied by the user:** 7 December.
+**Snapshot:** 3 December 2026. **Release base:** merged main commit `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833` (PR #15). **Documentation/evidence branch:** `codex/release-candidate-submission`. **Internal target:** 4 December. **Submission deadline supplied by the user:** 7 December.
 
-This file is the authoritative status summary. Historical benchmark reports remain immutable evidence: a later verifier can reject an earlier accepted patch without rewriting the original report. Current verification status and status-at-run are therefore kept distinct.
+This file is the release status summary. The single authoritative evidence index is [submission-evidence-manifest.md](submission-evidence-manifest.md). Historical benchmark reports remain immutable evidence: a later verifier can reject an earlier accepted patch without rewriting the original report. Current verification status and status-at-run are therefore kept distinct.
 
 ## Current implementation
 
@@ -35,14 +35,14 @@ The official [Infer-a-Thon problem statement](https://docs.google.com/document/d
 | --- | --- |
 | Use a real repository of at least 50,000 lines with issue, history and CI context | **Met for the selected source.** SQLGlot is public, its pinned baseline has 138,932 tracked Python lines across 253 files, and the three cases reference upstream issues #8541, #8315 and #8946 plus upstream history/PRs. Measurement was run against the prepared pinned checkout. |
 | Use SIE for an engineering capability; retrieval is optional | **Met.** User-run strengthened replay confirms SIE-rerank source repairs for #8541 and #8946. A new #8315 SIE-rerank repair is still a project completion goal, but is not required to establish that SIE was used as an engineering capability. |
-| Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised.** Saved live-agent reports show tool traces, edits and patches. The evidence is on `main` at merge commit `41822ea`; safety work is on the separate feature branch named above. |
+| Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised.** Saved live-agent reports show tool traces, edits and patches. Core implementation and safety evidence are on `main` at merge commit `73821fd`; this branch adds release documentation and the evidence manifest. |
 | Check the result with tests/build or equivalent health checks | **Met for the three demonstrated repairs.** Both #8541 and #8946 repairs and the #8315 no-retrieval repair passed strengthened hidden probes. For #8315, the upstream regression run retains two exact superseded-assertion exceptions and zero other failures; those assertions are not counted as passes. The prior #8315 rerank false positive was rejected. |
 | Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Demonstrated.** The live #8541 diff matched its approved SHA before and after independent Docker verification (58/58); a missing-approval attempt was refused; the patch was applied only in a disposable checkout, with no shared commit or push. Offline refusal and hash-chained audit evidence is also retained. |
 | Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Engineering evidence met; presentation remains.** Three real source repairs have strengthened-verifier evidence; #8315's exact upstream exceptions and later Snowflake failure remain explicit. Historical comparisons and the live blocked/approved safety flow are documented. The final presentation/video has not yet been recorded. |
 | Publish a public repository under an accepted license and put Workflow/Input/Action/Proof at the start of README | **Met for the current repository.** GitHub serves the public repository README; local LICENSE is Apache-2.0 and README starts with the four required fields. |
 | Include Superlinked republication permission wording | **Authorized and included.** The repository owner authorized the exact required sentence, now present in the README. |
 
-The live safety demonstration and feature-branch CI are complete. Remaining release work is final PR review, presentation/video preparation and submission upload. A third successful #8315 SIE-rerank repair is desirable, but is not a release blocker: there are already three autonomous source repairs, including two strengthened-verifier-confirmed SIE-rerank repairs (#8541 and #8946). The latest #8315 rerank patch is not accepted.
+The live safety demonstration and main-branch CI are complete. Remaining release work is review of the documentation/evidence PR, presentation/video preparation, confirming the current organizer brief, and submission upload. A third successful #8315 SIE-rerank repair is desirable, but is not a release blocker: there are already three distinct autonomous source repairs, including two strengthened-verifier-confirmed SIE-rerank repairs (#8541 and #8946). The latest #8315 rerank patch is not accepted.
 
 ## Measured SIE results and limitations
 
@@ -78,13 +78,13 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#98](https://github.com/masthan85/migrationproof/actions/runs/47179594537), on evidence commit `83e3fa2`, completed successfully on Windows/Python 3.12.10: **255 passed in 36.75 seconds**, 0 skipped and 0 failed. The user-run Docker approval demonstration is recorded separately below.
+On release baseline `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833`, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected; pytest time 125.82 seconds, measured wall time 128.29 seconds). The skip is `test_link_swapping_refused`, which needs Windows symlink privilege. GitHub Actions [run #101](https://github.com/masthan85/migrationproof/actions/runs/47180634324) on the same main commit completed successfully: **255 passed in 43.19 seconds**, 0 skipped and 0 failed. The user-run Docker approval demonstration is recorded in the evidence manifest.
 
 ## Required next steps
 
-1. Preserve the generated `benchmarks/safety-demo-20261203-184950/` evidence directory; it records both the refusal and approved application.
-2. Review PR #15 and merge only after approval; GitHub Actions passed on the current implementation.
-3. Prepare the presentation using only verified results. Do not spend the deadline on another #8315 model run unless the user approves.
+1. Review the PR for `codex/release-candidate-submission` and merge only after owner approval.
+2. Confirm with the organizer that the previously reviewed competition brief has not changed.
+3. Record the five-minute presentation from saved evidence, then submit by 7 December. No new #8315 SIE call is required.
 
 ## Recheck saved patches locally (no model calls)
 
