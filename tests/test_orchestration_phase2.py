@@ -31,6 +31,27 @@ def test_retry_observes_failure_and_requires_verification():
     assert result["usage"]["input_tokens"] is None
 
 
+def test_hidden_verifier_details_stay_out_of_model_context_but_in_report():
+    class DetailedVerifier:
+        def verify(self, candidate_sql=None):
+            return Verification(False, False, None, 2, details={
+                "queries": [{"source_sql": "SECRET_HIDDEN_PROBE_SQL", "target_sql": "SELECT secret"}],
+                "schema": {"expected_secret_column": "hidden"},
+                "failed_tests": [{"test": "SECRET_ASSERTION", "assertion": "secret fixture value"}],
+            }, regression_suite_status="failed", regression_failures=1,
+               diagnostic="secret assertion from a private probe")
+
+    model = ScriptedModel([Decision("sql", {"sql": "SELECT 1"}), Decision("stop")])
+    result = EngineeringAgent(model, DetailedVerifier()).run({"task": "repair"})
+    prompts = json.dumps(model.calls)
+    assert "SECRET_HIDDEN_PROBE_SQL" not in prompts
+    assert "expected_secret_column" not in prompts and "SECRET_ASSERTION" not in prompts
+    assert "secret assertion from a private probe" not in prompts
+    assert "verification_failed" in prompts
+    assert "SECRET_HIDDEN_PROBE_SQL" in json.dumps(result["verification"]["details"])
+    assert result["verification"]["regression_suite_status"] == "failed"
+
+
 def test_end_to_end_sql_uses_real_independent_engines():
     model = ScriptedModel([Decision("sql", {"sql": "SELECT 5 // NULLIF(2,0)"})])
     result = EngineeringAgent(model, SQLVerifier("SELECT 5/2", "SELECT 5/2")).run(

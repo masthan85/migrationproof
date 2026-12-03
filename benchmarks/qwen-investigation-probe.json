@@ -1,0 +1,195 @@
+{
+  "status": "investigation_ready",
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT MAX(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": []
+    }
+  },
+  "problem_sha256": "6c1a50670b0f9efde15dd6e5a2cd347af1988ec93de8da2a30df123f136aef98",
+  "model_settings": {
+    "provider": "sie",
+    "reasoning_effort": "provider_default"
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "sqlglot": "30.36.0"
+  },
+  "attempts": 0,
+  "seconds": 21.95256890001474,
+  "source_inspected": true,
+  "usage": {
+    "input_tokens": 1451,
+    "output_tokens": 31,
+    "complete": true
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 58,
+        "regression_total": 58,
+        "diagnostic": "typed_results_differ",
+        "available": true
+      },
+      "details_sha256": "a5c4d19b8031957a25c25886a9e50889afef71a1f7a74a18b2dc7a41a8d39f17",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c"
+    },
+    {
+      "sequence": 1,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8",
+      "action_name": "read",
+      "input_tokens": 1451,
+      "output_tokens": 31,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.5078561999835074,
+      "provider_usage": {
+        "prompt_tokens": 1451,
+        "completion_tokens": 31,
+        "total_tokens": 1482,
+        "credits_charged": 45,
+        "input_tokens": 1451,
+        "output_tokens": 31,
+        "credits_debited": 45,
+        "credits_charged_decimal": "45.000000",
+        "credits_debited_decimal": "45.000000"
+      },
+      "previous": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c",
+      "hash": "94435084b4fbb0fab90e635f51078085e457235ed24a91fbbb1c32f3991aa121"
+    },
+    {
+      "sequence": 2,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "022ffada7d4eafc9839034715ca089de0d5d8e4ac1752d0e813e69b2ac3db036",
+      "previous": "94435084b4fbb0fab90e635f51078085e457235ed24a91fbbb1c32f3991aa121",
+      "hash": "c479bc0281cc29ee26f921de86dabcb638e343a22e159e5a21bc9b4e11c58f66"
+    }
+  ],
+  "evidence_ids": [
+    "da761c03f8cf83d36f611f683b0a7b40850991fe32aecfbea6a7a87eee56666a"
+  ],
+  "patch": "",
+  "target_fingerprint": "194028f080e02c1fb8bc882fdb1caa1697bfa04faa6c0287e04e132293cfb2c3",
+  "edits": [],
+  "metrics": {
+    "model_calls": 1,
+    "model_input_tokens": 1451,
+    "model_output_tokens": 31,
+    "model_latency_seconds": 1.5078561999835074,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "45.000000",
+    "observed_sie_credits": "45.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "regression_pass_rate": 1.0
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 5.104487700009486,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 11.006023299996741,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "competition_qualified": false,
+  "agent_status": "unresolved",
+  "probe_only": true
+}

@@ -1,73 +1,76 @@
-# Case provenance, qualification and benchmark interpretation
+# Case provenance, qualification and benchmark methodology
 
-Three public engineering defect **candidates** are registered in
-`cases/repository/`. All use SQLGlot, MIT licensed, at release v30.18.0's exact
-commit `2e86ded7d0f6474e9041882058358616fb911464`. The commit and licence were
-verified through the connected GitHub API. This reuses a genuinely defective
-source revision, not a generated-SQL snapshot as the patch target.
+Three public SQLGlot defects are registered in `cases/repository/`, all pinned to
+MIT-licensed revision `2e86ded7d0f6474e9041882058358616fb911464` (v30.18.0).
+Full-checkout baselines reproduced the defect behavior; see
+[`benchmarks/phase2-repository-baselines.json`](../benchmarks/phase2-repository-baselines.json).
+Historical generated-SQL snapshot replays are not counted as autonomous source
+repairs.
 
-- [Issue 8541](https://github.com/tobymao/sqlglot/issues/8541): scalar SQLite
-  MAX/MIN changes shape and meaning when emitted for DuckDB. The evaluator checks
-  both functions across multiple rows and NULL patterns.
-- [Issue 8315](https://github.com/tobymao/sqlglot/issues/8315): DuckDB
-  GREATEST/LEAST NULL behavior changes during SQLite translation. Both directions
-  of extrema and all-NULL cases are included.
-- [Issue 8946](https://github.com/tobymao/sqlglot/issues/8946): typed division
-  loses safe zero behavior. The earlier pinned release reproduces the same defect
-  class, not necessarily the exact code or emitted SQL at the report's later main
-  revision. Qualification must review whether that historical revision is accepted.
+- [#8541](https://github.com/tobymao/sqlglot/issues/8541): SQLite scalar
+  multi-argument `MAX`/`MIN` changes shape or NULL behavior when emitted for DuckDB.
+- [#8315](https://github.com/tobymao/sqlglot/issues/8315): DuckDB/Postgres
+  `GREATEST`/`LEAST` ignore NULL arguments, while SQLite multi-argument `MAX`/`MIN`
+  returns NULL if any input is NULL. The exact two Postgres assertions later
+  rewritten by merged [PR #8320](https://github.com/tobymao/sqlglot/pull/8320) are
+  tracked as explicit exceptions, never counted as passing tests.
+- [#8946](https://github.com/tobymao/sqlglot/issues/8946): typed integer division
+  loses the zero-divisor `NULLIF` guard. Pinned commit
+  `2e86ded7d0f6474e9041882058358616fb911464` is dated 3 September 2026, before the
+  issue was filed on 9 November. The local full-checkout baseline reproduces the
+  same typed SQLite-to-DuckDB behavior. The issue page does not name this exact SHA
+  as its original revision, so we make no claim that the reporter used this commit.
+  Merged [PR #8950](https://github.com/tobymao/sqlglot/pull/8950) fixed the defect
+  and added DuckDB, Snowflake and BigQuery coverage.
 
-The earlier 30.18.0 wheel experiments establish historical reproduction evidence
-only. Subsequent approved Phase 2 execution fetched full pinned checkouts and
-reproduced all three behavioral failures, while their upstream regression suites
-passed (58/58, 13/13, 51/51). This is recorded in
-`benchmarks/phase2-repository-baselines.json`. Autonomous source patches remain
-unverified because the SIE key is unavailable to this process. The case harness
-can complete those trials locally with the same Docker image and a model.
-Do not count a candidate as completed until its recorded baseline fails, its
-agent-generated source diff passes independent engine checks, and its unchanged
-original regression suites pass. No known upstream solution is placed in the
-agent's files, retrieval corpus or prompt. Evaluator fixtures remain outside its
-file capabilities. Pretrained solution knowledge cannot be ruled out.
+All three cases have historical autonomous DeepSeek source-patch reports. #8541
+and #8946 each have successful rerank and no-retrieval runs with recorded independent
+checks and upstream test totals (58/58 and 51/51). #8315 no-retrieval recorded a
+source diff and 13/13 tests under the verifier then in use. These are successful
+historical outcomes, not automatically results under the stronger verifier added
+after the false-positive rerank patch. The current evidence and blockers are in
+[`inferathon-status.md`](inferathon-status.md). Preserve the unsuccessful and
+false-positive reports as well.
 
-## Qualification is pending
+## Hidden verification
 
-No case is marked competition-qualified. Public organiser pages were checked on
-1 December 2026:
+The evaluator resides outside the model-readable checkout. It generates private
+probe SQL at runtime and executes source and candidate translations independently.
+The current hidden suite covers scalar extrema at argument counts 2–5, all 32 NULL
+masks over five columns, duplicate rows, ties, zero and mixed signs. Division probes
+include reversed operands and a sum expression with NULL/zero/negative rows. The
+model receives only aggregate statuses and safe diagnostics; detailed SQL, schemas,
+fixture values and individual regression assertions remain in the human report.
+Offline tests verify these protections. User-run Docker replays verified both #8541
+and #8946 patches and the #8315 no-retrieval patch. The old #8315 rerank false
+positive was rejected by the strengthened probes. A successful new #8315 SIE-rerank
+source repair remains pending.
 
-- [Geek Room event page](https://www.geekroom.co.in/event/infer-a-thon)
-- [Official Luma registration page](https://luma.com/f7ef30j2)
+## Upstream regression accounting
 
-These describe the Agentic Engineering track and meaningful SIE use but contain
-conflicting schedule information and say detailed briefs would be released later.
-The user has supplied a 7 December submission deadline; the working engineering
-deadline is 4 December. The detailed case-qualification checklist was not
-available in the supplied task text. Confirm it against the actual problem brief
-before changing qualification fields. No unsupported three-case rule or case
-eligibility claim is attributed to the public previews.
+The verifier reports suite status, total tests run, exact failing assertion names,
+unjustified failure count and explicit superseded assertions independently. It never
+increments the pass count for superseded failures. Only the two exact Postgres
+assertions rewritten by PR #8320 can be treated as justified exceptions, and only
+when no other upstream failure exists. Snowflake failures and all other assertions
+remain failures. `regression_passed` is null whenever the suite did not fully pass.
 
 ## Controlled measurements
 
-`evaluation.compare` creates fresh model/workspace/verifier state per condition
-and trial. It rejects changed problem fingerprints, model identities, file/tool
-controls and retrieval-mode mismatches. Step, candidate, context and output-token
-limits are identical for the four reasoning conditions. Deterministic repair is
-reported separately because its capabilities differ.
+`evaluation.compare` creates fresh state per case, condition and repeat, and rejects
+changed inputs, model identities, tools or retrieval modes. Reports preserve runtime,
+model calls, tokens, usage/credits, retrieval events and verifier outcome. Missing
+metrics stay null. Failed and blocked conditions remain visible.
 
-Reports retain per-trial attempts, runtime, model usage, evidence references,
-verifier pass counts and retrieval events. Relevance remains null unless explicit
-relevance labels are supplied. Provider-absent metrics stay null. Cached results
-do not get charged with historical provider usage; cache hits are explicit.
-Fresh mode/trial cache directories prevent the embeddings condition from warming
-the reranker condition. Reusing a run cache creates a disclosed warm-cache run.
+Recorded DeepSeek pairs are single observations (`n=1` per condition). Reranking was
+associated with lower time, fewer calls and credits for #8946 and a small time/call
+difference with essentially equal credits for #8541. The samples do not establish
+causality or general SIE benefit. Detailed values are in
+[`superlinked-reasoning-results.md`](superlinked-reasoning-results.md).
 
-Blocked trials are excluded from measured sample sizes. Failed candidate attempts
-count against the budget; denied unsafe actions are auditable tool refusals, not
-successful repairs. A stopped or exhausted model cannot claim equivalence.
-Report sample sizes and individual cases, not just aggregate percentages. Three
-cases and a few repeated trials cannot establish broad superiority. No measured
-SIE advantage is claimed by the Phase 2 implementation or its offline tests.
-
-The user's live Phase 1 result (SIE 3/3 snapshot repairs) is useful integration
-evidence. It remains separate from full repository patch evaluation and does not
-fill missing Phase 2 trials.
+The official [Infer-a-Thon problem statement](https://docs.google.com/document/d/1WWQrRUKV_aTIXQmEFK6JAyJlaMu_EO0FhKWhgwlS-L8/edit?tab=t.0)
+has been reviewed; its Track 2 criteria are mapped in
+[`inferathon-status.md`](inferathon-status.md). Formal completion still requires a
+successful #8315 SIE-rerank repair and a live safety demonstration. The repository-
+owner-authorized republication sentence is in README, and CI has passed for the
+latest code as of this status snapshot.

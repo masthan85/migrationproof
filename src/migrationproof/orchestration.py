@@ -24,9 +24,11 @@ search: {"query": text};
 sql: {"sql": one bounded SELECT}; patch: {"edits": [{"path": path,"old": unique
 existing text,"new": replacement}]}; verify/stop: {}. Use evidence_ids only from
 observed retrieval results. Files may only be read or patched when explicitly
-authorized in task data. A patch modifies an isolated copy only. Analyse failed
-verification and improve within the attempt budget. Never assert success as
-proof; only the independent verifier can establish success on supplied cases.
+authorized in task data. A patch modifies an isolated copy only. Analyse aggregate
+verification outcomes and improve within the attempt budget. Hidden probes,
+expected SQL, fixture schemas and individual regression assertions are withheld;
+inspect the authorized source and make a generally correct fix. Never assert
+success as proof; only the independent verifier can establish success.
 """
 
 # These are fixed reason codes from the dispatcher and its trusted tools.
@@ -91,18 +93,48 @@ class AgentBudget:
 class Verification:
     passed: bool
     independent_passed: bool
-    regression_passed: int
+    regression_passed: int | None
     regression_total: int
     diagnostic: str = ""
     available: bool = True
     details: dict = field(default_factory=dict)
+    regression_suite_status: str = "not_reported"
+    regression_failures: int = 0
+    regression_exceptions: tuple[str, ...] = ()
+    regression_policy_satisfied: bool | None = None
 
     @property
     def accepted(self):
+        complete_suite = (type(self.regression_total) is int and self.regression_total > 0 and
+                          type(self.regression_passed) is int and self.regression_passed == self.regression_total)
+        justified_exceptions_only = (
+            self.regression_suite_status == "passed_with_justified_exceptions" and
+            self.regression_policy_satisfied is True and self.regression_passed is None and
+            self.regression_failures == 0 and bool(self.regression_exceptions)
+        )
         return (self.available is True and self.passed is True and self.independent_passed is True and
-                type(self.regression_total) is int and self.regression_total > 0 and
-                type(self.regression_passed) is int and self.regression_passed >= 0 and
-                self.regression_passed == self.regression_total)
+                (complete_suite or justified_exceptions_only))
+
+
+def _model_verification_feedback(verification):
+    """Return aggregate outcomes only; retain hidden probe details in the report."""
+    safe_diagnostics = {
+        "equivalent_on_supplied_fixtures", "typed_results_differ", "wrong_result", "issue_derived_probes_passed",
+        "upstream_regressions_failed", "unsafe_or_unverifiable_sql", "verification_time_budget",
+        "verification_backend_unavailable",
+    }
+    diagnostic = verification.diagnostic
+    return {
+        "passed": verification.passed is True,
+        "independent_passed": verification.independent_passed is True,
+        "regression_passed": verification.regression_passed,
+        "regression_total": verification.regression_total,
+        "regression_suite_status": verification.regression_suite_status,
+        "regression_failures": verification.regression_failures,
+        "regression_exception_count": len(verification.regression_exceptions),
+        "diagnostic": diagnostic if diagnostic in safe_diagnostics else "verification_failed",
+        "available": verification.available is True,
+    }
 
 
 class Verifier(Protocol):
@@ -292,7 +324,7 @@ class EngineeringAgent:
             if len(SYSTEM) + len(task_json) > self.budget.context_chars - 500:
                 report["error"] = "task_context_budget_exceeded"
             else:
-                observations.append({"verification": asdict(baseline)})
+                observations.append({"verification": _model_verification_feedback(baseline)})
                 if self.retriever:
                     try:
                         records = self.retriever.search((json.dumps(problem)+" "+baseline.diagnostic)[:8000])
@@ -464,7 +496,7 @@ class EngineeringAgent:
                             investigation_steps = 0
                             attempts += 1
                             verified = self.verifier.verify(candidate)
-                            observation["verification"] = asdict(verified)
+                            observation["verification"] = _model_verification_feedback(verified)
                             report["verification"] = asdict(verified)
                             if not verified.available:
                                 report.update(status="blocked", error="verification_backend_unavailable")

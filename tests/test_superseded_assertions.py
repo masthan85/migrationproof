@@ -10,10 +10,18 @@ from migrationproof.repository_tools import ToolRefusal
 
 MIN_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
 MAX_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]"
-CORRECT = ["SELECT MAX(COALESCE(a, b), COALESCE(b, a)) FROM t",
-           "SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t",
-           "SELECT MAX(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t",
-           "SELECT MIN(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t"]
+def coalesced_extrema():
+    names = ("a", "b", "c", "d", "e")
+    translations = []
+    for arity in range(2, 6):
+        args = names[:arity]
+        coalesced = ["COALESCE(" + ", ".join(args[offset:] + args[:offset]) + ")"
+                     for offset in range(arity)]
+        translations.extend(f"SELECT {fn}({', '.join(coalesced)}) FROM t" for fn in ("MAX", "MIN"))
+    return translations
+
+
+CORRECT = coalesced_extrema()
 
 
 def case(superseded=(MIN_ASSERTION, MAX_ASSERTION)):
@@ -51,11 +59,14 @@ def verifier(tmp_path, monkeypatch, regression_text, translations=CORRECT, the_c
     return instance
 
 
-def test_only_superseded_assertions_failing_counts_as_regression_pass(tmp_path, monkeypatch):
+def test_only_superseded_assertions_are_reported_as_explicit_exceptions(tmp_path, monkeypatch):
     text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
     result = verifier(tmp_path, monkeypatch, text).verify()
-    assert result.accepted and result.independent_passed
-    assert (result.regression_passed, result.regression_total) == (13, 13)
+    assert result.accepted and result.independent_passed, (result.diagnostic, result.details)
+    assert result.regression_passed is None and result.regression_total == 13
+    assert result.regression_suite_status == "passed_with_justified_exceptions"
+    assert result.regression_failures == 0
+    assert set(result.regression_exceptions) == {MIN_ASSERTION, MAX_ASSERTION}
     assert result.details["superseded_assertions_failed"] == sorted([MIN_ASSERTION, MAX_ASSERTION])
 
 
@@ -63,19 +74,23 @@ def test_any_other_failure_still_fails_the_regression_check(tmp_path, monkeypatc
     other = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT ABS(a) FROM t]"
     text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", other))
     result = verifier(tmp_path, monkeypatch, text).verify()
-    assert not result.accepted and result.regression_passed == 0
+    assert not result.accepted and result.regression_passed is None
+    assert result.regression_suite_status == "failed" and result.regression_failures == 1
+    assert result.regression_exceptions == (MIN_ASSERTION,)
 
 
 def test_an_error_is_never_treated_as_a_superseded_assertion(tmp_path, monkeypatch):
     text = unittest_output(("ERROR", MIN_ASSERTION))
     result = verifier(tmp_path, monkeypatch, text).verify()
-    assert not result.accepted and result.regression_passed == 0
+    assert not result.accepted and result.regression_passed is None
+    assert result.regression_suite_status == "failed" and result.regression_failures == 1
 
 
 def test_without_superseded_assertions_the_same_failures_fail(tmp_path, monkeypatch):
     text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
     result = verifier(tmp_path, monkeypatch, text, the_case=case(superseded=())).verify()
-    assert not result.accepted and result.regression_passed == 0
+    assert not result.accepted and result.regression_passed is None
+    assert result.regression_failures == 2 and not result.regression_exceptions
 
 
 def test_superseded_assertions_do_not_rescue_a_wrong_translation(tmp_path, monkeypatch):
@@ -122,8 +137,9 @@ def test_an_error_is_never_marked_allowed(tmp_path, monkeypatch):
 def test_8315_probes_reject_a_fix_that_only_handles_two_arguments(tmp_path, monkeypatch):
     # From the sqlglot-8315 run with retrieval (benchmarks/20261203-004805-*): right for two
     # arguments, plain MAX/MIN for three, which still returns NULL whenever one argument is NULL.
-    two_only = ["SELECT COALESCE(MAX(a, b), a, b) FROM t", "SELECT COALESCE(MIN(a, b), a, b) FROM t",
-                "SELECT MAX(a, b, c) FROM t", "SELECT MIN(a, b, c) FROM t"]
+    two_only = ["SELECT COALESCE(MAX(a, b), a, b) FROM t", "SELECT COALESCE(MIN(a, b), a, b) FROM t"]
+    two_only.extend(f"SELECT {fn}({', '.join(('a','b','c','d','e')[:arity])}) FROM t"
+                    for arity in range(3, 6) for fn in ("MAX", "MIN"))
     result = verifier(tmp_path, monkeypatch, unittest_output(), translations=two_only).verify()
     assert not result.independent_passed and not result.accepted
 
@@ -134,4 +150,20 @@ def test_the_8315_probe_script_and_host_contract_agree_on_the_upstream_fix(tmp_p
     done = subprocess.run([sys.executable, str(probe), "sqlglot-8315"], capture_output=True, text=True, timeout=120)
     translations = json.loads(done.stdout.strip().splitlines()[-1])["translations"]
     result = verifier(tmp_path, monkeypatch, unittest_output(), translations=translations).verify()
-    assert len(translations) == 4 and result.independent_passed
+    assert len(translations) == 8 and result.independent_passed
+    assert all(query["checks"][0]["source_count"] == 36
+               for query in result.details["queries"])
+
+
+@pytest.mark.parametrize("case_id,expected_count", [
+    ("sqlglot-8541", 8), ("sqlglot-8315", 8), ("sqlglot-8946", 3),
+])
+def test_private_probe_suite_covers_all_registered_cases(case_id, expected_count):
+    import subprocess, sys
+    probe = Path(__file__).resolve().parents[1] / "evaluator" / "probe.py"
+    done = subprocess.run([sys.executable, str(probe), case_id], capture_output=True,
+                          text=True, timeout=120)
+    assert done.returncode == 0
+    payload = json.loads(done.stdout.strip().splitlines()[-1])
+    assert len(payload["translations"]) == expected_count
+    assert all(isinstance(sql, str) and sql for sql in payload["translations"])

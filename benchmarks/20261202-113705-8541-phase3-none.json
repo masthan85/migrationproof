@@ -1,0 +1,397 @@
+{
+  "status": "unresolved",
+  "model": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT MAX(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": []
+    }
+  },
+  "problem_sha256": "6c1a50670b0f9efde15dd6e5a2cd347af1988ec93de8da2a30df123f136aef98",
+  "model_settings": {
+    "provider": "sie",
+    "reasoning_effort": "provider_default",
+    "request_timeout_seconds": 150.0
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "sqlglot": "30.36.0"
+  },
+  "error": "repeated_investigation_without_progress",
+  "attempts": 0,
+  "seconds": 108.02865360000033,
+  "source_inspected": true,
+  "usage": {
+    "input_tokens": 26355,
+    "output_tokens": 374,
+    "complete": true
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 58,
+        "regression_total": 58,
+        "diagnostic": "typed_results_differ",
+        "available": true
+      },
+      "details_sha256": "a5c4d19b8031957a25c25886a9e50889afef71a1f7a74a18b2dc7a41a8d39f17",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c"
+    },
+    {
+      "sequence": 1,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 1601,
+      "output_tokens": 31,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 90.0644171999993,
+      "provider_usage": {
+        "prompt_tokens": 1601,
+        "completion_tokens": 31,
+        "total_tokens": 1632,
+        "credits_charged": 167,
+        "input_tokens": 1601,
+        "output_tokens": 31,
+        "credits_debited": 167,
+        "credits_charged_decimal": "167.000000",
+        "credits_debited_decimal": "167.000000"
+      },
+      "previous": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c",
+      "hash": "2c21edc4b6763c3efe37587fb3ccdb0bbe5cd5be601edcff305f6822b2bd2f19"
+    },
+    {
+      "sequence": 2,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "87233ea0e9d6da7b2f1b06046a5967bd6206db3ea4392c7a32022bfb91dab1f3",
+      "previous": "2c21edc4b6763c3efe37587fb3ccdb0bbe5cd5be601edcff305f6822b2bd2f19",
+      "hash": "8d6a424d9a7ca612eaaef907bc6c6b5c754d160853147c1ba98eeb8e8eaa2b59"
+    },
+    {
+      "sequence": 3,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 3062,
+      "output_tokens": 58,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.225707099999454,
+      "provider_usage": {
+        "prompt_tokens": 3062,
+        "completion_tokens": 58,
+        "total_tokens": 3120,
+        "credits_charged": 317,
+        "input_tokens": 3062,
+        "output_tokens": 58,
+        "credits_debited": 317,
+        "credits_charged_decimal": "317.000000",
+        "credits_debited_decimal": "317.000000"
+      },
+      "previous": "8d6a424d9a7ca612eaaef907bc6c6b5c754d160853147c1ba98eeb8e8eaa2b59",
+      "hash": "5ac50a53a4aa02a8f25520ae8646e24bd58135cd697bcb82657e3f82958ba7ec"
+    },
+    {
+      "sequence": 4,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "d80cc21a863db0f347e6dcf366363b0a1e00e7a9cbbe8a7f537d9d291952d0fd",
+      "previous": "5ac50a53a4aa02a8f25520ae8646e24bd58135cd697bcb82657e3f82958ba7ec",
+      "hash": "2ed599813e4384cfe0f9200b9c593608dbf9cabbb518220219306dceca6315c5"
+    },
+    {
+      "sequence": 5,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4112,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.443526600000041,
+      "provider_usage": {
+        "prompt_tokens": 4112,
+        "completion_tokens": 57,
+        "total_tokens": 4169,
+        "credits_charged": 395,
+        "input_tokens": 4112,
+        "output_tokens": 57,
+        "credits_debited": 395,
+        "credits_charged_decimal": "395.000000",
+        "credits_debited_decimal": "395.000000"
+      },
+      "previous": "2ed599813e4384cfe0f9200b9c593608dbf9cabbb518220219306dceca6315c5",
+      "hash": "79c5a907b6cfd5d7e4cce52368552dd8673d72f28c24f55891995556972ab644"
+    },
+    {
+      "sequence": 6,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "5051c907bef960e180c05e5707b2c361c8da54ad0abe89dac7b01f061e3ccc29",
+      "previous": "79c5a907b6cfd5d7e4cce52368552dd8673d72f28c24f55891995556972ab644",
+      "hash": "dc7ed96b2b310b6890687169e7125897a105876e3b811718e6010274a9f0878b"
+    },
+    {
+      "sequence": 7,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4207,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.0430919000000358,
+      "provider_usage": {
+        "prompt_tokens": 4207,
+        "completion_tokens": 57,
+        "total_tokens": 4264,
+        "credits_charged": 402,
+        "input_tokens": 4207,
+        "output_tokens": 57,
+        "credits_debited": 402,
+        "credits_charged_decimal": "402.000000",
+        "credits_debited_decimal": "402.000000"
+      },
+      "previous": "dc7ed96b2b310b6890687169e7125897a105876e3b811718e6010274a9f0878b",
+      "hash": "27a47d6a3e13b45a65bf669398c3612be1aade00cfd81ac92494b232b300307f"
+    },
+    {
+      "sequence": 8,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "b615cb5955d5ee61d940d689355451104e621a162f49f5b1edd0d97bc75a85aa",
+      "previous": "27a47d6a3e13b45a65bf669398c3612be1aade00cfd81ac92494b232b300307f",
+      "hash": "d3e7ee4fa655ed67489b7d0eee4a7606eeb873da5162858f52980fdbc0c7cf46"
+    },
+    {
+      "sequence": 9,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4345,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.1897374999998647,
+      "provider_usage": {
+        "prompt_tokens": 4345,
+        "completion_tokens": 57,
+        "total_tokens": 4402,
+        "credits_charged": 413,
+        "input_tokens": 4345,
+        "output_tokens": 57,
+        "credits_debited": 413,
+        "credits_charged_decimal": "413.000000",
+        "credits_debited_decimal": "413.000000"
+      },
+      "previous": "d3e7ee4fa655ed67489b7d0eee4a7606eeb873da5162858f52980fdbc0c7cf46",
+      "hash": "4c31f306a39badf32ca803bfb24695f6e439317e5819a4a027e2bc7239e7df69"
+    },
+    {
+      "sequence": 10,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "0a697085807381a8bac9fae8ddefa0affc3096b6014eb3a68dc021f1206a495e",
+      "previous": "4c31f306a39badf32ca803bfb24695f6e439317e5819a4a027e2bc7239e7df69",
+      "hash": "bf95ca139706b5dd9b201f0bfde96dd2efde4c369295ec29989b9d80d8609c45"
+    },
+    {
+      "sequence": 11,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4499,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.3611442000001261,
+      "provider_usage": {
+        "prompt_tokens": 4499,
+        "completion_tokens": 57,
+        "total_tokens": 4556,
+        "credits_charged": 424,
+        "input_tokens": 4499,
+        "output_tokens": 57,
+        "credits_debited": 424,
+        "credits_charged_decimal": "424.000000",
+        "credits_debited_decimal": "424.000000"
+      },
+      "previous": "bf95ca139706b5dd9b201f0bfde96dd2efde4c369295ec29989b9d80d8609c45",
+      "hash": "63be7f0231086795052d92bc194cb55c48ea46e40ae43f874a231e36bfc9b91d"
+    },
+    {
+      "sequence": 12,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "0a697085807381a8bac9fae8ddefa0affc3096b6014eb3a68dc021f1206a495e",
+      "previous": "63be7f0231086795052d92bc194cb55c48ea46e40ae43f874a231e36bfc9b91d",
+      "hash": "da17971198f03e69e1f94b5d861c034caae4bac9b051db6535f9516127633873"
+    },
+    {
+      "sequence": 13,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4529,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.4004298999998355,
+      "provider_usage": {
+        "prompt_tokens": 4529,
+        "completion_tokens": 57,
+        "total_tokens": 4586,
+        "credits_charged": 426,
+        "input_tokens": 4529,
+        "output_tokens": 57,
+        "credits_debited": 426,
+        "credits_charged_decimal": "426.000000",
+        "credits_debited_decimal": "426.000000"
+      },
+      "previous": "da17971198f03e69e1f94b5d861c034caae4bac9b051db6535f9516127633873",
+      "hash": "3b6d60721abf5f2c4171d0be8f26ca84b681fce0a6bd5f9b499693cf2decbfb4"
+    },
+    {
+      "sequence": 14,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "0a697085807381a8bac9fae8ddefa0affc3096b6014eb3a68dc021f1206a495e",
+      "previous": "3b6d60721abf5f2c4171d0be8f26ca84b681fce0a6bd5f9b499693cf2decbfb4",
+      "hash": "b1a836050ea37458163d432001f9d285eb8d8f91520b8f376eef2f719e370198"
+    }
+  ],
+  "evidence_ids": [
+    "a557ad9ad374df7bda6e4051a9585400ffba69a333a5c5b66beda0a1b394eba5",
+    "b5406399bfd1074d331c9cdab281ac20a9797085bc2ed003fbb9778f78f6bcc2",
+    "da761c03f8cf83d36f611f683b0a7b40850991fe32aecfbea6a7a87eee56666a",
+    "fb3102cc2c72c7be5a251442f0c8f5c47215b3cd20e7704a874bc9728fb19103",
+    "ffd7a6bfdf542951c7208fdc558f23faec5e836630ab44fc6be18ee18a1dcb03"
+  ],
+  "patch": "",
+  "target_fingerprint": "194028f080e02c1fb8bc882fdb1caa1697bfa04faa6c0287e04e132293cfb2c3",
+  "edits": [],
+  "metrics": {
+    "model_calls": 7,
+    "model_input_tokens": 26355,
+    "model_output_tokens": 374,
+    "model_latency_seconds": 97.72805439999865,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "2544.000000",
+    "observed_sie_credits": "2544.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "regression_pass_rate": 1.0
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 3.1993366999995487,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 5.271917300000496,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "competition_qualified": false
+}

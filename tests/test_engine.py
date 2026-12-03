@@ -42,3 +42,19 @@ def test_unknown_types_not_guessed():
 
 def test_timeout():
     assert execute("sqlite", "SELECT 1", timeout=0.000001).error == "timeout"
+
+
+def test_dialect_parse_failure_is_reported_as_verification_error():
+    result = execute("duckdb", "SELECT FROM")
+    assert result.error == "execution_error"
+    assert result.error_type == "ParseError"
+
+
+def test_verifier_preserves_report_when_candidate_has_parse_error():
+    from migrationproof.orchestration import SQLVerifier
+
+    result = SQLVerifier("SELECT 1", "SELECT FROM", target_engine="duckdb").verify()
+    assert not result.passed
+    assert result.available
+    assert result.diagnostic == "target_execution_error"
+    assert result.details["checks"][0]["target_error_type"] == "ParseError"

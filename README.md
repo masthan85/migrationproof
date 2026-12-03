@@ -1,46 +1,38 @@
-## Infer-a-Thon project definition
-Workflow: Data engineers migrate SQL transformations and reconcile results across engines.
-Input: Public engineering repositories, SQL, schemas and regression tests.
-Action: Use SIE retrieval to support migration, diagnosis and repair.
-Proof: Independent execution, reconciliation and measured comparisons.
+# MigrationProof
 
-## Development setup
-Python 3.12+ required. Run `python -m pip install -e ".[test]"` in a virtual environment. Set SIE_API_KEY privately in your environment and run `python -m migrationproof.sie`, then `python -m pytest`.
+**Workflow:** migrate SQL transformations between database engines.
 
-See [delivery plan](docs/plan.md). The restricted execution/repair engine and historical replay tests are implemented. Live SIE benchmarking and submission qualification remain unverified.
+**Input:** public source repositories, SQL, schemas and regression tests.
 
-## Results with reasoning on Superlinked
-DeepSeek-V4.1-Flash through SIE Relay produced verified repairs for all three pinned SQLGlot cases (sqlglot-8541, sqlglot-8946, sqlglot-8315), with and without SIE retrieval. The verifier also rejected plausible but wrong fixes, and one false positive led to stronger probes. See [results, evidence and limits](docs/superlinked-reasoning-results.md).
+**Action:** investigate and repair a pinned defect with a bounded agent using Superlinked SIE retrieval.
 
-## Original introduction
-# migrationproof
-An autonomous AI-powered data migration and verification agent using Superlinked SIE to discover dependencies, migrate SQL pipelines, detect silent data discrepancies, repair defects and prove functional equivalence.
+**Proof:** run hidden cross-dialect probes and the upstream regression suite in an isolated Docker evaluator; expose the exact diff for human approval.
 
-## Implemented engine
-See [implemented phase and reproducibility](docs/implemented-phase.md) for supported queries, commands, evidence, and remaining blockers.
+## Current project status — 3 December 2026
 
-## Phase 2 engineering agent
+DeepSeek-V4.1-Flash through Superlinked SIE Relay is the primary reasoning model. BGE-M3 embeddings and Qwen reranking remain the retrieval stack. Three SQLGlot repair reports are recorded as successful under the verifier and regression results at the time of those runs: #8541 with reranking and without retrieval, #8946 with reranking and without retrieval, and #8315 without retrieval. These are real agent-generated source diffs, not snapshot replays.
 
-The feature implementation adds a provider-neutral reasoning loop, bounded retries,
-restricted repository edits, revision-aware SIE retrieval/caching, offline Docker
-execution, independent SQL verification and explicit human approval for reviewed
-shared-file changes. Existing deterministic repair remains available unchanged.
+The old #8315 verifier allowed feedback from visible probes and accepted a two-argument-only false positive. Its private verifier now covers 2–5 arguments, every NULL mask, ties, duplicate rows, zero and mixed signs; the model receives only aggregate verifier feedback. User-run strengthened replay verified both #8541 repairs and both #8946 repairs, plus the #8315 no-retrieval patch with two explicit upstream assertion exceptions. It rejected the earlier two-argument #8315 rerank false positive. A successful new #8315 SIE-rerank repair and live safety demonstration remain pending. See the [authoritative status and evidence index](docs/inferathon-status.md).
 
-Start with [local setup and exact PowerShell commands](docs/phase2-reproduction.md).
-For the next bounded repository trial, evidence index and demo checklist, see
-[Phase 3 execution and submission](docs/phase3-execution.md).
-For a silent or failed evaluation, use [the troubleshooting guide](docs/evaluation-troubleshooting.md).
-See [architecture and trust boundaries](docs/phase2-architecture.md) and
-[case provenance and evaluation methodology](docs/phase2-cases-and-methodology.md).
+## Start locally
 
-Three pinned public source-repair candidates are registered. They are **not yet
-competition-qualified or completed autonomous repository repairs**. Approved
-Docker execution now reproduces all three failures from full pinned checkouts;
-their existing upstream suites pass. Live SIE reasoning remains blocked by the
-missing key in this process. Reports distinguish these results from blocked trials.
-The user's successful live SIE historical replay is recorded separately in
-`benchmarks/user-reported-live-phase1.json`; it is not a Phase 2 result.
+Use Python 3.12+, install the test extras, configure SIE credentials in the process environment, and use Docker Desktop's Linux engine for repository execution:
 
-Engineering target: 4 December 2026. User-supplied submission deadline: 7 December
-2026. No automatic merge, deployment or push to a shared branch is performed by
-the engineering agent.
+```powershell
+python -m pip install -e ".[test]"
+python -m pytest -q
+docker version --format '{{.Server.Version}}'
+```
+
+Never commit API credentials. The agent runs against an isolated checkout, restricts available tools, rejects unsafe actions, verifies the exact generated patch independently and supports explicit human approval. See [architecture and trust boundaries](docs/phase2-architecture.md), [local reproduction](docs/phase2-reproduction.md), and [SIE run evidence](docs/superlinked-reasoning-results.md).
+
+## Competition preparation
+
+- [Authoritative status, case-by-case evidence, blockers and user actions](docs/inferathon-status.md)
+- [Evidence index and SIE measurements](docs/superlinked-reasoning-results.md)
+- [Three-case demonstration and video script](docs/submission-demo.md)
+- [Case provenance and verifier methodology](docs/phase2-cases-and-methodology.md)
+
+The internal engineering target is 4 December 2026; the submission deadline is 7 December 2026. The official Track 2 brief has been reviewed and mapped in the [authoritative status report](docs/inferathon-status.md). Current case verification is recorded in the evidence index; a new #8315 SIE-rerank repair and live safety demonstration remain pending. This evidence update is under review in PR #14 and has not been merged into `main`.
+
+Superlinked has permission to republish this project as an example.

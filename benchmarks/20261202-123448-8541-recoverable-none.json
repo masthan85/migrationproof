@@ -1,0 +1,597 @@
+{
+  "status": "unresolved",
+  "model": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT MAX(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": []
+    }
+  },
+  "problem_sha256": "6c1a50670b0f9efde15dd6e5a2cd347af1988ec93de8da2a30df123f136aef98",
+  "model_settings": {
+    "provider": "sie",
+    "reasoning_effort": "provider_default",
+    "request_timeout_seconds": 150.0
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "sqlglot": "30.36.0"
+  },
+  "error": "repeated_invalid_arguments",
+  "error_details": {
+    "stage": "tool_arguments",
+    "error_type": "InvalidToolArguments",
+    "action": "find",
+    "reason": "unsupported_tool",
+    "validation_rule": "unsupported_tool",
+    "rule": "Choose a tool allowed for this step.",
+    "argument_shape": {
+      "type": "dict",
+      "fields": {
+        "path": {
+          "type": "str",
+          "length": 28
+        },
+        "query": {
+          "type": "str",
+          "length": 3
+        }
+      },
+      "unrecognized_field_count": 0
+    },
+    "reasoning_effort": "provider_default",
+    "request_timeout_seconds": 150.0,
+    "finish_reason": "tool_calls",
+    "content_type": "NoneType",
+    "content_chars": 0,
+    "tool_call_count": 1,
+    "reasoning_chars": 0,
+    "reported_usage": {
+      "prompt_tokens": 6047,
+      "completion_tokens": 44,
+      "total_tokens": 6091,
+      "credits_charged": 522,
+      "input_tokens": 6047,
+      "output_tokens": 44,
+      "credits_debited": 522,
+      "credits_charged_decimal": "522.000000",
+      "credits_debited_decimal": "522.000000"
+    }
+  },
+  "attempts": 0,
+  "seconds": 125.31040699999903,
+  "invalid_argument_calls": 3,
+  "source_inspected": true,
+  "usage": {
+    "input_tokens": 41268,
+    "output_tokens": 452,
+    "complete": true
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 58,
+        "regression_total": 58,
+        "diagnostic": "typed_results_differ",
+        "available": true
+      },
+      "details_sha256": "a5c4d19b8031957a25c25886a9e50889afef71a1f7a74a18b2dc7a41a8d39f17",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c"
+    },
+    {
+      "sequence": 1,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 1543,
+      "output_tokens": 31,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 105.05731630000082,
+      "provider_usage": {
+        "prompt_tokens": 1543,
+        "completion_tokens": 31,
+        "total_tokens": 1574,
+        "credits_charged": 163,
+        "input_tokens": 1543,
+        "output_tokens": 31,
+        "credits_debited": 163,
+        "credits_charged_decimal": "163.000000",
+        "credits_debited_decimal": "163.000000"
+      },
+      "previous": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c",
+      "hash": "718e81446d0231793c43c7fd78fcb7f8ae682be4e58c56230c3b4e7d8a657493"
+    },
+    {
+      "sequence": 2,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "87233ea0e9d6da7b2f1b06046a5967bd6206db3ea4392c7a32022bfb91dab1f3",
+      "previous": "718e81446d0231793c43c7fd78fcb7f8ae682be4e58c56230c3b4e7d8a657493",
+      "hash": "9d275a48ed266fe3eafc9aee8b22b138d35059a74413ac0f49367201989305c1"
+    },
+    {
+      "sequence": 3,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 2918,
+      "output_tokens": 58,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.4230200000001787,
+      "provider_usage": {
+        "prompt_tokens": 2918,
+        "completion_tokens": 58,
+        "total_tokens": 2976,
+        "credits_charged": 306,
+        "input_tokens": 2918,
+        "output_tokens": 58,
+        "credits_debited": 306,
+        "credits_charged_decimal": "306.000000",
+        "credits_debited_decimal": "306.000000"
+      },
+      "previous": "9d275a48ed266fe3eafc9aee8b22b138d35059a74413ac0f49367201989305c1",
+      "hash": "0f1f7d9f9801bf04ee07611f0b653a4f820519cce5a2fc332851991ac1b259a6"
+    },
+    {
+      "sequence": 4,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "d80cc21a863db0f347e6dcf366363b0a1e00e7a9cbbe8a7f537d9d291952d0fd",
+      "previous": "0f1f7d9f9801bf04ee07611f0b653a4f820519cce5a2fc332851991ac1b259a6",
+      "hash": "d567cc91190f02ff6c77d9d454b7761b93fe15e6e2161c45a1f6104d49e8d35f"
+    },
+    {
+      "sequence": 5,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 3969,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.469138500000554,
+      "provider_usage": {
+        "prompt_tokens": 3969,
+        "completion_tokens": 57,
+        "total_tokens": 4026,
+        "credits_charged": 384,
+        "input_tokens": 3969,
+        "output_tokens": 57,
+        "credits_debited": 384,
+        "credits_charged_decimal": "384.000000",
+        "credits_debited_decimal": "384.000000"
+      },
+      "previous": "d567cc91190f02ff6c77d9d454b7761b93fe15e6e2161c45a1f6104d49e8d35f",
+      "hash": "fb0db9d5e73973f6e0c2d4f93cdc0e57913dfafb31583b7b66e5001651edd300"
+    },
+    {
+      "sequence": 6,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "5abf2800f5fa7a0a7b03c73f84e59cfc487a9ca3011234d092c948a2f2231b99",
+      "previous": "fb0db9d5e73973f6e0c2d4f93cdc0e57913dfafb31583b7b66e5001651edd300",
+      "hash": "53b81c2c1796a18e5330e0a244378000449ed0b13e65ebe68c9b85a90333c240"
+    },
+    {
+      "sequence": 7,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4100,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.274071499999991,
+      "provider_usage": {
+        "prompt_tokens": 4100,
+        "completion_tokens": 57,
+        "total_tokens": 4157,
+        "credits_charged": 394,
+        "input_tokens": 4100,
+        "output_tokens": 57,
+        "credits_debited": 394,
+        "credits_charged_decimal": "394.000000",
+        "credits_debited_decimal": "394.000000"
+      },
+      "previous": "53b81c2c1796a18e5330e0a244378000449ed0b13e65ebe68c9b85a90333c240",
+      "hash": "be531c2c07e4cf78b69e6114fd2aba9358220eb9b0940366840d620ca370dada"
+    },
+    {
+      "sequence": 8,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "b615cb5955d5ee61d940d689355451104e621a162f49f5b1edd0d97bc75a85aa",
+      "previous": "be531c2c07e4cf78b69e6114fd2aba9358220eb9b0940366840d620ca370dada",
+      "hash": "2bce39111082fe82b011273864ab90ddd8da2a7fd118c173a43bbcf8d92f4b0c"
+    },
+    {
+      "sequence": 9,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 4209,
+      "output_tokens": 59,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.4736095999996905,
+      "provider_usage": {
+        "prompt_tokens": 4209,
+        "completion_tokens": 59,
+        "total_tokens": 4268,
+        "credits_charged": 405,
+        "input_tokens": 4209,
+        "output_tokens": 59,
+        "credits_debited": 405,
+        "credits_charged_decimal": "405.000000",
+        "credits_debited_decimal": "405.000000"
+      },
+      "previous": "2bce39111082fe82b011273864ab90ddd8da2a7fd118c173a43bbcf8d92f4b0c",
+      "hash": "ef6104d397ad62cd8a13229e102017734c0e734ab4df7e5f6e69f4de2a3ffc73"
+    },
+    {
+      "sequence": 10,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "afa76e1b8f394dfee46e7c7611e33fada90b64871514cca1c7ea57fd1ad7fe89",
+      "previous": "ef6104d397ad62cd8a13229e102017734c0e734ab4df7e5f6e69f4de2a3ffc73",
+      "hash": "f03b781622bf555545931326d830bdcb8b2c17c6cb7af57c8d90f0b54548b7bd"
+    },
+    {
+      "sequence": 11,
+      "action": "model",
+      "identity": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "action_name": "read",
+      "input_tokens": 6414,
+      "output_tokens": 57,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.4806128000000172,
+      "provider_usage": {
+        "prompt_tokens": 6414,
+        "completion_tokens": 57,
+        "total_tokens": 6471,
+        "credits_charged": 569,
+        "input_tokens": 6414,
+        "output_tokens": 57,
+        "credits_debited": 569,
+        "credits_charged_decimal": "569.000000",
+        "credits_debited_decimal": "569.000000"
+      },
+      "previous": "f03b781622bf555545931326d830bdcb8b2c17c6cb7af57c8d90f0b54548b7bd",
+      "hash": "cfb402593e56d93896f6ed314cfdf79feeda7589d48afbc5e2a530b98ed762cf"
+    },
+    {
+      "sequence": 12,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "b615cb5955d5ee61d940d689355451104e621a162f49f5b1edd0d97bc75a85aa",
+      "previous": "cfb402593e56d93896f6ed314cfdf79feeda7589d48afbc5e2a530b98ed762cf",
+      "hash": "d1f8c24cdba9605c0dd1818ca9f281c976d2b9daf14e2ef7677eeadc11351cd8"
+    },
+    {
+      "sequence": 13,
+      "action": "phase_transition",
+      "phase": "patch_or_stop",
+      "reason": "identical_investigation_repeated",
+      "tool": "read",
+      "previous": "d1f8c24cdba9605c0dd1818ca9f281c976d2b9daf14e2ef7677eeadc11351cd8",
+      "hash": "468fb2ec3bbedbe0862fbb42b8cdbf76d013c23a19dcb8ff6b9936128653e3fb"
+    },
+    {
+      "sequence": 14,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 1.276500699999815,
+      "input_tokens": 6021,
+      "output_tokens": 45,
+      "details": {
+        "stage": "tool_arguments",
+        "error_type": "InvalidToolArguments",
+        "action": "find",
+        "reason": "unsupported_tool",
+        "validation_rule": "unsupported_tool",
+        "rule": "Choose a tool allowed for this step.",
+        "argument_shape": {
+          "type": "dict",
+          "fields": {
+            "path": {
+              "type": "str",
+              "length": 28
+            },
+            "query": {
+              "type": "str",
+              "length": 7
+            }
+          },
+          "unrecognized_field_count": 0
+        },
+        "reasoning_effort": "provider_default",
+        "request_timeout_seconds": 150.0,
+        "finish_reason": "tool_calls",
+        "content_type": "NoneType",
+        "content_chars": 0,
+        "tool_call_count": 1,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 6021,
+          "completion_tokens": 45,
+          "total_tokens": 6066,
+          "credits_charged": 522,
+          "input_tokens": 6021,
+          "output_tokens": 45,
+          "credits_debited": 522,
+          "credits_charged_decimal": "522.000000",
+          "credits_debited_decimal": "522.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 6021,
+        "completion_tokens": 45,
+        "total_tokens": 6066,
+        "credits_charged": 522,
+        "input_tokens": 6021,
+        "output_tokens": 45,
+        "credits_debited": 522,
+        "credits_charged_decimal": "522.000000",
+        "credits_debited_decimal": "522.000000"
+      },
+      "previous": "468fb2ec3bbedbe0862fbb42b8cdbf76d013c23a19dcb8ff6b9936128653e3fb",
+      "hash": "3ad5a368c338da42b7da0124c47ea376880f7e1a0fb04e017d064f945a405631"
+    },
+    {
+      "sequence": 15,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 1.4378123999995296,
+      "input_tokens": 6047,
+      "output_tokens": 44,
+      "details": {
+        "stage": "tool_arguments",
+        "error_type": "InvalidToolArguments",
+        "action": "find",
+        "reason": "unsupported_tool",
+        "validation_rule": "unsupported_tool",
+        "rule": "Choose a tool allowed for this step.",
+        "argument_shape": {
+          "type": "dict",
+          "fields": {
+            "path": {
+              "type": "str",
+              "length": 28
+            },
+            "query": {
+              "type": "str",
+              "length": 3
+            }
+          },
+          "unrecognized_field_count": 0
+        },
+        "reasoning_effort": "provider_default",
+        "request_timeout_seconds": 150.0,
+        "finish_reason": "tool_calls",
+        "content_type": "NoneType",
+        "content_chars": 0,
+        "tool_call_count": 1,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 6047,
+          "completion_tokens": 44,
+          "total_tokens": 6091,
+          "credits_charged": 522,
+          "input_tokens": 6047,
+          "output_tokens": 44,
+          "credits_debited": 522,
+          "credits_charged_decimal": "522.000000",
+          "credits_debited_decimal": "522.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 6047,
+        "completion_tokens": 44,
+        "total_tokens": 6091,
+        "credits_charged": 522,
+        "input_tokens": 6047,
+        "output_tokens": 44,
+        "credits_debited": 522,
+        "credits_charged_decimal": "522.000000",
+        "credits_debited_decimal": "522.000000"
+      },
+      "previous": "3ad5a368c338da42b7da0124c47ea376880f7e1a0fb04e017d064f945a405631",
+      "hash": "7f74ab005e560729bb505e9154a4be9d3064710d5abacb9e5c69a3f5e6a82329"
+    },
+    {
+      "sequence": 16,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 1.0754369999995106,
+      "input_tokens": 6047,
+      "output_tokens": 44,
+      "details": {
+        "stage": "tool_arguments",
+        "error_type": "InvalidToolArguments",
+        "action": "find",
+        "reason": "unsupported_tool",
+        "validation_rule": "unsupported_tool",
+        "rule": "Choose a tool allowed for this step.",
+        "argument_shape": {
+          "type": "dict",
+          "fields": {
+            "path": {
+              "type": "str",
+              "length": 28
+            },
+            "query": {
+              "type": "str",
+              "length": 3
+            }
+          },
+          "unrecognized_field_count": 0
+        },
+        "reasoning_effort": "provider_default",
+        "request_timeout_seconds": 150.0,
+        "finish_reason": "tool_calls",
+        "content_type": "NoneType",
+        "content_chars": 0,
+        "tool_call_count": 1,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 6047,
+          "completion_tokens": 44,
+          "total_tokens": 6091,
+          "credits_charged": 522,
+          "input_tokens": 6047,
+          "output_tokens": 44,
+          "credits_debited": 522,
+          "credits_charged_decimal": "522.000000",
+          "credits_debited_decimal": "522.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 6047,
+        "completion_tokens": 44,
+        "total_tokens": 6091,
+        "credits_charged": 522,
+        "input_tokens": 6047,
+        "output_tokens": 44,
+        "credits_debited": 522,
+        "credits_charged_decimal": "522.000000",
+        "credits_debited_decimal": "522.000000"
+      },
+      "previous": "7f74ab005e560729bb505e9154a4be9d3064710d5abacb9e5c69a3f5e6a82329",
+      "hash": "f4367b731438acd4452839f52d0e998f663ac0612aec748dbbf53032a5d9d779"
+    }
+  ],
+  "evidence_ids": [
+    "b5406399bfd1074d331c9cdab281ac20a9797085bc2ed003fbb9778f78f6bcc2",
+    "b76631ae6b88e5e46085cdba4de77368a676528690d385fb94f53d78c17d082c",
+    "c1f8e2036752da82f5587cfc32feb9261114b7f5d37609b19f4282f11b2afcc0",
+    "da761c03f8cf83d36f611f683b0a7b40850991fe32aecfbea6a7a87eee56666a",
+    "fb3102cc2c72c7be5a251442f0c8f5c47215b3cd20e7704a874bc9728fb19103"
+  ],
+  "patch": "",
+  "target_fingerprint": "194028f080e02c1fb8bc882fdb1caa1697bfa04faa6c0287e04e132293cfb2c3",
+  "edits": [],
+  "metrics": {
+    "model_calls": 9,
+    "model_input_tokens": 41268,
+    "model_output_tokens": 452,
+    "model_latency_seconds": 115.96751880000011,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "3787.000000",
+    "observed_sie_credits": "3787.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "regression_pass_rate": 1.0
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 2.8039334999994026,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 4.628570099999706,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "competition_qualified": false
+}

@@ -117,8 +117,15 @@ def _evaluation_report(trials, modes, repeats, model_identity, case_count, abort
                          "mean_seconds": statistics.mean(t["seconds"] for t in measured) if measured else None}
         summary[mode]["mean_attempts"] = statistics.mean(t["report"].get("attempts", 0) for t in measured) if measured else None
         regression_total = sum(t.get("metrics", {}).get("regression_total") or 0 for t in measured)
-        regression_passed = sum(t.get("metrics", {}).get("regression_passed") or 0 for t in measured)
-        summary[mode]["regression_pass_rate"] = regression_passed / regression_total if regression_total else None
+        regression_counts = [t.get("metrics", {}).get("regression_passed") for t in measured]
+        regression_passed = sum(value for value in regression_counts if type(value) is int)
+        counts_complete = all(type(value) is int for value in regression_counts)
+        summary[mode]["regression_pass_rate"] = (
+            regression_passed / regression_total if regression_total and counts_complete else None)
+        summary[mode]["regression_failure_count"] = sum(
+            t.get("metrics", {}).get("regression_failure_count", 0) for t in measured)
+        summary[mode]["regression_exception_count"] = sum(
+            t.get("metrics", {}).get("regression_exception_count", 0) for t in measured)
         summary[mode]["not_run"] = case_count*repeats - sum(t["mode"] == mode for t in trials)
     return {"schema_version": 1, "kind": "controlled_agent_evaluation", "repeats": repeats,
             "complete": len(trials) == case_count*repeats*len(modes) and aborted is None, "aborted": aborted,

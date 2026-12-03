@@ -1,4 +1,9 @@
-# Implemented phase and limits
+# Phase 1 implementation and limits (historical)
+
+This page documents the earlier arithmetic/replay engine and its limits. It is not
+the current whole-project status. MigrationProof later added an autonomous source
+repair agent and recorded live SQLGlot source patches. See the current
+[Infer-a-thon status and evidence](inferathon-status.md).
 
 The arithmetic agent is working, with fresh spawned SQLite/DuckDB processes,
 exact typed duplicate-aware verification, one AST repair attempt, and a
@@ -13,8 +18,8 @@ metadata and file/chunk budgets. Retrieval supports lexical control and SIE
 embedding shortlist plus reranking. Evidence IDs are returned to the agent. In retrieval mode the highest-ranked
 document must name the matching registered repair rule, otherwise repair stops.
 This makes retrieval affect rule selection, without allowing retrieved text to
-execute instructions or grant tools. Rules remain deterministic; no autonomous
-reasoning model has been added. The included corpus is a small manually curated
+execute instructions or grant tools. Rules remain deterministic in this Phase 1
+snapshot. The included corpus is a small manually curated
 and attributed public-issue corpus, not a full repository index. Fixture retrieval tests do not
 establish live SIE accuracy or benefit.
 
@@ -57,8 +62,12 @@ and run python -m migrationproof.upstream. Use a 20-second external process
 timeout when automating this fixed-fixture runner. It is separate from the
 restricted agent because it creates tiny in-memory fixture tables.
 
-These are historical engine reproductions, not three completed autonomous repair
-cases. They are not counted as qualifying submission cases.
+### Phase 1 snapshot (before the repository-repair agent)
+
+At this stage these were historical engine reproductions, not autonomous source
+repair cases, and they were not counted as qualifying submission cases. Phase 2
+later produced full-checkout source-repair runs; their current evidence and
+verification limits are listed in [the authoritative status report](inferathon-status.md).
 The table agent now detects and repairs all three historical generated-SQL
 snapshots on the same fixtures. For the extrema cases, repair uses fixes already
 present in current SQLGlot; the division repair uses this project's typed rule.
@@ -67,17 +76,17 @@ division regressions are smoke/regression coverage only.
 
 ## Outstanding work and blockers
 
-SIE_API_KEY was absent in the execution environment, so live retrieval and paid
-benchmark measurements were not run. Previously verified user runs remain
-separate evidence. No key was searched for or printed.
+SIE_API_KEY was absent in the execution environment during Phase 1, so live
+retrieval and paid benchmark measurements were not run at that stage. Later live
+SIE runs are indexed in [the current status report](inferathon-status.md). No key
+was searched for or printed.
 
-Remaining implementation: full repository checkout/patch cases, broad SQL
-coverage beyond bounded fixtures, a live controlled SIE ablation on those same
-cases, real usage/cost measurement, and submission qualification against
-organiser criteria. Deterministic retrieval-dependent rule routing and no-SIE /
-lexical replay comparisons are implemented. Live SIE remains blocked by the
-missing credential. The current
-smoke benchmark records latency and pass status; token counts are null.
+The remaining work at the end of Phase 1 was full repository checkout/patch cases,
+broad SQL coverage beyond bounded fixtures, live controlled SIE ablations, real
+usage/cost measurement, and competition qualification. Deterministic retrieval-
+dependent rule routing and no-SIE/lexical replay comparisons were implemented.
+The Phase 1 smoke benchmark records latency and pass status; token counts are
+null.
 
 Local validation: 36 tests passed. The saved historical no-retrieval replay
 repaired 3/3 cases (about 3.0-3.5 seconds each). Lexical retrieval repaired 1/3

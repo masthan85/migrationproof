@@ -1,4 +1,7 @@
-# Review of the requested scope
+# Historical review of the Phase 2 request
+
+This report predates the live DeepSeek source repairs. Its outstanding-work section
+is historical; current status is in [inferathon-status.md](inferathon-status.md).
 
 This review checks the original implementation request, the six-workstream Phase
 2 request, the Docker follow-up and the Superlinked reasoning-provider request.

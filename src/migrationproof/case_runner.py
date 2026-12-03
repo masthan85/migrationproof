@@ -226,20 +226,31 @@ class DockerVerifier:
             probe = json.loads(text.strip().splitlines()[-1])
             translations = probe["translations"]
             contracts = {
-                "sqlglot-8541": (["SELECT MAX(a,b) FROM t", "SELECT MIN(a,b) FROM t"], "sqlite", "duckdb"),
-                # The issue concerns GREATEST/LEAST NULL semantics at any arity, so two- and three-argument
-                # forms are probed; on 3 Dec a fix that special-cased two arguments passed the two-argument probes.
-                "sqlglot-8315": (["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t",
-                                  "SELECT GREATEST(a,b,c) FROM t", "SELECT LEAST(a,b,c) FROM t"], "duckdb", "sqlite"),
-                "sqlglot-8946": (["SELECT a/b FROM t"], "sqlite", "duckdb"),
+                "sqlglot-8541": ([f"SELECT {fn}({','.join(('a','b','c','d','e')[:arity])}) FROM t"
+                                  for arity in range(2, 6) for fn in ("MAX", "MIN")], "sqlite", "duckdb"),
+                # Private target-side probes cover each NULL pattern for up to five arguments.
+                "sqlglot-8315": ([f"SELECT {fn}({','.join(('a','b','c','d','e')[:arity])}) FROM t"
+                                  for arity in range(2, 6) for fn in ("GREATEST", "LEAST")], "duckdb", "sqlite"),
+                "sqlglot-8946": (["SELECT a/b FROM t", "SELECT b/a FROM t",
+                                  "SELECT (a+b)/b FROM t"], "sqlite", "duckdb"),
             }
             queries, source_engine, target_engine = contracts[self.case.id]
             if (code != 0 or not isinstance(translations, list) or len(translations) != len(queries)
                     or any(not isinstance(sql, str) or len(sql) > 8192 for sql in translations)):
                 raise ValueError()
-            # Column c serves the three-argument probes; a and b are unchanged from the two-column fixture.
-            rows = ((1,5,None), (7,2,4), (3,None,9), (None,1,2), (None,None,None), (-5,-2,-9), (7,0,7))
-            fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER"),("c","INTEGER")), rows),),)
+            if self.case.id in {"sqlglot-8315", "sqlglot-8541", "sqlglot-8946"}:
+                columns = tuple((name, "INTEGER") for name in ("a", "b", "c", "d", "e"))
+                values = (-11, -2, 0, 3, 12)
+                rows = [tuple(None if mask & (1 << column) else values[(mask + 2*column) % len(values)]
+                              for column in range(5)) for mask in range(1 << 5)]
+                # Keep ties, repeated rows, zeros, and mixed signs in addition to the exhaustive NULL mask.
+                rows.extend(((2, 2, 2, 2, 2), (-3, 0, 5, 10, None),
+                             (3, None, 3, None, 3), (2, 2, 2, 2, 2)))
+                rows = tuple(rows)
+            else:
+                columns = (("a","INTEGER"),("b","INTEGER"),("c","INTEGER"))
+                rows = ((1,5,None), (7,2,4), (3,None,9), (None,1,2), (None,None,None), (-5,-2,-9), (7,0,7))
+            fixtures = ((Table("t", columns, rows),),)
             independent = True
             diagnostic = "issue_derived_probes_passed"
             details = {"queries": [], "regression_modules": list(self.case.regression_modules)}
@@ -256,16 +267,58 @@ class DockerVerifier:
         regression_code, regression_text = self._run(["python", "-m", "unittest", *self.case.regression_modules])
         count = re.search(r"Ran (\d+) tests?", regression_text or "")
         total = int(count.group(1)) if count else 1
-        regression_passed = total if regression_code == 0 and count else 0
         details["failed_test_ids"] = re.findall(r"^(?:FAIL|ERROR): ([A-Za-z_][A-Za-z_0-9.]*)", regression_text or "", re.MULTILINE)[:30]
         if regression_code not in (None, 0):
             details["failed_tests"] = failed_tests(regression_text, set(self.case.superseded_assertions))
         superseded = (superseded_failures(regression_text, set(self.case.superseded_assertions))
                       if regression_code not in (None, 0) and count else None)
-        if superseded is not None:
-            regression_passed = total
-            details["superseded_assertions_failed"] = superseded
+        entries = details.get("failed_tests", [])
+        failed_assertions = {
+            f"{test_id} [{description}]"
+            for kind, test_id, description in re.findall(
+                r"^(FAIL|ERROR): [A-Za-z_]\w* \(([A-Za-z_][\w.]*)\)(?: \[(.*)\])?$",
+                regression_text or "", re.MULTILINE)
+            if kind == "FAIL" and description is not None
+        }
+        allowed_failures = tuple(sorted(failed_assertions & set(self.case.superseded_assertions)))
+        failure_summary = re.search(r"FAILED \(([^)]*)\)", regression_text or "")
+        failure_counts = dict(re.findall(r"(failures|errors)=(\d+)", failure_summary.group(1))) if failure_summary else {}
+        reported_failures = sum(int(value) for value in failure_counts.values())
+        if regression_code == 0 and count:
+            regression_passed, suite_status, policy_satisfied, regression_failures = (
+                total, "passed", True, 0)
+            exceptions = ()
+        elif superseded is not None:
+            # A rewritten upstream expectation still failed in the actual suite. Keep
+            # that fact visible instead of converting the failure into a passing count.
+            regression_passed, suite_status, policy_satisfied, regression_failures = (
+                None, "passed_with_justified_exceptions", True, 0)
+            exceptions = tuple(superseded)
+        else:
+            regression_passed = None
+            suite_status = "failed" if regression_code is not None else "unavailable"
+            policy_satisfied = False
+            regression_failures = max(0, reported_failures-len(allowed_failures))
+            exceptions = allowed_failures
+        details["regression_summary"] = {
+            "suite_status": suite_status,
+            "tests_run": int(count.group(1)) if count else None,
+            "suite_exit_code": regression_code,
+            "reported_failed_assertions": reported_failures if failure_summary else None,
+            "justified_exceptions": list(exceptions),
+            "unjustified_failure_count": regression_failures,
+            "superseded_by": self.case.superseded_by if exceptions else None,
+        }
+        if exceptions:
+            details["superseded_assertions_failed"] = list(exceptions)
             details["superseded_by"] = self.case.superseded_by
-        return Verification(independent and regression_passed == total, independent,
-                            regression_passed, total,
-                            diagnostic if regression_passed == total else "upstream_regressions_failed", details=details)
+        return Verification(
+            independent and policy_satisfied, independent, regression_passed, total,
+            diagnostic if policy_satisfied else "upstream_regressions_failed",
+            available=regression_code is not None,
+            details=details,
+            regression_suite_status=suite_status,
+            regression_failures=regression_failures,
+            regression_exceptions=exceptions,
+            regression_policy_satisfied=policy_satisfied,
+        )
