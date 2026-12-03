@@ -13,7 +13,7 @@ import threading
 import time
 from .orchestration import Verification, SQLVerifier
 from .execution import Table
-from .repository_tools import ToolRefusal, RepositoryTools, digest
+from .repository_tools import ToolRefusal, RepositoryTools
 
 
 @dataclass(frozen=True)
@@ -272,7 +272,6 @@ class DockerVerifier:
             details["failed_tests"] = failed_tests(regression_text, set(self.case.superseded_assertions))
         superseded = (superseded_failures(regression_text, set(self.case.superseded_assertions))
                       if regression_code not in (None, 0) and count else None)
-        entries = details.get("failed_tests", [])
         failed_assertions = {
             f"{test_id} [{description}]"
             for kind, test_id, description in re.findall(

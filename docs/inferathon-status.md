@@ -1,6 +1,6 @@
 # Infer-a-thon engineering status
 
-**Snapshot:** 3 December 2026. **Release base:** merged main commit `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833` (PR #15). **Documentation/evidence branch:** `codex/release-candidate-submission`. **Internal target:** 4 December. **Submission deadline supplied by the user:** 7 December.
+**Snapshot:** 3 December 2026. **Tested commit:** merged main commit `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833` (PR #15). **Release tag:** `v0.1.0-rc.1` at `8655b5b` (PR #16, documentation and evidence only). **Internal target:** 4 December. **Submission deadline supplied by the user:** 7 December.
 
 This file is the release status summary. The single authoritative evidence index is [submission-evidence-manifest.md](submission-evidence-manifest.md). Historical benchmark reports remain immutable evidence: a later verifier can reject an earlier accepted patch without rewriting the original report. Current verification status and status-at-run are therefore kept distinct.
 
@@ -56,7 +56,7 @@ These are single saved runs per condition (`n=1`), not a controlled repeated ben
 | #8946, no retrieval (`20261203-004109`) | verified; 51/51 | 362.5 s | 21 | 110,500 / 75,396 | 12,373 |
 | #8315, no retrieval (`20261203-005117`) | verified under then-current verifier; 13/13 | 535.3 s | 24 | 153,828 / 115,298 | 18,462 |
 | #8315, SIE rerank (`20261203-074423`) | unresolved; Snowflake regression failed; no repair accepted | 448.2 s | 14 | 208,536 / 82,745 | 16,205 |
-| #8315, SIE rerank (`20261203-155750`, latest main run) | unresolved; 8/8 independent queries passed; one unjustified Snowflake regression failure; two superseded Postgres assertions remain exceptions | 862.8 s | 24 | 420,704 / 153,395 observed; final usage incomplete | 35,920 observed; final credit usage incomplete |
+| #8315, SIE rerank (`20261203-155750`, latest main run) | unresolved; 8/8 independent queries passed; one unjustified Snowflake regression failure; two superseded Postgres assertions remain exceptions | 900.0 s (full budget; model time 862.8 s) | 24 | 420,704 / 153,395 observed; final usage incomplete | 35,920 observed; final credit usage incomplete |
 
 The latest trace had 5 reads, 7 finds, 8 searches and one patch. After that patch
 failed the regression suite, the agent spent 9 further investigation decisions and
@@ -66,7 +66,7 @@ about 31,000 on later decisions. One malformed read was safely rejected. The
 recorded generated patch passed the independent query probes but altered Snowflake
 `MIN(x, y, z)` behavior, triggering `test_sqlite [snowflake -> MIN(x, y, z)]`, and was not accepted.
 
-On this feature branch, an available verifier failure after a repository patch now
+Since PR #16, an available verifier failure after a repository patch
 transitions directly to a correction-or-stop phase. The next decision exposes only
 `patch` and `stop`, with the aggregate verifier diagnostic; it does not expose
 hidden SQL, test names, or expected outputs. This bounded scheduling change is
@@ -82,9 +82,9 @@ On release baseline `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0d
 
 ## Required next steps
 
-1. Review the PR for `codex/release-candidate-submission` and merge only after owner approval.
-2. Confirm with the organizer that the previously reviewed competition brief has not changed.
-3. Record the five-minute presentation from saved evidence, then submit by 7 December. No new #8315 SIE call is required.
+1. Finish the pitch deck and record the demonstration video from saved evidence. No new #8315 SIE call is required.
+2. Run `python -m migrationproof.evidence` and the test suite on the final commit, and tag it if anything changed since `v0.1.0-rc.1`.
+3. Submit the repository link, video and deck on the Luma form by 7 December. The official brief was rechecked on 3 December; see the [evidence manifest](submission-evidence-manifest.md) for what the organizers have and have not specified.
 
 ## Recheck saved patches locally (no model calls)
 

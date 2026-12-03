@@ -2,10 +2,24 @@
 
 **Snapshot:** 3 December 2026
 
-**Validated release base:** `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833`
+**Tested commit:** `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833` (the PR #15 merge; this repository uses SHA-256 commit IDs, so full IDs are 64 characters).
+
+**Release tag:** `v0.1.0-rc.1` at `8655b5b24978c0a9e3bcd04f442c2232ea10d439286728a4324c1b7159a1280d` (the PR #16 merge). Between the tested commit and the tag only documentation, README and evidence files changed; no source, test or verifier code did.
 
 **Merged change:** PR [#15](https://github.com/masthan85/migrationproof/pull/15)
-**Purpose:** One index for the case evidence, tests, safety proof, measurements, reproduction steps and release checklist. Paths below are relative to this repository and were checked on the release-candidate branch.
+**Purpose:** One index for the case evidence, tests, safety proof, measurements, reproduction steps and release checklist. Paths below are relative to this repository. Every local link was rechecked against the tagged release on 3 December.
+
+## How to read this evidence
+
+Four kinds of statement appear in these documents, and they carry different weight.
+
+**Verified facts** can be rechecked by anyone from the repository, offline and without keys: the test suite, `python -m migrationproof.evidence` (audit hash chains and diff integrity for every saved report), the case definitions and the numbers read straight out of the report files.
+
+**Documented results** were produced on the owner's machine with Docker and live SIE calls and are recorded in the report files: the agent runs, the strengthened replays and the safety demonstration. Their integrity can be checked offline; rerunning them needs Docker, and rerunning the agent needs SIE credit.
+
+**Untested claims** are statements nobody has measured. The main one is any general effect of SIE retrieval: each retrieval comparison here is a single run per condition.
+
+**Unconfirmed organizer requirements** are details the brief does not settle, such as the demo video's length and the deck's file format.
 
 ## Release result at a glance
 
@@ -35,8 +49,8 @@ The baseline report is a reproduction of the defects, not an autonomous repair r
 
 | Issue and defect | Original failure | Verified repair(s) and current status |
 | --- | --- | --- |
-| [#8541](https://github.com/tobymao/sqlglot/issues/8541): SQLite multi-argument scalar `MAX/MIN` translated as DuckDB aggregate/top-N behavior | [Baseline](../benchmarks/phase2-repository-baselines.json): independent typed results differ for both MAX and MIN; pinned upstream suite 58/58 passes and does not itself catch the hidden behavioral defect. | **Verified with SIE reranking** and **verified without retrieval**. Strengthened replays passed independent probes and 58/58 regressions for both. Live originals: [rerank trace](../benchmarks/superlinked-reasoning/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json), [no-retrieval trace](../benchmarks/superlinked-reasoning/20261202-235531-sqlglot-8541-deepseek-none.json). Current checks: [rerank](../benchmarks/20261203-113141-reverify-20261202-234103-sqlglot-8541-deepseek-sie_rerank.json), [no retrieval](../benchmarks/20261203-113141-reverify-20261202-235531-sqlglot-8541-deepseek-none.json). Canonical patches: [rerank diff](../benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.diff), [no-retrieval diff](../benchmarks/20261202-235531-sqlglot-8541-deepseek-none.diff). |
-| [#8946](https://github.com/tobymao/sqlglot/issues/8946): typed integer division loses a zero-divisor `NULLIF` guard | [Baseline](../benchmarks/phase2-repository-baselines.json): target execution raises `ConversionException`; pinned upstream suite 51/51 passes but misses the issue-derived execution probe. | **Verified with SIE reranking** and **verified without retrieval**. Strengthened replays passed independent probes and 51/51 regressions for both. Provenance limitation: pinned commit predates the issue, and the issue does not identify that exact SHA as the reporter's revision. Merged [upstream PR #8950](https://github.com/tobymao/sqlglot/pull/8950) addresses the same defect. Live originals: [rerank trace](../benchmarks/superlinked-reasoning/20261202-235135-sqlglot-8946-deepseek-sie_rerank.json), [no-retrieval trace](../benchmarks/superlinked-reasoning/20261203-004109-sqlglot-8946-deepseek-none.json). Current checks: [rerank](../benchmarks/20261203-113141-reverify-20261202-235135-sqlglot-8946-deepseek-sie_rerank.json), [no retrieval](../benchmarks/20261203-113141-reverify-20261203-004109-sqlglot-8946-deepseek-none.json). Canonical patches: [rerank diff](../benchmarks/20261202-235135-sqlglot-8946-deepseek-sie_rerank.diff), [no-retrieval diff](../benchmarks/20261203-004109-sqlglot-8946-deepseek-none.diff). |
+| [#8541](https://github.com/tobymao/sqlglot/issues/8541): SQLite multi-argument scalar `MAX/MIN` translated as DuckDB aggregate/top-N behavior | [Baseline](../benchmarks/phase2-repository-baselines.json): independent typed results differ for both MAX and MIN; pinned upstream suite 58/58 passes and does not itself catch the hidden behavioral defect. | **Verified with SIE reranking** and **verified without retrieval**. Strengthened replays passed independent probes and 58/58 regressions for both. Live originals: [rerank trace](../benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json), [no-retrieval trace](../benchmarks/20261202-235531-sqlglot-8541-deepseek-none.json). Current checks: [rerank](../benchmarks/20261203-113141-reverify-20261202-234103-sqlglot-8541-deepseek-sie_rerank.json), [no retrieval](../benchmarks/20261203-113141-reverify-20261202-235531-sqlglot-8541-deepseek-none.json). Canonical patches: [rerank diff](../benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.diff), [no-retrieval diff](../benchmarks/20261202-235531-sqlglot-8541-deepseek-none.diff). |
+| [#8946](https://github.com/tobymao/sqlglot/issues/8946): typed integer division loses a zero-divisor `NULLIF` guard | [Baseline](../benchmarks/phase2-repository-baselines.json): target execution raises `ConversionException`; pinned upstream suite 51/51 passes but misses the issue-derived execution probe. | **Verified with SIE reranking** and **verified without retrieval**. Strengthened replays passed independent probes and 51/51 regressions for both. Provenance limitation: pinned commit predates the issue, and the issue does not identify that exact SHA as the reporter's revision. Merged [upstream PR #8950](https://github.com/tobymao/sqlglot/pull/8950) addresses the same defect. Live originals: [rerank trace](../benchmarks/20261202-235135-sqlglot-8946-deepseek-sie_rerank.json), [no-retrieval trace](../benchmarks/20261203-004109-sqlglot-8946-deepseek-none.json). Current checks: [rerank](../benchmarks/20261203-113141-reverify-20261202-235135-sqlglot-8946-deepseek-sie_rerank.json), [no retrieval](../benchmarks/20261203-113141-reverify-20261203-004109-sqlglot-8946-deepseek-none.json). Canonical patches: [rerank diff](../benchmarks/20261202-235135-sqlglot-8946-deepseek-sie_rerank.diff), [no-retrieval diff](../benchmarks/20261203-004109-sqlglot-8946-deepseek-none.diff). |
 | [#8315](https://github.com/tobymao/sqlglot/issues/8315): DuckDB/Postgres `GREATEST/LEAST` ignore NULLs while SQLite scalar `MAX/MIN` propagates NULL | [Baseline](../benchmarks/phase2-repository-baselines.json): issue-derived NULL-mask outputs differ for both functions. | **Verified without retrieval only.** Strengthened replay passed independent probes; upstream selection had 11 actual passes, 2 justified PostgreSQL exceptions, and 0 other failures. See [current verification](../benchmarks/20261203-113141-reverify-20261203-005117-sqlglot-8315-deepseek-none.json) and [canonical patch diff](../benchmarks/20261203-005117-sqlglot-8315-deepseek-none.diff). The two exact exceptions are `tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]` and `... [postgres -> SELECT MIN(a, b) FROM t]`; merged [upstream PR #8320](https://github.com/tobymao/sqlglot/pull/8320) rewrote those assertions. The reranked case remains unresolved; the [latest report](../benchmarks/20261203-155750-final-sqlglot-8315-deepseek-sie_rerank.json) and [rejected diff](../benchmarks/20261203-155750-final-sqlglot-8315-deepseek-sie_rerank.diff) preserve the independent-query pass and unjustified Snowflake failure. |
 
 ### Regression accounting
@@ -54,9 +68,9 @@ The two PostgreSQL assertions above are the only justified exceptions. They are 
 | #8946 SIE rerank | strengthened verification; 51/51 | 115.5 | 5 | 44,945 / 17,670 | 3,559 |
 | #8946 no retrieval | strengthened verification; 51/51 | 362.5 | 21 | 110,500 / 75,396 | 12,373 |
 | #8315 no retrieval | strengthened probes passed; 11 passes + 2 exceptions | 535.3 | 24 | 153,828 / 115,298 | 18,462 |
-| #8315 latest SIE rerank | unresolved; one unjustified Snowflake failure; 8/8 queries passed | 862.8 | 24 | 420,704 / 153,395 observed, incomplete final usage | 35,920 observed, incomplete |
+| #8315 latest SIE rerank | unresolved; one unjustified Snowflake failure; 8/8 queries passed | 900.0 (the full wall budget; model time 862.8) | 24 | 420,704 / 153,395 observed, incomplete final usage | 35,920 observed, incomplete |
 
-Each retrieval/no-retrieval condition is one observed run. The comparison suggested less time and fewer calls for reranking in these samples, but **does not demonstrate causality or general SIE performance gains**. Credits are provider credits and are not converted to USD. Full trace/event data and earlier unsuccessful model trials are retained in [SIE results](superlinked-reasoning-results.md) and `benchmarks/superlinked-reasoning/`.
+Each retrieval/no-retrieval condition is one observed run. The comparison suggested less time and fewer calls for reranking in these samples, but **does not demonstrate causality or general SIE performance gains**. Credits are provider credits and are not converted to USD. Full trace/event data and earlier unsuccessful model trials are retained in [SIE results](superlinked-reasoning-results.md) and the [`benchmarks/`](../benchmarks/) folder.
 
 ## Safety, exact approval and audit
 
@@ -71,11 +85,13 @@ Each retrieval/no-retrieval condition is one observed run. The comparison sugges
 
 All reports are under [the safety-demo evidence directory](../benchmarks/safety-demo-20261203-184950/). The offline scripted refusal evidence is deliberately distinguished from the user's actual Docker approval and re-verification run.
 
+Two publication edits were made after recording, both in PR #16. In `summary.json`, machine-specific absolute Windows paths were replaced with repository-relative ones; the status, diff hashes and Docker events are unchanged, the file records this in its `paths_note` field, and the original is in history at the tested commit. Ten replay `.diff` files were removed because each was byte-for-byte the patch already saved with the original run; no report refers to them.
+
 ## Release tests and CI
 
 - Release base commit: `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833`.
 - Local full suite on that commit: **254 passed, 1 skipped**, pytest-reported 125.82 seconds and measured wall time 128.29 seconds. The skip is the Windows symlink-privilege test.
-- GitHub Actions [run #101](https://github.com/masthan85/migrationproof/actions/runs/47180634324) on the same main commit: **255 passed in 43.19 seconds**, no skips or failures.
+- GitHub Actions [run #101](https://github.com/masthan85/migrationproof/actions/runs/47180634324) on the same main commit: the run page shows a successful push build of `73821fd` on `main`; its log reports **255 passed in 43.19 seconds**, no skips or failures. The tagged commit changed documentation and evidence only; a CI result for the tag itself was not confirmed during this review.
 - CI uses Python 3.12 and checks out the exact pull-request/main revision before testing.
 
 ## Exact reproduction commands
@@ -117,7 +133,7 @@ The full source repair executions were already performed and are represented by 
 | Three source defects and measured comparison | **Evidence complete; presentation remains.** | Measurements are single-run observations; video still needs recording. |
 | Public project, accepted license, required README structure and republication wording | **Met.** | Owner-authorized wording is in README. |
 | Final release validation | **Met on main commit 73821fd.** | Local 254/1 skip and CI 255/0 are recorded above. |
-| Competition brief currency and final upload | **User confirmation remains.** | The linked Google Doc was not retrievable during this audit; checklist reflects the previously reviewed Track 2 criteria. Confirm the organizer has not issued a newer brief and upload by 7 December 2026. |
+| Competition brief and submission form | **Brief confirmed; form not yet published.** | The official Track 2 text was retrieved on 3 December and matches the rows above. The organizer's announcement, relayed by the repository owner, says the Luma form will ask for the GitHub repository link, a demo video and a pitch deck, plus team name, team leader's name and email, by 7 December; five teams per track qualify for the final on 20 December, after a mentoring and evaluation round on 12 December. Video length and deck format were not specified. |
 
 ### Final submission checklist
 
@@ -127,8 +143,10 @@ The full source repair executions were already performed and are represented by 
 - [x] SIE traces, models, settings, tokens, latency, credits, evaluator image digests and sample limitations indexed.
 - [x] Offline safety evidence distinguished from the actual Docker approval demonstration.
 - [x] Main commit, full local suite and latest main CI recorded.
-- [ ] Check the competition brief has not changed since it was last reviewed.
-- [ ] Record the five-minute presentation/video from actual reports.
-- [ ] Submit the final public repository/demo by 7 December 2026.
+- [x] Official Track 2 brief retrieved and rechecked on 3 December.
+- [x] Offline evidence check added: `python -m migrationproof.evidence` recomputes every saved audit hash chain and matches each saved diff to its report.
+- [ ] Pitch deck finished and exported for the submission form.
+- [ ] Demonstration video recorded from actual reports, keeping at least one failed attempt.
+- [ ] Repository link, video and deck submitted on the Luma form by 7 December 2026.
 
-**Suggested release tag after final owner approval and the documentation PR merge:** `v0.1.0-rc.1`. Do not tag or publish this release candidate before approval.
+**Release tag:** `v0.1.0-rc.1` was published on 3 December at `8655b5b`. Leave it where it is. Ship later fixes under a new tag, such as `v0.1.0-rc.2`, so the submitted link can name an exact release.

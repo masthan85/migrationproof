@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from migrationproof.phase2 import main
 from migrationproof.repository_tools import RepositoryTools, Edit
-from migrationproof.orchestration import EngineeringAgent, AgentBudget
+from migrationproof.orchestration import EngineeringAgent
 from migrationproof.reasoning import Decision
 from test_orchestration_phase2 import ScriptedModel, MemoryVerifier
 

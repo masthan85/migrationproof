@@ -70,14 +70,15 @@ Run PowerShell from the repository root. These commands inspect saved reports on
 **Screen:** README header, release commit and evidence manifest.
 
 ```powershell
-git merge-base HEAD origin/main
+git describe --tags
+python -m migrationproof.evidence | Select-Object -Last 1
 Get-Content README.md -TotalCount 18
 Get-Content docs/submission-evidence-manifest.md -TotalCount 35
 ```
 
 **Narration:** “MigrationProof repairs real cross-database SQL behavior defects in pinned public source, then checks each patch independently before approval.”
 
-**Expected:** main release commit begins `73821fd`; README shows Workflow, Input, Action and Proof.
+**Expected:** the checkout is at or after release tag `v0.1.0-rc.1` (`8655b5b`); README shows Workflow, Input, Action and Proof.
 
 ### 0:30–1:00 — Problem and baseline reproductions
 
@@ -97,7 +98,7 @@ $baseline.cases | Select-Object case,revision,image,seconds,@{Name='Failure';Exp
 **Screen:** architecture diagram in this file and one original SIE trace.
 
 ```powershell
-$r = Get-Content .\benchmarks\superlinked-reasoning\20261202-234103-sqlglot-8541-deepseek-sie_rerank.json -Raw | ConvertFrom-Json
+$r = Get-Content .\benchmarks\20261202-234103-sqlglot-8541-deepseek-sie_rerank.json -Raw | ConvertFrom-Json
 [pscustomobject]@{Model=$r.model; Provider=$r.model_settings.provider; Calls=$r.metrics.model_calls; RetrievalCalls=$r.metrics.retrieval_provider_calls; Credits=$r.metrics.observed_sie_credits} | Format-List
 ```
 
@@ -138,7 +139,7 @@ Get-Content docs\superlinked-reasoning-results.md -TotalCount 29
 
 **Narration:** “The later reranked #8315 candidate passed its independent query set but changed Snowflake semantics, so it was rejected. The two PostgreSQL exceptions are separate. Each retrieval comparison is one run; this is not causal or statistical evidence.”
 
-**Expected:** unresolved; 24 model calls; one patch attempt; incomplete final credit/token usage; one unjustified Snowflake failure.
+**Expected:** unresolved; 24 model calls; 900 seconds, the full budget; one patch attempt; incomplete final credit/token usage; one unjustified Snowflake failure.
 
 ### 3:35–4:30 — Human approval and safety
 
@@ -164,7 +165,7 @@ Get-Content docs\inferathon-status.md | Select-String -Pattern 'run #101|254 pas
 Get-Content docs\submission-evidence-manifest.md -Tail 28
 ```
 
-**Narration:** “Merged main passed 255 GitHub tests. The local run had one symlink-privilege skip. Three defects have verified repairs; two used retrieval; the optional #8315 reranked repair is unresolved and remains explicitly rejected.”
+**Narration:** “GitHub CI passed 255 tests on the commit the release was cut from, and the local run had one symlink-privilege skip. Anyone can recheck every saved report's audit chain offline with one command. Three defects have verified repairs; two used retrieval; the optional #8315 reranked repair is unresolved and remains explicitly rejected.”
 
 **Expected:** CI run #101, 255 passed/no skips; local 254 passed/1 skipped; video and final upload remain submission actions.
 
@@ -189,8 +190,9 @@ Get-Content docs\submission-evidence-manifest.md -Tail 28
   wording required by the official brief is included in README.md.
 - [x] SIE usage, model calls, tokens, latency and credits shown with sample sizes
   and limits.
+- [ ] Pitch deck finished and exported for the Luma form.
 - [ ] Video uses actual run outputs only and preserves at least one failed attempt.
-- [ ] Submission uploaded by 7 December 2026.
+- [ ] Repository link, video and deck submitted by 7 December 2026.
 
 ## Recorded SIE comparison (single observations)
 

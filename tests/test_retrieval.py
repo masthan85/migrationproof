@@ -1,5 +1,4 @@
 import json
-from types import SimpleNamespace
 import pytest
 from migrationproof.indexing import Chunk, index_files
 from migrationproof.retrieval import Search

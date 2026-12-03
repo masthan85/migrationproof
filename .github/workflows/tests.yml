@@ -2,7 +2,10 @@ name: tests
 on: [push, pull_request]
 jobs:
   tests:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     env:
       GIT_DEFAULT_HASH: sha256
     steps:
@@ -22,3 +25,4 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest -q
+      - run: python -m migrationproof.evidence

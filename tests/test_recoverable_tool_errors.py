@@ -6,7 +6,7 @@ import pytest
 from migrationproof import phase2
 from migrationproof.orchestration import ActionHistory, EngineeringAgent, Verification
 from migrationproof.reasoning import ChatModel, Decision, InvalidToolArguments, SIEModel, function_tools
-from migrationproof.repository_tools import RepositoryTools, ToolRefusal
+from migrationproof.repository_tools import ToolRefusal
 from test_investigation_progress import repository
 from test_orchestration_phase2 import MemoryVerifier, ScriptedModel
 from test_reasoning_phase2 import Opener
