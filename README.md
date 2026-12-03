@@ -24,6 +24,8 @@ python -m pytest -q
 docker version --format '{{.Server.Version}}'
 ```
 
+To check the saved evidence on any operating system, without Docker, API keys or model calls, run `python -m migrationproof.evidence`. For every saved agent report it recomputes the tamper-evident audit log's hash chain, checks that the recorded diff hash and the saved `.diff` file match the report's patch, and prints each run's case, status, independent check and regression result. Statuses are as recorded when each run finished; later re-verification reports, such as the one that rejected the #8315 false positive, are listed alongside.
+
 Never commit API credentials. The agent runs against an isolated checkout, restricts available tools, rejects unsafe actions, verifies the exact generated patch independently and supports explicit human approval. See [architecture and trust boundaries](docs/phase2-architecture.md), [local reproduction](docs/phase2-reproduction.md), and [SIE run evidence](docs/superlinked-reasoning-results.md).
 
 ## Competition preparation
@@ -33,6 +35,6 @@ Never commit API credentials. The agent runs against an isolated checkout, restr
 - [Three-case demonstration and video script](docs/submission-demo.md)
 - [Case provenance and verifier methodology](docs/phase2-cases-and-methodology.md)
 
-The internal engineering target is 4 December 2026; the submission deadline is 7 December 2026. PR #14 was merged at `41822ea`, and PR #15 was merged to `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833`. The [release status](docs/inferathon-status.md), [authoritative evidence manifest](docs/submission-evidence-manifest.md), and [presentation runbook](docs/submission-demo.md) contain the current evidence and remaining submission actions. The live #8541 safety demonstration is complete; its saved reports record exact-diff approval and independent Docker re-verification.
+The internal engineering target is 4 December 2026; the submission deadline is 7 December 2026. PR #14 was merged at `41822ea`, and PR #15 was merged to `main` at `73821fd`. The [release status](docs/inferathon-status.md), [authoritative evidence manifest](docs/submission-evidence-manifest.md), and [presentation runbook](docs/submission-demo.md) contain the current evidence and remaining submission actions. The live #8541 safety demonstration is complete; its saved reports record exact-diff approval and independent Docker re-verification.
 
 Superlinked has permission to republish this project as an example.

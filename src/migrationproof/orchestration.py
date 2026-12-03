@@ -7,7 +7,7 @@ import platform
 import sqlite3
 from importlib.metadata import version
 from typing import Protocol
-from .execution import execute, Table
+from .execution import execute
 from .verification import reconcile
 from .reasoning import InvalidToolArguments, ModelFailure, safe_failure_details
 from .repository_tools import Edit, ToolRefusal, digest

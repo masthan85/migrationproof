@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import secrets
-import shutil
 import tempfile
 
 

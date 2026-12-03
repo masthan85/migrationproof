@@ -2,7 +2,6 @@
 from dataclasses import dataclass, asdict
 from decimal import Decimal, InvalidOperation
 import ast
-import hashlib
 import json
 import math
 from pathlib import Path

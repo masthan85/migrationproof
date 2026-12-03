@@ -383,7 +383,7 @@ class AnthropicModel:
             "Content-Type": "application/json", "x-api-key": self._key,
             "anthropic-version": self.API_VERSION,
         })
-        start, stage, result, message = time.perf_counter(), "request", None, None
+        start, stage, result = time.perf_counter(), "request", None
         stop_reason = None
         try:
             with self._opener.open(request, timeout=self.timeout) as response:
@@ -397,7 +397,6 @@ class AnthropicModel:
             stop_reason = result.get("stop_reason")
             if stop_reason == "max_tokens":
                 raise ProtocolViolation("truncated_response")
-            message = result
             calls = [block for block in result["content"] if isinstance(block, dict) and block.get("type") == "tool_use"]
             stage = "tool_arguments"
             if not calls:
