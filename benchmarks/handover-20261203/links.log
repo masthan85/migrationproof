@@ -1,5 +1,5 @@
 $ python check_links.py .   (checks relative files, heading anchors, and github.com/masthan85/migrationproof links into tag v0.1.0-rc.1 against git)
-8 Markdown files, 73 links checked
+8 Markdown files, 75 links checked
 external links not fetched (6):
   https://github.com/masthan85/migrationproof/actions/runs/47180634324
   https://github.com/tobymao/sqlglot

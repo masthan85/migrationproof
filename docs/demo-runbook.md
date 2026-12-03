@@ -29,4 +29,4 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
 
 - **The safety demo is slow or Docker misbehaves:** show the saved `summary.json` and `approved-apply.json` from `safety-demo-20261203-184950/` instead.
 - **A probe reports `target_timeout`:** say that the verifier treats a timeout as not verified rather than passing it, show the earlier passing report, and move on.
-- **You are asked about CI:** the Windows CI job added on 3 December currently fails and is being fixed; the Ubuntu job reports no errors and the full suite passes locally.
+- **You are asked about CI:** a Windows job added on 3 December failed one test because its fixture wrote line endings in text mode. The fix is on the handover branch. Push it and check that the Actions tab is green before the demo.

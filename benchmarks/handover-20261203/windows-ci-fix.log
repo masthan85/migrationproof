@@ -1,0 +1,28 @@
+Windows CI failure in tests/test_evidence.py, reproduced and fixed on Linux, 2026-12-03T23:38:47Z
+Simulation: a pytest plugin makes Path.write_text translate \n to \r\n, as Windows text mode does:
+    """Pytest plugin: make Path.write_text translate newlines as Windows text mode does (\n -> \r\n)."""
+    import pathlib
+    _original = pathlib.Path.write_text
+    def _windows_write_text(self, data, encoding=None, errors=None, newline=None):
+        return _original(self, data, encoding=encoding, errors=errors, newline="\r\n" if newline is None else newline)
+    pathlib.Path.write_text = _windows_write_text
+
+$ pytest -p windows_text_mode tests/test_evidence.py      # before the fix (test file as committed in f9a7a92)
+FAILED tests/test_evidence.py::test_a_consistent_report_passes_and_is_summarised - ...
+1 failed, 3 passed in 0.09s
+
+Fix: the fixture writes the diff's exact bytes: write_text(diff, encoding="utf-8") -> write_bytes(diff.encode("utf-8"))
+
+$ pytest -p windows_text_mode tests/test_evidence.py      # after the fix
+4 passed in 0.13s
+
+$ pytest -p windows_text_mode                            # whole suite with Windows-style writes
+258 passed, 1 skipped in 28.79s
+
+$ pytest                                                 # whole suite, native
+258 passed, 1 skipped in 28.79s
+
+$ python -m migrationproof.evidence <copy of benchmarks/ with every .diff converted to CRLF, as a Windows checkout produces>
+12 reports checked; 12 consistent; 0 with problems.
+
+Not reproducible here: runner-only differences on windows-latest (PowerShell runner test, symbolic-link privilege, process start-up speed).

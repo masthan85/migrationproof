@@ -59,7 +59,7 @@ The repository journeys are tested on Windows with Docker Desktop. Two defects c
 
 ## Status
 
-Release candidate `v0.1.0-rc.1` points at `8655b5b`, and CI passed there. CI on `main` has failed since 3 December because a Windows job added to the workflow fails its test step; this is the first item in [follow-up work](docs/limitations.md#defects-for-follow-up). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
+Release candidate `v0.1.0-rc.1` points at `8655b5b`, and CI passed there. From 3 December, CI on `main` failed on a new Windows job because one test fixture wrote a Windows-style diff in text mode, which Windows translates a second time. This branch fixes the fixture; the next CI run will confirm the Windows job ([follow-up work](docs/limitations.md#defects-for-follow-up), item 1). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
 
 ## Licence
 

@@ -40,7 +40,7 @@ The scripted models in these tests are test doubles. They prove the control logi
 
 ## Continuous integration
 
-`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. Since the Windows job was added on 3 December, it has failed in the `pytest` step; see [limitations](limitations.md), defect 1. No lint or type checker is configured.
+`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. From 3 December the Windows job failed in the `pytest` step, because one test fixture wrote a Windows-style diff in text mode. Commit `7e61da2` on this branch fixes the fixture; the next CI run will confirm it ([limitations](limitations.md), defect 1). No lint or type checker is configured.
 
 ## Checking saved evidence
 
@@ -54,7 +54,7 @@ The scripted models in these tests are test doubles. They prove the control logi
 
 Run on 3 December 2026 between 23:18 and 23:30 UTC, for this handover, on branch `docs/refresh-project-handover`. Everything is in [`benchmarks/handover-20261203/`](../benchmarks/handover-20261203/).
 
-- **Code tested.** The application code is exactly that of the starting commit `ae8d231…2e30` (the PR #17 merge on `main`); the test modules are those of commit `074ecab`. [`environment.json`](../benchmarks/handover-20261203/environment.json) records the tree hashes.
+- **Code tested.** The application code is exactly that of the starting commit `ae8d231…2e30` (the PR #17 merge on `main`); the test modules are those of commit `074ecab`, plus the one-line fixture fix in `7e61da2`, which was retested on its own. [`environment.json`](../benchmarks/handover-20261203/environment.json) records the tree hashes.
 - **Environment.** Ubuntu 24.04, Python 3.12.3, Git 2.43.0 and Docker Engine 29.9.3.
 - **No live calls.** There were no API keys and no model calls.
 
@@ -75,7 +75,8 @@ Run on 3 December 2026 between 23:18 and 23:30 UTC, for this handover, on branch
 | Offline safety controls | `python -m migrationproof.safety_demo` | Passed | [`safety-offline-controls.json`](../benchmarks/handover-20261203/safety-offline-controls.json) |
 | SQL-level engine | Single statement, division benchmark, replays without and with lexical retrieval, upstream reproductions, deterministic `run-sql` | Passed; replays repaired 3 of 3 and 1 of 3, matching the recorded results | [`sql-engine/`](../benchmarks/handover-20261203/sql-engine/) |
 | SIE replay without a key | `replay --mode sie` | Failed with `KeyError` instead of a clear refusal (defect 8) | [`sql-engine/replay-sie.stdout.txt`](../benchmarks/handover-20261203/sql-engine/replay-sie.stdout.txt) |
-| Documentation links | Link check over the README and `docs/`: files, heading anchors and links into the release tag | Passed: 8 files, 73 links, 0 problems; six external links listed, not fetched | [`links.log`](../benchmarks/handover-20261203/links.log) |
+| Windows CI failure | `pytest` with Windows text-mode writes simulated, before and after the fixture fix | Reproduced (1 failed), then fixed: 4 passed; whole suite 258 passed, 1 skipped; evidence consistent with CRLF diffs | [`windows-ci-fix.log`](../benchmarks/handover-20261203/windows-ci-fix.log) |
+| Documentation links | Link check over the README and `docs/`: files, heading anchors and links into the release tag | Passed: 8 files, 75 links, 0 problems; six external links listed, not fetched | [`links.log`](../benchmarks/handover-20261203/links.log) |
 | New-contributor walkthrough | Fresh clone of the branch, then the README quick start and the offline commands in operations, exactly as written | Passed on `b7a22a4`. The first attempt, on `0591287`, found the README's single-statement command broken in a fresh clone; the docs were fixed and defect 12 recorded | [`fresh-clone.log`](../benchmarks/handover-20261203/fresh-clone.log) |
 
 ### Blocked or adapted checks
