@@ -1,5 +1,4 @@
 from migrationproof.evaluation import compare
-from migrationproof.orchestration import Verification
 from migrationproof.reasoning import Decision
 from test_orchestration_phase2 import ScriptedModel, MemoryVerifier
 

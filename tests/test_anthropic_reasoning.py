@@ -189,7 +189,6 @@ def test_anthropic_call_cost_is_summarized_in_usd():
 
 
 from email.message import Message
-from urllib.error import HTTPError
 
 
 class ErrorOpener:

@@ -18,7 +18,7 @@ All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e904188205835
 | #8315 / SIE rerank | `20261203-004805` | accepted by old probes; later strengthened replay rejected false positive | 166 | 9 | report contains call details | 6,985 |
 | #8315 / no retrieval | `20261203-005117` | verified by old verifier; strengthened replay passed hidden probes; 2 superseded assertions excepted, 0 other failures | 535.3 | 24 | 153,828 / 115,298 | 18,462 |
 | #8315 / SIE rerank | `20261203-074423` | unresolved: Snowflake regression failure; no accepted repair | 448.2 | 14 | 208,536 / 82,745 | 16,205 |
-| #8315 / SIE rerank | `20261203-155750` | unresolved: 8/8 independent queries passed, one unjustified Snowflake regression failure, two superseded Postgres assertions excepted; one patch attempt | 862.8 | 24 | 420,704 / 153,395 observed; incomplete final usage | 35,920 observed; incomplete |
+| #8315 / SIE rerank | `20261203-155750` | unresolved: 8/8 independent queries passed, one unjustified Snowflake regression failure, two superseded Postgres assertions excepted; one patch attempt | 900.0 (budget; model time 862.8) | 24 | 420,704 / 153,395 observed; incomplete final usage | 35,920 observed; incomplete |
 
 The two #8315 assertions are the exact Postgres expected-SQL cases rewritten by
 merged upstream [PR #8320](https://github.com/tobymao/sqlglot/pull/8320). The current
@@ -71,7 +71,7 @@ and the #8315 no-retrieval patch passed the strengthened probes; the old #8315 r
 false positive failed them. The initial #8541 reports ended with `ParseError`; after
 parser-error handling was fixed, both patches passed on replay. The latest #8315
 rerank attempt remains rejected due to its Snowflake regression; another rerank
-repair is optional for submission. This branch now limits the next decision after a
+repair is optional for submission. Since PR #16 the agent limits the next decision after a
 failed repository patch to a focused patch or stop, preserving the remaining wall
 budget without exposing verifier internals. The user's live safety demonstration
 passed: the exact #8541 diff was reverified in Docker at 58/58 after explicit

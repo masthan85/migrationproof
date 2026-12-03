@@ -1,8 +1,7 @@
 import json
-from pathlib import Path
 from unittest.mock import patch
 from migrationproof.measurements import summarize
-from migrationproof.orchestration import EngineeringAgent, SQLVerifier, Verification
+from migrationproof.orchestration import EngineeringAgent, SQLVerifier
 from migrationproof.phase2 import _runtime_paths
 from migrationproof.repository_tools import RepositoryTools
 from migrationproof.reasoning import Decision

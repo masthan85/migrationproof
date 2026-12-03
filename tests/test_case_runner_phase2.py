@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 import pytest
 from migrationproof.case_runner import RepositoryCase, DockerVerifier
 from migrationproof.repository_tools import ToolRefusal
