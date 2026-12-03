@@ -11,7 +11,9 @@ from migrationproof.repository_tools import ToolRefusal
 MIN_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
 MAX_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]"
 CORRECT = ["SELECT MAX(COALESCE(a, b), COALESCE(b, a)) FROM t",
-           "SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t"]
+           "SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t",
+           "SELECT MAX(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t",
+           "SELECT MIN(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t"]
 
 
 def case(superseded=(MIN_ASSERTION, MAX_ASSERTION)):
@@ -115,3 +117,21 @@ def test_an_error_is_never_marked_allowed(tmp_path, monkeypatch):
     text = unittest_output(("ERROR", MIN_ASSERTION))
     failed = verifier(tmp_path, monkeypatch, text).verify().details["failed_tests"]
     assert [entry["allowed"] for entry in failed] == [False]
+
+
+def test_8315_probes_reject_a_fix_that_only_handles_two_arguments(tmp_path, monkeypatch):
+    # From the sqlglot-8315 run with retrieval (benchmarks/20261203-004805-*): right for two
+    # arguments, plain MAX/MIN for three, which still returns NULL whenever one argument is NULL.
+    two_only = ["SELECT COALESCE(MAX(a, b), a, b) FROM t", "SELECT COALESCE(MIN(a, b), a, b) FROM t",
+                "SELECT MAX(a, b, c) FROM t", "SELECT MIN(a, b, c) FROM t"]
+    result = verifier(tmp_path, monkeypatch, unittest_output(), translations=two_only).verify()
+    assert not result.independent_passed and not result.accepted
+
+
+def test_the_8315_probe_script_and_host_contract_agree_on_the_upstream_fix(tmp_path, monkeypatch):
+    import subprocess, sys
+    probe = Path(__file__).resolve().parents[1] / "evaluator" / "probe.py"
+    done = subprocess.run([sys.executable, str(probe), "sqlglot-8315"], capture_output=True, text=True, timeout=120)
+    translations = json.loads(done.stdout.strip().splitlines()[-1])["translations"]
+    result = verifier(tmp_path, monkeypatch, unittest_output(), translations=translations).verify()
+    assert len(translations) == 4 and result.independent_passed

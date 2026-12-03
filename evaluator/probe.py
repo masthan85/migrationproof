@@ -12,7 +12,8 @@ def verify(case):
     if case == "sqlglot-8541":
         queries, read, write = ["SELECT MAX(a,b) FROM t", "SELECT MIN(a,b) FROM t"], "sqlite", "duckdb"
     elif case == "sqlglot-8315":
-        queries, read, write = ["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t"], "duckdb", "sqlite"
+        queries, read, write = ["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t",
+                                "SELECT GREATEST(a,b,c) FROM t", "SELECT LEAST(a,b,c) FROM t"], "duckdb", "sqlite"
     elif case == "sqlglot-8946":
         queries, read, write = ["SELECT a/b FROM t"], "sqlite", "duckdb"
     else:

@@ -227,15 +227,19 @@ class DockerVerifier:
             translations = probe["translations"]
             contracts = {
                 "sqlglot-8541": (["SELECT MAX(a,b) FROM t", "SELECT MIN(a,b) FROM t"], "sqlite", "duckdb"),
-                "sqlglot-8315": (["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t"], "duckdb", "sqlite"),
+                # The issue concerns GREATEST/LEAST NULL semantics at any arity, so two- and three-argument
+                # forms are probed; on 3 Dec a fix that special-cased two arguments passed the two-argument probes.
+                "sqlglot-8315": (["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t",
+                                  "SELECT GREATEST(a,b,c) FROM t", "SELECT LEAST(a,b,c) FROM t"], "duckdb", "sqlite"),
                 "sqlglot-8946": (["SELECT a/b FROM t"], "sqlite", "duckdb"),
             }
             queries, source_engine, target_engine = contracts[self.case.id]
             if (code != 0 or not isinstance(translations, list) or len(translations) != len(queries)
                     or any(not isinstance(sql, str) or len(sql) > 8192 for sql in translations)):
                 raise ValueError()
-            rows = ((1,5), (7,2), (3,None), (None,1), (None,None), (-5,-2), (7,0))
-            fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER")), rows),),)
+            # Column c serves the three-argument probes; a and b are unchanged from the two-column fixture.
+            rows = ((1,5,None), (7,2,4), (3,None,9), (None,1,2), (None,None,None), (-5,-2,-9), (7,0,7))
+            fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER"),("c","INTEGER")), rows),),)
             independent = True
             diagnostic = "issue_derived_probes_passed"
             details = {"queries": [], "regression_modules": list(self.case.regression_modules)}
