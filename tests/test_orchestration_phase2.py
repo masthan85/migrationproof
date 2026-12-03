@@ -105,6 +105,46 @@ def test_repository_patch_verification_and_test_protection(tmp_path):
     assert result["status"] == "verified_repair" and "+value = 2" in result["patch"]
 
 
+def test_failed_repository_patch_schedules_correction_before_more_investigation(tmp_path):
+    (tmp_path / "code.py").write_text("value = 1\n")
+    tools = RepositoryTools(tmp_path, readable=["code.py"], editable=["code.py"])
+
+    class FailedFileVerifier:
+        def verify(self, candidate_sql=None):
+            return Verification(False, False, None, 1, "upstream_regressions_failed",
+                                regression_suite_status="failed", regression_failures=1)
+
+    class CapabilityRecordingModel(ScriptedModel):
+        def __init__(self, decisions):
+            super().__init__(decisions)
+            self.capabilities = []
+
+        def set_capabilities(self, capabilities):
+            self.capabilities.append(set(capabilities))
+
+    model = CapabilityRecordingModel([
+        Decision("read", {"path": "code.py"}),
+        Decision("patch", {"edits": [{"path": "code.py", "old": "1", "new": "2"}]}),
+        Decision("stop"),
+    ])
+    result = EngineeringAgent(model, FailedFileVerifier(), repository=tools,
+                              action_scope="repository",
+                              budget=AgentBudget(max_steps=5, max_attempts=2)).run({})
+
+    assert result["status"] == "unresolved"
+    assert result["attempts"] == 1
+    assert len(model.calls) == 3
+    assert model.capabilities[-1] == {"patch", "stop"}
+    task = json.loads(model.calls[2][1]["content"])
+    state = json.loads(model.calls[2][2]["content"])
+    assert "independent verifier rejected" in task["next_step_guidance"]
+    assert state["observations"][-1]["verification"]["regression_failures"] == 1
+    followup = json.dumps(model.calls[2])
+    assert "failed_test_ids" not in followup and "source_sql" not in followup
+    assert any(event.get("reason") == "candidate_verification_failed"
+               for event in result["actions"])
+
+
 def test_agent_cannot_receive_shared_workspace(tmp_path):
     (tmp_path / "code.py").write_text("pass\n")
     tools = RepositoryTools(tmp_path, readable=["code.py"], shared=True)

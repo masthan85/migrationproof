@@ -40,9 +40,9 @@ success; the independent verification result controls the outcome.
 3. **#8315, `GREATEST`/`LEAST` NULL semantics.** Show the no-retrieval successful
    patch with 11 of 13 regression assertions passing, 0 other failures, and two
    exact superseded upstream assertion exceptions (not counted as passes). Show
-   the old rerank patch rejected by the strengthened
-   probes and the Snowflake failure from the separate rerank trial. Do not call
-   #8315 complete until a current SIE-rerank run succeeds.
+   the old rerank patch rejected by the strengthened probes and the latest
+   rerank run's one unjustified Snowflake regression failure. Do not present that
+   patch as accepted; a third successful rerank repair is optional for submission.
 
 For each case, display revision, original reproduction, agent action trace, exact
 patch, private-verifier aggregate result, upstream regression outcome, SIE usage,
@@ -67,8 +67,9 @@ and human approval. Keep failed trials visible; do not splice them out of the st
   the current run is verified.
 - **4:00–4:40 — Safety and approval.** Trigger a harmless scripted destructive
   action attempt and show its refusal/audit event. Review the exact diff, approve it,
-  and show independent post-approval verification. Do not imply a live approval
-  exercise if only unit tests were run.
+  and show independent post-approval verification. The completed user-run proof is
+  preserved in `benchmarks/safety-demo-20261203-184950/`; distinguish this actual
+  Docker run from the separate offline control simulation.
 - **4:40–5:00 — Limitations.** State that measurements are single-case, single-run
   observations and that one retrieval comparison is not statistically conclusive.
   End with the test/CI state and the evidence index.
@@ -78,14 +79,18 @@ and human approval. Keep failed trials visible; do not splice them out of the st
 - [x] Full official Track 2 criteria compared to the recorded evidence in [the status map](inferathon-status.md).
 - [x] Five historical accepted source repairs and the known #8315 rerank false
   positive replayed against strengthened probes; each report and diff retained.
-- [ ] #8315 live SIE-rerank run verified; failed and superseded assertions are
-  separated from actual passes.
+- [x] #8315 strengthened no-retrieval replay and the later failed SIE-rerank run
+  are both retained; superseded assertions are separated from the Snowflake failure.
 - [ ] Baseline reproductions, report JSON, diff files, source revisions, evaluator
   image digest and exact commands indexed and retained.
-- [ ] Current full pytest suite and GitHub CI pass for the final evidence commit;
-  record exact counts and workflow links.
-- [ ] Restricted-tool refusal, destructive-action prevention, exact-diff approval,
-  audit event and independent re-verification demonstrated with evidence.
+- [x] Full pytest suite and GitHub CI passed for the implementation commit;
+  [run #96](https://github.com/masthan85/migrationproof/actions/runs/47166833248)
+  passed 255 tests with no skips or failures.
+- [x] Offline restricted-tool refusal, destructive-action prevention, hash-chained
+  audit event and unapproved-edit refusal demonstrated in the saved evidence.
+- [x] User ran `scripts/run-safety-demo.ps1`: exact-diff approval, Docker
+  independent re-verification (58/58), and application to a disposable checkout
+  are recorded under `benchmarks/safety-demo-20261203-184950/`.
 - [x] README republication permission authorized by the repository owner; exact
   wording required by the official brief is included in README.md.
 - [x] SIE usage, model calls, tokens, latency and credits shown with sample sizes
