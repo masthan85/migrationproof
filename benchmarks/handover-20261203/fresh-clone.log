@@ -1,0 +1,55 @@
+New-contributor walkthrough, 2026-12-03T23:32:13Z, branch docs/refresh-project-handover at b7a22a43da585c8dd4fb9b5d2d0c3a4900618971bec37b54208fb2f19f6d01a6
+An earlier walkthrough at 23:30 UTC on 0591287 found that the README's single-statement command failed in a fresh clone (no work/ folder); b7a22a4 fixed the documentation.
+
+$ git clone --branch docs/refresh-project-handover <repository> newcomer
+b7a22a4 Fix the single-statement command found broken by the walkthrough
+
+$ python3.12 -m venv .venv && source .venv/bin/activate
+python Python 3.12.3
+
+$ python -m pip install -e ".[test]"
+exit=0
+
+$ python -m pytest -q
+258 passed, 1 skipped in 28.99s
+
+$ python -m migrationproof.evidence
+12 reports checked; 12 consistent; 0 with problems.
+
+$ python -m migrationproof --sql "SELECT 5 / 2" --output single.json
+exit=0 status=repaired
+
+$ mkdir -p work
+
+$ python -m migrationproof --sql "SELECT 5 / 2" --output work/single.json --audit work/single-audit.jsonl
+exit=0
+
+$ python -m migrationproof --benchmark --output work/division-benchmark.json
+exit=0
+
+$ python -m migrationproof.replay --mode none --output work/replay-none.json
+exit=0 statuses=['repaired', 'repaired', 'repaired']
+
+$ python -m migrationproof.replay --mode lexical --output work/replay-lexical.json
+exit=0 statuses=['unresolved', 'unresolved', 'repaired']
+
+$ python -m migrationproof.upstream
+exit=0 reproduced=[False, False, False]
+
+$ python -m migrationproof.phase2 run-sql --mode deterministic --problem cases/reasoning-division.json --output work/run-sql.json
+exit=0 status=repaired
+
+Files named in docs/demo-runbook.md and docs/operations.md exist:
+  present: scripts/run-safety-demo.ps1
+  present: scripts/verify-saved-repairs.ps1
+  present: scripts/run-case.ps1
+  present: scripts/run-phase2.ps1
+  present: evaluator/Dockerfile
+  present: .env.example
+  present: benchmarks/safety-demo-20261203-184950/summary.json
+  present: benchmarks/safety-demo-20261203-184950/approved-apply.json
+  present: benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json
+  present: cases/repository/sqlglot-8541.json
+  present: cases/reasoning-division.json
+
+Not run here: the PowerShell scripts (Windows only) and the Docker steps of the demo, which were exercised through the Python command line in repository-journeys/.

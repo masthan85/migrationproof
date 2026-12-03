@@ -75,8 +75,8 @@ Run on 3 December 2026 between 23:18 and 23:30 UTC, for this handover, on branch
 | Offline safety controls | `python -m migrationproof.safety_demo` | Passed | [`safety-offline-controls.json`](../benchmarks/handover-20261203/safety-offline-controls.json) |
 | SQL-level engine | Single statement, division benchmark, replays without and with lexical retrieval, upstream reproductions, deterministic `run-sql` | Passed; replays repaired 3 of 3 and 1 of 3, matching the recorded results | [`sql-engine/`](../benchmarks/handover-20261203/sql-engine/) |
 | SIE replay without a key | `replay --mode sie` | Failed with `KeyError` instead of a clear refusal (defect 8) | [`sql-engine/replay-sie.stdout.txt`](../benchmarks/handover-20261203/sql-engine/replay-sie.stdout.txt) |
-| Documentation links | Link check over the README and `docs/` | See below | [`links.log`](../benchmarks/handover-20261203/links.log) |
-| New-contributor walkthrough | Fresh clone, README quick start | See below | [`fresh-clone.log`](../benchmarks/handover-20261203/fresh-clone.log) |
+| Documentation links | Link check over the README and `docs/`: files, heading anchors and links into the release tag | Passed: 8 files, 73 links, 0 problems; six external links listed, not fetched | [`links.log`](../benchmarks/handover-20261203/links.log) |
+| New-contributor walkthrough | Fresh clone of the branch, then the README quick start and the offline commands in operations, exactly as written | Passed on `b7a22a4`. The first attempt, on `0591287`, found the README's single-statement command broken in a fresh clone; the docs were fixed and defect 12 recorded | [`fresh-clone.log`](../benchmarks/handover-20261203/fresh-clone.log) |
 
 ### Blocked or adapted checks
 
