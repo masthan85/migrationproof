@@ -30,18 +30,19 @@ success; the independent verification result controls the outcome.
 
 1. **#8541, SQLite to DuckDB scalar extrema.** Show the pinned failing baseline,
    the two historical DeepSeek source-repair reports, the generated diff, and the
-   current verifier's argument counts and NULL matrix. The saved repairs still need
-   replay under the strengthened verifier before calling this current-proof complete.
+   current verifier's argument counts and NULL matrix. The first user replay stopped
+   on a `ParseError`; after the parser-handling fix, rerun both patches before calling
+   this current-proof complete.
 2. **#8946, typed integer division.** Show the pinned baseline's dropped zero guard,
    the historical repairs, and tests for NULL, zero denominators, negative operands
-   and integer truncation. The #8946 issue and merged upstream #8950 directly
+   and integer truncation. The user-run strengthened replay verified both #8946
+   patches with 51/51 upstream tests. The issue and merged upstream #8950 directly
    document and fix the same defect; see the [status report](inferathon-status.md).
 3. **#8315, `GREATEST`/`LEAST` NULL semantics.** Show the no-retrieval successful
-   patch as historical evidence and run it against the strengthened hidden matrix.
-   Then show the reranked Snowflake failure as a preserved counterexample. Do not
-   call #8315 complete until a current SIE-rerank run and both successful saved
-   diffs pass the strengthened probes, with the two upstream-rewritten assertions
-   separately disclosed as exceptions.
+   no-retrieval patch with 13 tests run, 0 other failures, and two exact upstream
+   assertion exceptions. Show the old rerank patch rejected by the strengthened
+   probes and the Snowflake failure from the separate rerank trial. Do not call
+   #8315 complete until a current SIE-rerank run succeeds.
 
 For each case, display revision, original reproduction, agent action trace, exact
 patch, private-verifier aggregate result, upstream regression outcome, SIE usage,

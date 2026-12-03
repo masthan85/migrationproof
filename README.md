@@ -12,7 +12,7 @@
 
 DeepSeek-V4.1-Flash through Superlinked SIE Relay is the primary reasoning model. BGE-M3 embeddings and Qwen reranking remain the retrieval stack. Three SQLGlot repair reports are recorded as successful under the verifier and regression results at the time of those runs: #8541 with reranking and without retrieval, #8946 with reranking and without retrieval, and #8315 without retrieval. These are real agent-generated source diffs, not snapshot replays.
 
-The old #8315 verifier allowed feedback from visible probes and accepted a two-argument-only false positive. Its private verifier has now been strengthened to cover 2–5 arguments, every NULL mask, ties, duplicate rows, zero and mixed signs. The model now receives only aggregate verifier feedback. The saved repair reports have **not yet been rerun** against this strengthened verifier. In particular, the earlier #8315 reranked repair failed a Snowflake regression, and another #8315 reranked repair was a false positive. See the [authoritative status and evidence index](docs/inferathon-status.md).
+The old #8315 verifier allowed feedback from visible probes and accepted a two-argument-only false positive. Its private verifier now covers 2–5 arguments, every NULL mask, ties, duplicate rows, zero and mixed signs; the model receives only aggregate verifier feedback. User-run replay verified both #8946 repairs and the #8315 no-retrieval patch, and rejected the earlier two-argument #8315 rerank false positive. Both #8541 replays stopped on a SQLGlot `ParseError`; parser-error handling has since been fixed, and those two runs need replaying again. A separate #8315 rerank trial still failed Snowflake behavior. See the [authoritative status and evidence index](docs/inferathon-status.md).
 
 ## Start locally
 

@@ -2,7 +2,7 @@
 
 Primary reasoner: DeepSeek-V4.1-Flash (`deepseek-ai/DeepSeek-V4.1-Flash-1017`) through SIE Relay. Retrieval: BGE-M3 (`BAAI/bge-m3`) embedding shortlist with Qwen3-Reranker-0.6B when the `sie_rerank` mode is selected. Reports identify exact model/settings and preserve provider-reported credits.
 
-All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e9041882058358616fb911464`. These are genuine agent runs that generated source diffs or recorded an unsuccessful outcome, not mocked reasoning or historical snapshot replay. The new hidden verifier postdates these reports; **every previous accepted repair must be replayed before claiming current verification is complete.** Full current status: [Infer-a-thon status](inferathon-status.md).
+All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e9041882058358616fb911464`. These are genuine agent runs that generated source diffs or recorded an unsuccessful outcome, not mocked reasoning or historical snapshot replay. User-run strengthened replay on 3 December confirmed both #8946 patches and the #8315 no-retrieval patch, while rejecting the earlier two-argument #8315 rerank false positive. The two #8541 replays hit a SQLGlot `ParseError` before producing verifier results; parser-error handling has since been fixed and those two patches need replaying again. Full status: [Infer-a-thon status](inferathon-status.md).
 
 ## DeepSeek source repair trials
 
@@ -55,8 +55,11 @@ probes cover `a/b`, `b/a`, and `(a+b)/b` with NULL and zero cases. The model see
 only aggregate pass/fail information and allowlisted generic diagnostics; detailed
 queries, fixture schemas, values and regression assertion identities stay in the
 human report. Offline tests verify that separation. Docker is not available in this
-execution environment, so saved repairs have not been replayed against the updated
-probes here.
+execution environment. User-run reports are preserved: two #8946 repairs and the
+#8315 no-retrieval patch passed the strengthened probes; the old #8315 rerank false
+positive failed them. The two #8541 reports ended with `ParseError` and have not yet+produced a verification result. A fix now records parser failures as execution
+errors instead of aborting the replay. Re-run #8541 before making any current-pass
+claim.
 
 Each `.json` report and matching `.diff` (when a patch was produced) is preserved in
 [`../benchmarks/`](../benchmarks/). The authoritative status and exact next commands

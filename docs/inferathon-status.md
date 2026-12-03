@@ -23,9 +23,9 @@ All cases use the public MIT-licensed SQLGlot source at pinned revision `2e86ded
 
 | Case | Defect and issue provenance | Saved autonomous source repair | Current status against strengthened probes |
 | --- | --- | --- | --- |
-| #8541 | SQLite scalar multi-argument `MAX`/`MIN` semantics emitted for DuckDB; [issue #8541](https://github.com/tobymao/sqlglot/issues/8541) | Two live DeepSeek repairs: SIE rerank and no retrieval; reports record independent verification and 58/58 upstream tests | Not rerun with added arities 2–5 and exhaustive NULL masks. Historical result is valid only for the verifier active at that time. |
-| #8315 | DuckDB/Postgres `GREATEST`/`LEAST` ignore NULL arguments; SQLite multi-argument `MAX`/`MIN` returns NULL if any argument is NULL. The two exact Postgres assertions were later rewritten by merged [PR #8320](https://github.com/tobymao/sqlglot/pull/8320). | No-retrieval report `20261203-005117` recorded a generated source patch and 13/13 upstream tests. The SIE rerank report `20261203-074423` was unresolved; its candidate failed Snowflake behavior. Earlier rerank `20261203-004805` is now known to be a false positive. | Re-run both successful historical patches with the 8 hidden query contracts and mixed-dialect regression policy. Report the two rewritten assertions as exceptions, not passes. Other failures, including Snowflake, are failures. |
-| #8946 | The pinned commit is dated 3 September 2026; issue #8946 was filed 9 November. The local pinned baseline report reproduces the same typed SQLite-to-DuckDB missing-`NULLIF` defect documented by the issue. The issue page alone does not identify this SHA as the reporter's revision. Merged [PR #8950](https://github.com/tobymao/sqlglot/pull/8950) fixed the defect and added DuckDB, Snowflake and BigQuery coverage. | Two live DeepSeek repairs: SIE rerank and no retrieval; reports record independent verification and 51/51 upstream tests | Re-run with expanded NULL, zero, negative, and expression probes before calling current verification complete. |
+| #8541 | SQLite scalar multi-argument `MAX`/`MIN` semantics emitted for DuckDB; [issue #8541](https://github.com/tobymao/sqlglot/issues/8541) | Two live DeepSeek repairs: SIE rerank and no retrieval; historical reports record 58/58 upstream tests. User-run strengthened replay stopped on a SQLGlot `ParseError` before a verification result was written. | The failure reports are preserved as `20261203-104049-reverify-20261202-234103-...json` and `...235531-...json`. A fix now turns parser failures into verification results; both patches must be replayed again before current status can be determined. |
+| #8315 | DuckDB/Postgres `GREATEST`/`LEAST` ignore NULL arguments; SQLite multi-argument `MAX`/`MIN` returns NULL if any argument is NULL. The two exact Postgres assertions were later rewritten by merged [PR #8320](https://github.com/tobymao/sqlglot/pull/8320). | User-run strengthened replay verified the no-retrieval patch on all probes. The report records 13 tests run, 0 other failures and 2 explicit superseded-assertion exceptions (not 13 passes). The old reranked false positive was rejected by the probes. | `20261203-104049-reverify-20261203-005117-...json`: verified repair. `...004805-...json`: unverified proposal, probe failed. The earlier `20261203-074423` rerank trial still has its Snowflake regression failure. |
+| #8946 | The pinned commit is dated 3 September 2026; issue #8946 was filed 9 November. The local pinned baseline report reproduces the same typed SQLite-to-DuckDB missing-`NULLIF` defect documented by the issue. The issue page alone does not identify this SHA as the reporter's revision. Merged [PR #8950](https://github.com/tobymao/sqlglot/pull/8950) fixed the defect and added DuckDB, Snowflake and BigQuery coverage. | User-run strengthened replay verified both historical DeepSeek patches with independent probes and 51/51 upstream tests. | Reports `20261203-104049-reverify-20261202-235135-...json` (SIE rerank) and `...20261203-004109-...json` (no retrieval) both say `verified_repair`. |
 
 ## Official Track 2 requirement map
 
@@ -34,9 +34,9 @@ The official [Infer-a-Thon problem statement](https://docs.google.com/document/d
 | Official requirement | Evidence and status |
 | --- | --- |
 | Use a real repository of at least 50,000 lines with issue, history and CI context | **Met for the selected source.** SQLGlot is public, its pinned baseline has 138,932 tracked Python lines across 253 files, and the three cases reference upstream issues #8541, #8315 and #8946 plus upstream history/PRs. Measurement was run against the prepared pinned checkout. |
-| Use SIE for an engineering capability; retrieval is optional | **Partly met.** Successful historical SIE-rerank source repairs exist for #8541 and #8946. #8315 does not yet have a successful current SIE-rerank repair under the strengthened verifier. |
+| Use SIE for an engineering capability; retrieval is optional | **Partly met.** User-run strengthened replay now confirms the historical SIE-rerank source repair for #8946. #8315 does not yet have a successful current SIE-rerank repair under the strengthened verifier. #8541 rerank replay needs to be repeated after the parser-error handling fix. |
 | Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised historically.** Saved agent reports show tool traces, edits and patches. A review-only PR for this final evidence branch is still to be opened; no PR is merged by this work. |
-| Check the result with tests/build or equivalent health checks | **Historically exercised; strengthened check pending.** Historical independent checks passed under the then-current verifier, but saved repairs have not yet been replayed against the hidden probes now in this branch. |
+| Check the result with tests/build or equivalent health checks | **Partly met.** #8946 and the #8315 no-retrieval patch passed strengthened probes; the #8315 rerank false positive was rejected. #8541 replays need a repeat after the parser-error handling fix. |
 | Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Implemented; offline tests pass.** Restricted tools, single-use exact-diff approval, destructive action refusal and audit history have test coverage. A live safety/approval demonstration remains pending. |
 | Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Partly met.** Three real source-repair runs and comparisons are recorded, but current hidden-probe replay is pending for all three; #8315 SIE rerank and a live safety demonstration are also pending. |
 | Publish a public repository under an accepted license and put Workflow/Input/Action/Proof at the start of README | **Met for the current repository.** GitHub serves the public repository README; local LICENSE is Apache-2.0 and README starts with the four required fields. |
@@ -61,15 +61,13 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-Final offline validation on this branch: `python -m pytest -q` completed in 132.41 seconds with **250 passed, 1 skipped, 0 failed** (251 collected). The run included the private verifier and saved-proposal replay command. Docker-backed proposal replay, live SIE, and GitHub Actions CI have not been executed in this environment. Existing PR test counts are historical and are not presented as verification of this branch.
+Latest full offline validation after the parser-error fix: `python -m pytest -q` completed in 113.72 seconds with **252 passed, 1 skipped, 0 failed** (253 collected). Pytest emitted one cache-write permission warning; it did not affect test results. GitHub Actions CI for this fix is pending. User-run Docker replay outcomes are documented above; no new live SIE call was made.
 
 ## Required next steps
 
-1. Run `python -m pytest -q` on the final branch and record the exact result.
-2. Use the pinned local evaluator image to reverify each saved successful diff under the strengthened private probes and run each pinned upstream regression suite.
-3. For #8315, separate actual passing tests, two exact superseded Postgres assertions, and any other failing tests.
-4. Complete a live `sie_rerank` run for #8315 with DeepSeek, only after saved patches are checked.
-5. Demonstrate a real denied destructive action and exact-diff human approval; retain the reports.
+1. Repeat both #8541 replays with the parser-error handling fix, preserve the new reports, and inspect the full verifier outcomes.
+2. Complete a live `sie_rerank` run for #8315 with DeepSeek after confirming its saved no-retrieval patch and failed rerank evidence.
+3. Demonstrate a real denied destructive action and exact-diff human approval; retain the reports.
 6. The repository owner authorized the exact republication sentence; it is now in the README. Confirm the published submission includes this README.
 7. Run final GitHub CI, record commit and workflow URLs, and prepare the presentation using only verified results.
 
@@ -78,9 +76,9 @@ Final offline validation on this branch: `python -m pytest -q` completed in 132.
 The script rebuilds the evaluator image, prepares clean pinned checkouts, and
 replays five historical accepted patches plus the known #8315 rerank false positive
 through the strengthened verifier. It never changes the pinned checkouts and does
-not call SIE. The false positive is expected to be rejected; the other five are
-expected to pass. Preserve the new JSON reports and inspect their regression
-exception fields.
+not call SIE. The #8946 patches and #8315 no-retrieval patch passed in the first
+user run; both #8541 runs stopped on `ParseError` and have since gained a parser-
+error handling fix. Repeat the script and inspect every JSON report and summary.
 
 ```powershell
 .\scripts\verify-saved-repairs.ps1

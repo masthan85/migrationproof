@@ -41,8 +41,7 @@ masks over five columns, duplicate rows, ties, zero and mixed signs. Division pr
 include reversed operands and a sum expression with NULL/zero/negative rows. The
 model receives only aggregate statuses and safe diagnostics; detailed SQL, schemas,
 fixture values and individual regression assertions remain in the human report.
-Offline tests verify these protections. Docker reruns against the saved patches are
-still required.
+Offline tests verify these protections. User-run Docker replays verified the two+#8946 patches and #8315 no-retrieval patch. The old #8315 rerank false positive was+rejected. The two #8541 replays stopped on a SQLGlot parse error; a fix now captures+that as verification evidence, and both need to be rerun.
 
 ## Upstream regression accounting
 

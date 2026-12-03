@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import multiprocessing as mp
 import os
 import re
+from sqlglot.errors import ParseError
 from .safety import validate
 
 @dataclass(frozen=True)
@@ -78,7 +79,13 @@ def execute(engine, sql, timeout=5, *, tables=()):
     if not 0 < timeout <= 30:
         raise ValueError("Invalid timeout")
     validate_tables(tables)
-    validate(sql, engine, tables)
+    try:
+        validate(sql, engine, tables)
+    except ParseError:
+        # An upstream translation can be invalid in the target dialect. Treat that
+        # as a verification failure so one malformed baseline/candidate cannot abort
+        # the entire repository replay before its evidence is written.
+        return Execution(error="execution_error", error_type="ParseError")
     context = mp.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     process = context.Process(target=_worker, args=(engine, sql, tables, sender))

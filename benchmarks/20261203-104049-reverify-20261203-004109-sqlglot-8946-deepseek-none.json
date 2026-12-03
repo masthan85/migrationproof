@@ -1,0 +1,346 @@
+{
+  "status": "verified_repair",
+  "case": "sqlglot-8946",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8946",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "proposal_diff_sha256": "9e4be8e6816e33858e88922c8dbf4ba09f953580c161b3176463757785d3df72",
+  "baseline_reproduced": true,
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 51,
+    "regression_total": 51,
+    "diagnostic": "target_execution_error",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT a/b FROM t",
+          "target_sql": "SELECT CAST(\"t\".\"a\" / \"t\".\"b\" AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "source_error": null,
+              "target_error": "execution_error",
+              "source_error_type": null,
+              "target_error_type": "ConversionException"
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT b/a FROM t",
+          "target_sql": "SELECT CAST(\"t\".\"b\" / \"t\".\"a\" AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "source_error": null,
+              "target_error": "execution_error",
+              "source_error_type": null,
+              "target_error_type": "ConversionException"
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT (a+b)/b FROM t",
+          "target_sql": "SELECT CAST((\"t\".\"a\" + \"t\".\"b\") / \"t\".\"b\" AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "source_error": null,
+              "target_error": "execution_error",
+              "source_error_type": null,
+              "target_error_type": "ConversionException"
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.test_generator",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": [],
+      "regression_summary": {
+        "suite_status": "passed",
+        "tests_run": 51,
+        "suite_exit_code": 0,
+        "reported_failed_assertions": null,
+        "justified_exceptions": [],
+        "unjustified_failure_count": 0,
+        "superseded_by": null
+      }
+    },
+    "regression_suite_status": "passed",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": true
+  },
+  "verification": {
+    "passed": true,
+    "independent_passed": true,
+    "regression_passed": 51,
+    "regression_total": 51,
+    "diagnostic": "issue_derived_probes_passed",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT a/b FROM t",
+          "target_sql": "SELECT \"t\".\"a\" // NULLIF(\"t\".\"b\", 0) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT b/a FROM t",
+          "target_sql": "SELECT \"t\".\"b\" // NULLIF(\"t\".\"a\", 0) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT (a+b)/b FROM t",
+          "target_sql": "SELECT (\"t\".\"a\" + \"t\".\"b\") // NULLIF(\"t\".\"b\", 0) AS \"_col_0\" FROM \"t\" AS \"t\"",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.test_generator",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": [],
+      "regression_summary": {
+        "suite_status": "passed",
+        "tests_run": 51,
+        "suite_exit_code": 0,
+        "reported_failed_assertions": null,
+        "justified_exceptions": [],
+        "unjustified_failure_count": 0,
+        "superseded_by": null
+      }
+    },
+    "regression_suite_status": "passed",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": true
+  },
+  "patch": "--- a/sqlglot/generator.py\n+++ b/sqlglot/generator.py\n@@ -4487,9 +4487,12 @@\n         elif not self.dialect.TYPED_DIVISION and expression.args.get(\"typed\"):\n             if l.is_type(*exp.DataType.INTEGER_TYPES) and r.is_type(*exp.DataType.INTEGER_TYPES):\n                 return self.sql(\n-                    exp.cast(\n-                        l / r,\n-                        to=exp.DType.BIGINT,\n+                    exp.IntDiv(\n+                        this=l.copy(),\n+                        expression=exp.Nullif(\n+                            this=r.copy(),\n+                            expression=exp.Literal.number(0),\n+                        ),\n                     )\n                 )\n \n",
+  "pinned_checkout_modified": false,
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 2.495672300006845,
+      "image": "sha256:e7e50f5fb4b89c663eee00a1945579fc447fbe06ae049b493f0653188456396f",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 4.103070700002718,
+      "image": "sha256:e7e50f5fb4b89c663eee00a1945579fc447fbe06ae049b493f0653188456396f",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 2.240075900001102,
+      "image": "sha256:e7e50f5fb4b89c663eee00a1945579fc447fbe06ae049b493f0653188456396f",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 3.879413700007717,
+      "image": "sha256:e7e50f5fb4b89c663eee00a1945579fc447fbe06ae049b493f0653188456396f",
+      "network": "none"
+    }
+  ]
+}
