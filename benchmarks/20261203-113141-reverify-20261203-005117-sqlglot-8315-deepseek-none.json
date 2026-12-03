@@ -1,0 +1,793 @@
+{
+  "status": "verified_repair",
+  "case": "sqlglot-8315",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8315",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "proposal_diff_sha256": "870e8364da5d0d4a5d9298b1479637e9fc2484856b51b62490bc6bcadfeea516",
+  "baseline_reproduced": true,
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 13,
+    "regression_total": 13,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT GREATEST(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 17,
+              "extra_count": 17
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 17,
+              "extra_count": 17
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c) FROM t",
+          "target_sql": "SELECT MAX(a, b, c) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 25,
+              "extra_count": 25
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c) FROM t",
+          "target_sql": "SELECT MIN(a, b, c) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 25,
+              "extra_count": 25
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c,d) FROM t",
+          "target_sql": "SELECT MAX(a, b, c, d) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 29,
+              "extra_count": 29
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c,d) FROM t",
+          "target_sql": "SELECT MIN(a, b, c, d) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 29,
+              "extra_count": 29
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT MAX(a, b, c, d, e) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 32,
+              "extra_count": 32
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT MIN(a, b, c, d, e) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 32,
+              "extra_count": 32
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite"
+      ],
+      "failed_test_ids": [],
+      "regression_summary": {
+        "suite_status": "passed",
+        "tests_run": 13,
+        "suite_exit_code": 0,
+        "reported_failed_assertions": null,
+        "justified_exceptions": [],
+        "unjustified_failure_count": 0,
+        "superseded_by": null
+      }
+    },
+    "regression_suite_status": "passed",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": true
+  },
+  "verification": {
+    "passed": true,
+    "independent_passed": true,
+    "regression_passed": null,
+    "regression_total": 13,
+    "diagnostic": "issue_derived_probes_passed",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT GREATEST(a,b) FROM t",
+          "target_sql": "SELECT MAX(COALESCE(a, b), COALESCE(b, a)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b) FROM t",
+          "target_sql": "SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c) FROM t",
+          "target_sql": "SELECT MAX(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c) FROM t",
+          "target_sql": "SELECT MIN(COALESCE(a, b, c), COALESCE(b, c, a), COALESCE(c, a, b)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c,d) FROM t",
+          "target_sql": "SELECT MAX(COALESCE(a, b, c, d), COALESCE(b, c, d, a), COALESCE(c, d, a, b), COALESCE(d, a, b, c)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c,d) FROM t",
+          "target_sql": "SELECT MIN(COALESCE(a, b, c, d), COALESCE(b, c, d, a), COALESCE(c, d, a, b), COALESCE(d, a, b, c)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT GREATEST(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT MAX(COALESCE(a, b, c, d, e), COALESCE(b, c, d, e, a), COALESCE(c, d, e, a, b), COALESCE(d, e, a, b, c), COALESCE(e, a, b, c, d)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT MIN(COALESCE(a, b, c, d, e), COALESCE(b, c, d, e, a), COALESCE(c, d, e, a, b), COALESCE(d, e, a, b, c), COALESCE(e, a, b, c, d)) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite"
+      ],
+      "failed_test_ids": [
+        "test_sqlite",
+        "test_sqlite"
+      ],
+      "failed_tests": [
+        {
+          "test": "test_sqlite [postgres -> SELECT MIN(a, b) FROM t]",
+          "allowed": true,
+          "assertion": "AssertionError: 'SELECT MIN(COALESCE(a, b), COALESCE(b, a)) FROM t' != 'SELECT MIN(a, b) FROM t'"
+        },
+        {
+          "test": "test_sqlite [postgres -> SELECT MAX(a, b) FROM t]",
+          "allowed": true,
+          "assertion": "AssertionError: 'SELECT MAX(COALESCE(a, b), COALESCE(b, a)) FROM t' != 'SELECT MAX(a, b) FROM t'"
+        }
+      ],
+      "regression_summary": {
+        "suite_status": "passed_with_justified_exceptions",
+        "tests_run": 13,
+        "suite_exit_code": 1,
+        "reported_failed_assertions": 2,
+        "justified_exceptions": [
+          "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]",
+          "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
+        ],
+        "unjustified_failure_count": 0,
+        "superseded_by": "https://github.com/tobymao/sqlglot/pull/8320"
+      },
+      "superseded_assertions_failed": [
+        "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]",
+        "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
+      ],
+      "superseded_by": "https://github.com/tobymao/sqlglot/pull/8320"
+    },
+    "regression_suite_status": "passed_with_justified_exceptions",
+    "regression_failures": 0,
+    "regression_exceptions": [
+      "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]",
+      "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
+    ],
+    "regression_policy_satisfied": true
+  },
+  "patch": "--- a/sqlglot/generators/sqlite.py\n+++ b/sqlglot/generators/sqlite.py\n@@ -95,6 +95,20 @@\n         expression.limit(-1, copy=False)\n \n     return expression\n+\n+\n+def _greatest_least_ignoring_nulls_sql(\n+    generator: SQLiteGenerator, expression: exp.Expr, agg_func: str\n+) -> str:\n+    \"\"\"SQLite's scalar MIN/MAX return NULL if any argument is NULL, while\n+    GREATEST/LEAST skip NULL arguments. COALESCE over rotations of the\n+    arguments keeps every non-NULL value available to the scalar MIN/MAX.\"\"\"\n+    args = [generator.sql(arg) for arg in [expression.this, *expression.expressions]]\n+    candidates = [\n+        f\"COALESCE({', '.join(args[i:] + args[:i])})\" for i in range(len(args))\n+    ]\n+\n+    return f\"{agg_func}({', '.join(candidates)})\"\n \n \n class SQLiteGenerator(generator.Generator):\n@@ -340,12 +354,18 @@\n \n     def least_sql(self, expression: exp.Least) -> str:\n         if expression.expressions:\n+            if expression.args.get(\"ignore_nulls\"):\n+                return _greatest_least_ignoring_nulls_sql(self, expression, \"MIN\")\n+\n             return rename_func(\"MIN\")(self, expression)\n \n         return self.sql(expression, \"this\")\n \n     def greatest_sql(self, expression: exp.Greatest) -> str:\n         if expression.expressions:\n+            if expression.args.get(\"ignore_nulls\"):\n+                return _greatest_least_ignoring_nulls_sql(self, expression, \"MAX\")\n+\n             return rename_func(\"MAX\")(self, expression)\n \n         return self.sql(expression, \"this\")\n",
+  "pinned_checkout_modified": false,
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 2.494888799992623,
+      "image": "sha256:618ae0e83675ede68fa3d4445396a1f9cdc56e6c05d4e8129ccf47e373baadf8",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 3.5203413999988697,
+      "image": "sha256:618ae0e83675ede68fa3d4445396a1f9cdc56e6c05d4e8129ccf47e373baadf8",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 2.265850199997658,
+      "image": "sha256:618ae0e83675ede68fa3d4445396a1f9cdc56e6c05d4e8129ccf47e373baadf8",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 3.168522699997993,
+      "image": "sha256:618ae0e83675ede68fa3d4445396a1f9cdc56e6c05d4e8129ccf47e373baadf8",
+      "network": "none"
+    }
+  ]
+}

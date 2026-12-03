@@ -2,7 +2,7 @@
 
 Primary reasoner: DeepSeek-V4.1-Flash (`deepseek-ai/DeepSeek-V4.1-Flash-1017`) through SIE Relay. Retrieval: BGE-M3 (`BAAI/bge-m3`) embedding shortlist with Qwen3-Reranker-0.6B when the `sie_rerank` mode is selected. Reports identify exact model/settings and preserve provider-reported credits.
 
-All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e9041882058358616fb911464`. These are genuine agent runs that generated source diffs or recorded an unsuccessful outcome, not mocked reasoning or historical snapshot replay. User-run strengthened replay on 3 December confirmed both #8946 patches and the #8315 no-retrieval patch, while rejecting the earlier two-argument #8315 rerank false positive. The two #8541 replays hit a SQLGlot `ParseError` before producing verifier results; parser-error handling has since been fixed and those two patches need replaying again. Full status: [Infer-a-thon status](inferathon-status.md).
+All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e9041882058358616fb911464`. These are genuine agent runs that generated source diffs or recorded an unsuccessful outcome, not mocked reasoning or historical snapshot replay. User-run strengthened replay on 3 December confirmed both #8541 patches (58/58 regression tests each), both #8946 patches (51/51 each), and the #8315 no-retrieval patch. Its 13-test regression selection had two exact superseded-assertion failures and no other failures; those two are exceptions, not passes. It rejected the earlier two-argument #8315 rerank false positive. An initial #8541 replay hit SQLGlot `ParseError`; after parser-error handling was fixed, both repairs passed. Full status: [Infer-a-thon status](inferathon-status.md).
 
 ## DeepSeek source repair trials
 
@@ -15,8 +15,8 @@ All case runs below are pinned at SQLGlot revision `2e86ded7d0f6474e904188205835
 | #8315 / SIE rerank | `20261202-234723` | unresolved: patch was refused by then-current tool validation | 243 | 10 | report contains call details | 10,000 |
 | #8315 / SIE rerank | `20261203-000538` | rejected: regression failure, including Snowflake behavior | 925 | 22 | report contains call details | 38,584 |
 | #8315 / no retrieval | `20261203-002112` | unresolved: wrong patch and truncated output | 1,115 | 28 | report contains call details | 33,842 |
-| #8315 / SIE rerank | `20261203-004805` | accepted by old probes, later confirmed false positive; only two-argument fix | 166 | 9 | report contains call details | 6,985 |
-| #8315 / no retrieval | `20261203-005117` | verified by old verifier; 13/13 regressions at run time | 535.3 | 24 | 153,828 / 115,298 | 18,462 |
+| #8315 / SIE rerank | `20261203-004805` | accepted by old probes; later strengthened replay rejected false positive | 166 | 9 | report contains call details | 6,985 |
+| #8315 / no retrieval | `20261203-005117` | verified by old verifier; strengthened replay passed hidden probes; 2 superseded assertions excepted, 0 other failures | 535.3 | 24 | 153,828 / 115,298 | 18,462 |
 | #8315 / SIE rerank | `20261203-074423` | unresolved: Snowflake regression failure; no accepted repair | 448.2 | 14 | 208,536 / 82,745 | 16,205 |
 
 The two #8315 assertions are the exact Postgres expected-SQL cases rewritten by
@@ -55,11 +55,11 @@ probes cover `a/b`, `b/a`, and `(a+b)/b` with NULL and zero cases. The model see
 only aggregate pass/fail information and allowlisted generic diagnostics; detailed
 queries, fixture schemas, values and regression assertion identities stay in the
 human report. Offline tests verify that separation. Docker is not available in this
-execution environment. User-run reports are preserved: two #8946 repairs and the
-#8315 no-retrieval patch passed the strengthened probes; the old #8315 rerank false
-positive failed them. The two #8541 reports ended with `ParseError` and have not yet+produced a verification result. A fix now records parser failures as execution
-errors instead of aborting the replay. Re-run #8541 before making any current-pass
-claim.
+execution environment. User-run reports are preserved: both #8541 and #8946 repairs
+and the #8315 no-retrieval patch passed the strengthened probes; the old #8315 rerank
+false positive failed them. The initial #8541 reports ended with `ParseError`; after
+parser-error handling was fixed, both patches passed on replay. Only a successful
+new #8315 SIE-rerank repair remains to be demonstrated.
 
 Each `.json` report and matching `.diff` (when a patch was produced) is preserved in
 [`../benchmarks/`](../benchmarks/). The authoritative status and exact next commands

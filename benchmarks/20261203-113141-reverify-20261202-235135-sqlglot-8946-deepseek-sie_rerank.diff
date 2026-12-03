@@ -1,0 +1,23 @@
+--- a/sqlglot/generator.py
++++ b/sqlglot/generator.py
+@@ -4486,9 +4486,19 @@
+ 
+         elif not self.dialect.TYPED_DIVISION and expression.args.get("typed"):
+             if l.is_type(*exp.DataType.INTEGER_TYPES) and r.is_type(*exp.DataType.INTEGER_TYPES):
++                # Integer division truncates towards zero and produces NULL for a zero
++                # divisor. Casting a floating point division would round the quotient
++                # and fail on the inf/NaN produced by `x / 0` in these dialects.
+                 return self.sql(
+                     exp.cast(
+-                        l / r,
++                        exp.Trunc(
++                            this=exp.Div(
++                                this=l.copy(),
++                                expression=exp.Nullif(
++                                    this=r.copy(), expression=exp.Literal.number(0)
++                                ),
++                            ),
++                        ),
+                         to=exp.DType.BIGINT,
+                     )
+                 )

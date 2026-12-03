@@ -30,17 +30,17 @@ success; the independent verification result controls the outcome.
 
 1. **#8541, SQLite to DuckDB scalar extrema.** Show the pinned failing baseline,
    the two historical DeepSeek source-repair reports, the generated diff, and the
-   current verifier's argument counts and NULL matrix. The first user replay stopped
-   on a `ParseError`; after the parser-handling fix, rerun both patches before calling
-   this current-proof complete.
+   current verifier's argument counts and NULL matrix. Both user-run saved patches
+   now pass the strengthened probes and 58/58 upstream tests; show those current reports.
 2. **#8946, typed integer division.** Show the pinned baseline's dropped zero guard,
    the historical repairs, and tests for NULL, zero denominators, negative operands
    and integer truncation. The user-run strengthened replay verified both #8946
    patches with 51/51 upstream tests. The issue and merged upstream #8950 directly
    document and fix the same defect; see the [status report](inferathon-status.md).
 3. **#8315, `GREATEST`/`LEAST` NULL semantics.** Show the no-retrieval successful
-   no-retrieval patch with 13 tests run, 0 other failures, and two exact upstream
-   assertion exceptions. Show the old rerank patch rejected by the strengthened
+   patch with 11 of 13 regression assertions passing, 0 other failures, and two
+   exact superseded upstream assertion exceptions (not counted as passes). Show
+   the old rerank patch rejected by the strengthened
    probes and the Snowflake failure from the separate rerank trial. Do not call
    #8315 complete until a current SIE-rerank run succeeds.
 
@@ -55,12 +55,12 @@ and human approval. Keep failed trials visible; do not splice them out of the st
   workflow, input, action and proof on the README.
 - **0:30–1:00 — Boundaries.** Show the isolated checkout, restricted tools and
   separate Docker evaluator. Explain that the reasoner sees aggregate results only.
-- **1:00–2:00 — #8541.** Show the source-side failure and the verified historical
-  diff. Once replayed, show current hidden-probe and regression results. State the
-  exact sample's time, model calls and credits.
-- **2:00–3:00 — #8946.** Show zero and negative integer-division rows and the
-  NULL-preserving target SQL. State the exact historical measurements and that
-  current probes were rerun, if complete.
+- **1:00–2:00 — #8541.** Show the source-side failure, verified historical diff,
+  current hidden-probe and 58/58 regression results. State the exact sample's time,
+  model calls and credits.
+- **2:00–3:00 — #8946.** Show zero and negative integer-division rows, the
+  NULL-preserving target SQL and current 51/51 regression results. State the exact
+  historical measurements.
 - **3:00–4:00 — #8315.** Show all tested argument arities and NULL combinations.
   Clearly identify the two exact upstream assertions rewritten by PR #8320 as
   exceptions. Show Snowflake failure evidence and then the reranked result only if
@@ -76,19 +76,19 @@ and human approval. Keep failed trials visible; do not splice them out of the st
 ## Submission checklist
 
 - [x] Full official Track 2 criteria compared to the recorded evidence in [the status map](inferathon-status.md).
-- [ ] All three saved patches rerun against the strengthened private probes and
-  their pinned upstream suites.
+- [x] Five historical accepted source repairs and the known #8315 rerank false
+  positive replayed against strengthened probes; each report and diff retained.
 - [ ] #8315 live SIE-rerank run verified; failed and superseded assertions are
   separated from actual passes.
 - [ ] Baseline reproductions, report JSON, diff files, source revisions, evaluator
   image digest and exact commands indexed and retained.
-- [ ] Current full pytest suite and GitHub CI pass; exact counts and workflow links
-  recorded.
+- [ ] Current full pytest suite and GitHub CI pass for the final evidence commit;
+  record exact counts and workflow links.
 - [ ] Restricted-tool refusal, destructive-action prevention, exact-diff approval,
   audit event and independent re-verification demonstrated with evidence.
 - [x] README republication permission authorized by the repository owner; exact
   wording required by the official brief is included in README.md.
-- [ ] SIE usage, model calls, tokens, latency and credits shown with sample sizes
+- [x] SIE usage, model calls, tokens, latency and credits shown with sample sizes
   and limits.
 - [ ] Video uses actual run outputs only and preserves at least one failed attempt.
 - [ ] Submission uploaded by 7 December 2026.

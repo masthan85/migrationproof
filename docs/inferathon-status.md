@@ -12,7 +12,7 @@ This file is the authoritative status summary. Historical benchmark reports rema
 | Retrieval | BGE-M3 embeddings with Qwen3-Reranker-0.6B are implemented and used in live trials | Retrieval events and credit totals in successful and failed reports; provider call totals vary by case. |
 | Agent and tools | Implemented: bounded repository reads/find/search, isolated source edits, restricted capabilities and structured audit history | [`orchestration.py`](../src/migrationproof/orchestration.py), [`repository_tools.py`](../src/migrationproof/repository_tools.py), and orchestration tests. |
 | Independent verification | Implemented. Private probes and full regression output now stay out of model feedback; only aggregate status and safe diagnostics are sent | [`case_runner.py`](../src/migrationproof/case_runner.py), [`evaluator/probe.py`](../evaluator/probe.py), `test_hidden_verifier_details_stay_out_of_model_context_but_in_report`. |
-| Verification probes | Strengthened locally: extrema arities 2–5, all 32 NULL masks over five columns, ties/duplicates/zero/mixed signs; division probes include reversed operands and a sum expression | Private probe generator and host verifier contracts. These strengthened probes have not yet been run against Docker in this environment. |
+| Verification probes | Strengthened locally: extrema arities 2–5, all 32 NULL masks over five columns, ties/duplicates/zero/mixed signs; division probes include reversed operands and a sum expression | User-run Docker replay on 3 December executed these probes against every saved proposal; outcomes are in the timestamped reports below. Docker is unavailable in this agent environment. |
 | Regression exceptions | An upstream assertion rewritten by the fix is recorded as an explicit exception, never added to the passing count; other failing assertions remain failures | [`case_runner.py`](../src/migrationproof/case_runner.py), [`test_superseded_assertions.py`](../tests/test_superseded_assertions.py). |
 | Human approval | Exact-diff review/application flow is present; live demonstration against a source repair is pending | [`phase2-reproduction.md`](phase2-reproduction.md), approval and safety tests. |
 | Docker and live SIE | Not available in this execution environment on 3 December: Docker daemon unavailable and `SIE_API_KEY` absent | No Docker/SIE commands were counted as executed here. User runs below are required for live confirmation. |
@@ -23,9 +23,9 @@ All cases use the public MIT-licensed SQLGlot source at pinned revision `2e86ded
 
 | Case | Defect and issue provenance | Saved autonomous source repair | Current status against strengthened probes |
 | --- | --- | --- | --- |
-| #8541 | SQLite scalar multi-argument `MAX`/`MIN` semantics emitted for DuckDB; [issue #8541](https://github.com/tobymao/sqlglot/issues/8541) | Two live DeepSeek repairs: SIE rerank and no retrieval; historical reports record 58/58 upstream tests. User-run strengthened replay stopped on a SQLGlot `ParseError` before a verification result was written. | The failure reports are preserved as `20261203-104049-reverify-20261202-234103-...json` and `...235531-...json`. A fix now turns parser failures into verification results; both patches must be replayed again before current status can be determined. |
-| #8315 | DuckDB/Postgres `GREATEST`/`LEAST` ignore NULL arguments; SQLite multi-argument `MAX`/`MIN` returns NULL if any argument is NULL. The two exact Postgres assertions were later rewritten by merged [PR #8320](https://github.com/tobymao/sqlglot/pull/8320). | User-run strengthened replay verified the no-retrieval patch on all probes. The report records 13 tests run, 0 other failures and 2 explicit superseded-assertion exceptions (not 13 passes). The old reranked false positive was rejected by the probes. | `20261203-104049-reverify-20261203-005117-...json`: verified repair. `...004805-...json`: unverified proposal, probe failed. The earlier `20261203-074423` rerank trial still has its Snowflake regression failure. |
-| #8946 | The pinned commit is dated 3 September 2026; issue #8946 was filed 9 November. The local pinned baseline report reproduces the same typed SQLite-to-DuckDB missing-`NULLIF` defect documented by the issue. The issue page alone does not identify this SHA as the reporter's revision. Merged [PR #8950](https://github.com/tobymao/sqlglot/pull/8950) fixed the defect and added DuckDB, Snowflake and BigQuery coverage. | User-run strengthened replay verified both historical DeepSeek patches with independent probes and 51/51 upstream tests. | Reports `20261203-104049-reverify-20261202-235135-...json` (SIE rerank) and `...20261203-004109-...json` (no retrieval) both say `verified_repair`. |
+| #8541 | SQLite scalar multi-argument `MAX`/`MIN` semantics emitted for DuckDB; [issue #8541](https://github.com/tobymao/sqlglot/issues/8541) | User-run strengthened replay verified both DeepSeek patches, with 58/58 upstream tests each. | Latest reports `20261203-113141-reverify-20261202-234103-...json` (SIE rerank) and `...235531-...json` (no retrieval) both say `verified_repair`; both baseline reproductions are confirmed. The earlier ParseError reports are retained. |
+| #8315 | DuckDB/Postgres `GREATEST`/`LEAST` ignore NULL arguments; SQLite multi-argument `MAX`/`MIN` returns NULL if any argument is NULL. The two exact Postgres assertions were later rewritten by merged [PR #8320](https://github.com/tobymao/sqlglot/pull/8320). | User-run strengthened replay verified the no-retrieval patch on all hidden probes. The 13-test regression selection had 2 explicit superseded-assertion failures and 0 other failures (11 passed; the 2 are not counted as passes). The old reranked false positive was rejected by the probes. | `20261203-113141-reverify-20261203-005117-...json`: verified repair. `...004805-...json`: unverified proposal, probe failed. The separate `20261203-074423` rerank trial still records its Snowflake regression failure. |
+| #8946 | The pinned commit is dated 3 September 2026; issue #8946 was filed 9 November. The local pinned baseline report reproduces the same typed SQLite-to-DuckDB missing-`NULLIF` defect documented by the issue. The issue page alone does not identify this SHA as the reporter's revision. Merged [PR #8950](https://github.com/tobymao/sqlglot/pull/8950) fixed the defect and added DuckDB, Snowflake and BigQuery coverage. | User-run strengthened replay verified both historical DeepSeek patches with independent probes and 51/51 upstream tests. | Reports `20261203-113141-reverify-20261202-235135-...json` (SIE rerank) and `...20261203-004109-...json` (no retrieval) both say `verified_repair`. |
 
 ## Official Track 2 requirement map
 
@@ -34,15 +34,15 @@ The official [Infer-a-Thon problem statement](https://docs.google.com/document/d
 | Official requirement | Evidence and status |
 | --- | --- |
 | Use a real repository of at least 50,000 lines with issue, history and CI context | **Met for the selected source.** SQLGlot is public, its pinned baseline has 138,932 tracked Python lines across 253 files, and the three cases reference upstream issues #8541, #8315 and #8946 plus upstream history/PRs. Measurement was run against the prepared pinned checkout. |
-| Use SIE for an engineering capability; retrieval is optional | **Partly met.** User-run strengthened replay now confirms the historical SIE-rerank source repair for #8946. #8315 does not yet have a successful current SIE-rerank repair under the strengthened verifier. #8541 rerank replay needs to be repeated after the parser-error handling fix. |
-| Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised historically.** Saved agent reports show tool traces, edits and patches. A review-only PR for this final evidence branch is still to be opened; no PR is merged by this work. |
-| Check the result with tests/build or equivalent health checks | **Partly met.** #8946 and the #8315 no-retrieval patch passed strengthened probes; the #8315 rerank false positive was rejected. #8541 replays need a repeat after the parser-error handling fix. |
+| Use SIE for an engineering capability; retrieval is optional | **Met.** User-run strengthened replay confirms SIE-rerank source repairs for #8541 and #8946. A new #8315 SIE-rerank repair is still a project completion goal, but is not required to establish that SIE was used as an engineering capability. |
+| Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised.** Saved live-agent reports show tool traces, edits and patches. The evidence branch is under review in PR #14; it has not been merged. |
+| Check the result with tests/build or equivalent health checks | **Met for the three demonstrated repairs.** Both #8541 and #8946 repairs and the #8315 no-retrieval repair passed strengthened hidden probes. For #8315, the upstream regression run retains two exact superseded-assertion exceptions and zero other failures; those assertions are not counted as passes. The prior #8315 rerank false positive was rejected. |
 | Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Implemented; offline tests pass.** Restricted tools, single-use exact-diff approval, destructive action refusal and audit history have test coverage. A live safety/approval demonstration remains pending. |
-| Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Partly met.** Three real source-repair runs and comparisons are recorded, but current hidden-probe replay is pending for all three; #8315 SIE rerank and a live safety demonstration are also pending. |
+| Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Partly met.** Three real source repairs now have strengthened-verifier evidence, with #8315 explicitly retaining two superseded upstream assertion exceptions. Historical comparisons are documented. A new #8315 SIE-rerank repair and live safety/approval demonstration remain pending. |
 | Publish a public repository under an accepted license and put Workflow/Input/Action/Proof at the start of README | **Met for the current repository.** GitHub serves the public repository README; local LICENSE is Apache-2.0 and README starts with the four required fields. |
 | Include Superlinked republication permission wording | **Authorized and included.** The repository owner authorized the exact required sentence, now present in the README. |
 
-The project is not yet submission-ready: strengthened verification, a successful #8315 SIE-rerank repair, and current verification of all cases remain open items. GitHub CI passed for the current branch head before the README permission sentence was added; CI is rerunning for the updated commit.
+The project is not yet submission-ready: a successful #8315 SIE-rerank repair and live safety demonstration remain open items. All saved accepted repairs other than the known #8315 false positive now have current strengthened-verifier evidence.
 
 ## Measured SIE results and limitations
 
@@ -61,24 +61,22 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-Latest full offline validation after the parser-error fix: `python -m pytest -q` completed in 113.72 seconds with **252 passed, 1 skipped, 0 failed** (253 collected). Pytest emitted one cache-write permission warning; it did not affect test results. GitHub Actions CI for this fix is pending. User-run Docker replay outcomes are documented above; no new live SIE call was made.
+Latest full offline validation after the parser-error fix: `python -m pytest -q` completed in 113.72 seconds with **252 passed, 1 skipped, 0 failed** (253 collected). Pytest emitted one cache-write permission warning; it did not affect test results. GitHub Actions CI passed on this code. User-run Docker replay outcomes are documented above; no new live SIE call was made.
 
 ## Required next steps
 
-1. Repeat both #8541 replays with the parser-error handling fix, preserve the new reports, and inspect the full verifier outcomes.
-2. Complete a live `sie_rerank` run for #8315 with DeepSeek after confirming its saved no-retrieval patch and failed rerank evidence.
-3. Demonstrate a real denied destructive action and exact-diff human approval; retain the reports.
-6. The repository owner authorized the exact republication sentence; it is now in the README. Confirm the published submission includes this README.
-7. Run final GitHub CI, record commit and workflow URLs, and prepare the presentation using only verified results.
+1. Complete a live `sie_rerank` run for #8315 with DeepSeek; use the strengthened no-retrieval repair and failed rerank report as evidence, not as a substitute for this run.
+2. Demonstrate a denied destructive action and exact-diff human approval; retain the reports.
+3. Run final GitHub CI for the evidence update, record the commit and workflow URL, and prepare the presentation using only verified results.
 
 ## Recheck saved patches locally (no model calls)
 
 The script rebuilds the evaluator image, prepares clean pinned checkouts, and
-replays five historical accepted patches plus the known #8315 rerank false positive
+replays five historical proposals plus the known #8315 rerank false positive
 through the strengthened verifier. It never changes the pinned checkouts and does
-not call SIE. The #8946 patches and #8315 no-retrieval patch passed in the first
-user run; both #8541 runs stopped on `ParseError` and have since gained a parser-
-error handling fix. Repeat the script and inspect every JSON report and summary.
+not call SIE. After the parser-error handling fix, the user-run replay verified
+both #8541 patches, both #8946 patches and the #8315 no-retrieval patch. It rejected
+the old #8315 rerank false positive. Preserve and inspect every report and summary.
 
 ```powershell
 .\scripts\verify-saved-repairs.ps1
@@ -86,7 +84,7 @@ error handling fix. Repeat the script and inspect every JSON report and summary.
 
 ## User-run live SIE verification
 
-From the repository root in PowerShell, after updating to this branch and confirming Docker Desktop is running, set the existing SIE key privately (`SIE_API_KEY`) if needed. Do not paste it into chat. First run the saved-patch replay script and review the reports. Then run #8315 rerank using the primary model and a fresh report path:
+The saved-patch replay is complete; do not repeat it unless the verifier or saved proposals change. To produce the remaining live #8315 rerank result, from the repository root in PowerShell confirm Docker Desktop is running and set the existing SIE key privately (`SIE_API_KEY`) if needed. Do not paste it into chat. Use a fresh report path:
 
 ```powershell
 $python = (Resolve-Path '.\.venv\Scripts\python.exe').Path

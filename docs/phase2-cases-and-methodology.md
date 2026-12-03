@@ -41,7 +41,10 @@ masks over five columns, duplicate rows, ties, zero and mixed signs. Division pr
 include reversed operands and a sum expression with NULL/zero/negative rows. The
 model receives only aggregate statuses and safe diagnostics; detailed SQL, schemas,
 fixture values and individual regression assertions remain in the human report.
-Offline tests verify these protections. User-run Docker replays verified the two+#8946 patches and #8315 no-retrieval patch. The old #8315 rerank false positive was+rejected. The two #8541 replays stopped on a SQLGlot parse error; a fix now captures+that as verification evidence, and both need to be rerun.
+Offline tests verify these protections. User-run Docker replays verified both #8541
+and #8946 patches and the #8315 no-retrieval patch. The old #8315 rerank false
+positive was rejected by the strengthened probes. A successful new #8315 SIE-rerank
+source repair remains pending.
 
 ## Upstream regression accounting
 
@@ -67,5 +70,7 @@ causality or general SIE benefit. Detailed values are in
 
 The official [Infer-a-Thon problem statement](https://docs.google.com/document/d/1WWQrRUKV_aTIXQmEFK6JAyJlaMu_EO0FhKWhgwlS-L8/edit?tab=t.0)
 has been reviewed; its Track 2 criteria are mapped in
-[`inferathon-status.md`](inferathon-status.md). Formal completion is still
-pending strengthened saved-patch verification, a successful #8315 SIE-rerank+repair, current GitHub CI, a live safety demonstration, and repository-owner+confirmation for the exact republication wording. No submission qualification is+claimed before those checks are complete.
+[`inferathon-status.md`](inferathon-status.md). Formal completion still requires a
+successful #8315 SIE-rerank repair and a live safety demonstration. The repository-
+owner-authorized republication sentence is in README, and CI has passed for the
+latest code as of this status snapshot.
