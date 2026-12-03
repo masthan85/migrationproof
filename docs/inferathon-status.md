@@ -78,7 +78,7 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#96](https://github.com/masthan85/migrationproof/actions/runs/47166833248), on code commit `3480d43`, completed successfully on Windows/Python 3.12.10: **255 passed in 47.19 seconds**, 0 skipped and 0 failed. The user-run Docker approval demonstration is recorded separately below.
+On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#98](https://github.com/masthan85/migrationproof/actions/runs/47179594537), on evidence commit `83e3fa2`, completed successfully on Windows/Python 3.12.10: **255 passed in 36.75 seconds**, 0 skipped and 0 failed. The user-run Docker approval demonstration is recorded separately below.
 
 ## Required next steps
 
