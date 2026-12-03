@@ -119,7 +119,7 @@ foreach ($path in $reports) {
   $r = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
   [pscustomobject]@{Case=$r.case; Status=$r.status; Independent=$r.verification.independent_passed; RegressionPassed=$r.verification.regression_passed; RegressionTotal=$r.verification.regression_total; Exceptions=($r.verification.regression_exceptions -join '; ')} | Format-List
 }
-Get-Content .\benchmarks\20261203-113141-reverify-20261202-234103-sqlglot-8541-deepseek-sie_rerank.diff -TotalCount 24
+Get-Content .\benchmarks\20261202-234103-sqlglot-8541-deepseek-sie_rerank.diff -TotalCount 24
 ```
 
 **Narration:** “#8541 and #8946 are the two retrieval-assisted repairs. #8315's verified repair used no retrieval. Its 13 selected assertions mean 11 passes and two exact PostgreSQL exceptions; the exceptions are not counted as passes.”
