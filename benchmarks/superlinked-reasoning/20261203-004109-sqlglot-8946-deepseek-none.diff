@@ -1,0 +1,18 @@
+--- a/sqlglot/generator.py
++++ b/sqlglot/generator.py
+@@ -4487,9 +4487,12 @@
+         elif not self.dialect.TYPED_DIVISION and expression.args.get("typed"):
+             if l.is_type(*exp.DataType.INTEGER_TYPES) and r.is_type(*exp.DataType.INTEGER_TYPES):
+                 return self.sql(
+-                    exp.cast(
+-                        l / r,
+-                        to=exp.DType.BIGINT,
++                    exp.IntDiv(
++                        this=l.copy(),
++                        expression=exp.Nullif(
++                            this=r.copy(),
++                            expression=exp.Literal.number(0),
++                        ),
+                     )
+                 )
+ 

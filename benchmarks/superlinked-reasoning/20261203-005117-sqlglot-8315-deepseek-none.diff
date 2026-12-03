@@ -1,0 +1,42 @@
+--- a/sqlglot/generators/sqlite.py
++++ b/sqlglot/generators/sqlite.py
+@@ -95,6 +95,20 @@
+         expression.limit(-1, copy=False)
+ 
+     return expression
++
++
++def _greatest_least_ignoring_nulls_sql(
++    generator: SQLiteGenerator, expression: exp.Expr, agg_func: str
++) -> str:
++    """SQLite's scalar MIN/MAX return NULL if any argument is NULL, while
++    GREATEST/LEAST skip NULL arguments. COALESCE over rotations of the
++    arguments keeps every non-NULL value available to the scalar MIN/MAX."""
++    args = [generator.sql(arg) for arg in [expression.this, *expression.expressions]]
++    candidates = [
++        f"COALESCE({', '.join(args[i:] + args[:i])})" for i in range(len(args))
++    ]
++
++    return f"{agg_func}({', '.join(candidates)})"
+ 
+ 
+ class SQLiteGenerator(generator.Generator):
+@@ -340,12 +354,18 @@
+ 
+     def least_sql(self, expression: exp.Least) -> str:
+         if expression.expressions:
++            if expression.args.get("ignore_nulls"):
++                return _greatest_least_ignoring_nulls_sql(self, expression, "MIN")
++
+             return rename_func("MIN")(self, expression)
+ 
+         return self.sql(expression, "this")
+ 
+     def greatest_sql(self, expression: exp.Greatest) -> str:
+         if expression.expressions:
++            if expression.args.get("ignore_nulls"):
++                return _greatest_least_ignoring_nulls_sql(self, expression, "MAX")
++
+             return rename_func("MAX")(self, expression)
+ 
+         return self.sql(expression, "this")

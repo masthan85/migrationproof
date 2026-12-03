@@ -1,0 +1,41 @@
+--- a/sqlglot/generators/sqlite.py
++++ b/sqlglot/generators/sqlite.py
+@@ -338,17 +338,30 @@
+         separator = expression.args.get("separator")
+         return f"GROUP_CONCAT({distinct_sql}{self.format_args(this, separator)})"
+ 
++    def _least_greatest_sql(self, expression: exp.Least | exp.Greatest, name: str) -> str:
++        args = list(expression.expressions)
++        if expression.this is not None:
++            args.insert(0, expression.this)
++
++        if not args:
++            return ""
++
++        if len(args) == 1:
++            return self.sql(args[0])
++
++        # SQLite's scalar MIN/MAX return NULL if any argument is NULL, whereas
++        # LEAST/GREATEST ignore NULL arguments. Rotating the arguments through
++        # COALESCE ensures each argument is non-NULL unless every input is NULL.
++        coalesced = [
++            exp.func("coalesce", *args[i:], *args[:i]) for i in range(len(args))
++        ]
++        return self.func(name, *coalesced)
++
+     def least_sql(self, expression: exp.Least) -> str:
+-        if expression.expressions:
+-            return rename_func("MIN")(self, expression)
+-
+-        return self.sql(expression, "this")
++        return self._least_greatest_sql(expression, "MIN")
+ 
+     def greatest_sql(self, expression: exp.Greatest) -> str:
+-        if expression.expressions:
+-            return rename_func("MAX")(self, expression)
+-
+-        return self.sql(expression, "this")
++        return self._least_greatest_sql(expression, "MAX")
+ 
+     def transaction_sql(self, expression: exp.Transaction) -> str:
+         this = expression.this
