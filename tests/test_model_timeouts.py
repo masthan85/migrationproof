@@ -26,7 +26,7 @@ def test_configured_timeout_reaches_sdk_and_keeps_generation_retry_disabled(monk
     assert len(client.calls) == 1
 
 
-@pytest.mark.parametrize("value", ["0", "181", "nan", "inf", "invalid"])
+@pytest.mark.parametrize("value", ["0", "601", "nan", "inf", "invalid"])
 def test_invalid_timeout_refused_before_client_construction(monkeypatch, value):
     import sie_sdk
     monkeypatch.setenv("MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS", value)
@@ -43,7 +43,7 @@ def test_agent_clamps_timeout_to_remaining_scheduling_budget():
     assert 0 < client.calls[0][2]["read_timeout_s"] <= 10
 
 
-def test_timeout_is_not_retried_and_has_safe_diagnostics():
+def test_timeout_is_retried_once_and_has_safe_diagnostics():
     class TimeoutClient:
         calls = 0
         def chat_completions(self, *args, **kwargs):
@@ -51,7 +51,7 @@ def test_timeout_is_not_retried_and_has_safe_diagnostics():
             raise TimeoutError("private endpoint details")
     client = TimeoutClient()
     report = EngineeringAgent(SIEModel(client=client, timeout=150), MemoryVerifier()).run({})
-    assert client.calls == 1 and report["error"] == "model_request_failed"
+    assert client.calls == 2 and report["error"] == "model_request_failed"
     assert 0 < report["error_details"]["request_timeout_seconds"] <= 150
     assert "private endpoint" not in json.dumps(report)
 

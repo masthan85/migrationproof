@@ -13,6 +13,10 @@ from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
+# A thinking model may spend minutes and tens of thousands of private tokens before its tool call.
+MAX_MODEL_TIMEOUT_SECONDS = 600
+MAX_SIE_REQUEST_TOKENS = 32768
+
 
 class ModelFailure(RuntimeError):
     def __init__(self, message, *, details=None):
@@ -26,6 +30,7 @@ _RULES = {
     "malformed_json": "Return a single valid JSON object.",
     "duplicate_argument": "Use each argument name only once.",
     "unsupported_tool": "Choose a tool allowed for this step.",
+    "no_tool_call": "Respond with exactly one call to one of the provided tools.",
     "missing_required_argument": "Include every required argument in the tool schema.",
     "unexpected_argument": "Use only the exact argument names in the tool schema.",
     "incorrect_argument_type": "Match the argument types in the tool schema.",
@@ -152,6 +157,8 @@ def safe_failure_details(error, stage):
                     field = re.search(r"\b(max_tokens|model|messages(?:\.\d+)?(?:\.content(?:\.\d+)?)?|system|tools(?:\.\d+)?(?:\.(?:name|description|input_schema))?|tool_choice|thinking|output_config)\b", message)
                     if field:
                         details["rejected_field"] = field.group(1)
+                    if re.search(r"credit balance is too low", message, re.IGNORECASE):
+                        details["provider_error_reason"] = "credit_balance_too_low"
             request_id = body.get("request_id")
             if isinstance(request_id, str) and re.fullmatch(r"req_[A-Za-z0-9_-]{6,80}", request_id):
                 details["provider_request_id"] = request_id
@@ -223,7 +230,7 @@ class ChatModel:
             raise ValueError("HTTPS or an explicit local endpoint is required")
         if parsed.username or parsed.password or parsed.query or parsed.fragment or not parsed.hostname:
             raise ValueError("Credentials and query strings are forbidden in model URLs")
-        if not model or not 0 < timeout <= 180:
+        if not model or not 0 < timeout <= MAX_MODEL_TIMEOUT_SECONDS:
             raise ValueError("Invalid model configuration")
         self.endpoint, self.identity, self.timeout = endpoint, model, timeout
         self._key, self._opener = api_key, opener or build_opener(NoRedirect())
@@ -290,7 +297,7 @@ class AnthropicModel:
     OUTPUT_USD_PER_MILLION = 10.0
 
     def __init__(self, model=DEFAULT_MODEL, api_key=None, *, timeout=30, opener=None):
-        if not model or not 0 < timeout <= 180:
+        if not model or not 0 < timeout <= MAX_MODEL_TIMEOUT_SECONDS:
             raise ValueError("Invalid Anthropic model configuration")
         key = api_key if api_key is not None else os.getenv("ANTHROPIC_API_KEY")
         if not key:
@@ -393,6 +400,8 @@ class AnthropicModel:
             message = result
             calls = [block for block in result["content"] if isinstance(block, dict) and block.get("type") == "tool_use"]
             stage = "tool_arguments"
+            if not calls:
+                raise InvalidToolArguments(None, "no_tool_call", {})
             if len(calls) != 1:
                 raise InvalidToolArguments(None, "unsupported_tool", {})
             call = calls[0]
@@ -434,9 +443,6 @@ class AnthropicModel:
             details = safe_failure_details(error, stage)
             details.update(reported_usage=self._reported_usage(result, self.identity), provider_model=self.identity)
             raise ModelFailure("anthropic_reasoning_request_failed", details=details) from None
-        except Exception as error:
-            # Provider exceptions can contain authorization headers or echoed prompts.
-            raise ModelFailure("model_request_failed", details=safe_failure_details(error, stage)) from None
 
 
 class _DuplicateArgument(ValueError):
@@ -537,7 +543,8 @@ def function_tools(actions):
         if name == "read":
             description += " The window is limited to 200 lines; start_line and end_line are optional."
         if name == "patch":
-            description += " Each edit has exact arguments path, old, new."
+            description += (" Each edit has exact arguments path, old, new. old must appear exactly once in the"
+                            " file; several edits to one file apply in order, each to the text the previous one left.")
         tools.append({"type": "function", "function": {"name": name,
             "description": description + " Host permissions and independent verification remain authoritative.",
             "parameters": {"type": "object", "properties": properties, "required": required,
@@ -549,10 +556,20 @@ class SIEModel:
     """Superlinked reasoning/function calling, reusing the existing SIE subscription."""
     DEFAULT_MODEL = "zai-org/GLM-5.3-Flash:relay"
 
-    def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30, reasoning_effort="auto"):
-        if not model or not 0 < timeout <= 180:
+    def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30, reasoning_effort="auto",
+                 request_max_tokens=None, sampling="deterministic"):
+        if not model or not 0 < timeout <= MAX_MODEL_TIMEOUT_SECONDS:
             raise ValueError("Invalid reasoning model configuration")
+        if request_max_tokens is not None and (isinstance(request_max_tokens, bool) or not isinstance(request_max_tokens, int)
+                                               or not 1 <= request_max_tokens <= MAX_SIE_REQUEST_TOKENS):
+            raise ValueError("Invalid reasoning model configuration")
+        if sampling not in {"deterministic", "provider"}:
+            raise ValueError("Invalid reasoning model configuration")
+        # "provider" keeps the model profile's own sampling: thinking models loop under greedy decoding.
+        self.sampling = sampling
         self.identity, self.timeout = model, timeout
+        # Room for private reasoning on top of the decision budget, as AnthropicModel.REQUEST_MAX_TOKENS gives.
+        self.request_max_tokens = request_max_tokens
         if reasoning_effort not in {"auto", "provider_default", "low", "high", "max"}:
             raise ValueError("Invalid reasoning effort")
         if reasoning_effort not in {"auto", "provider_default"}:
@@ -560,6 +577,10 @@ class SIEModel:
         self.reasoning_effort = None
         self.settings = {"provider": "sie", "reasoning_effort": self.reasoning_effort or "provider_default",
                          "request_timeout_seconds": timeout}
+        if request_max_tokens is not None:
+            self.settings["request_max_tokens"] = request_max_tokens
+        if sampling != "deterministic":
+            self.settings["sampling"] = sampling
         self.actions = set(TOOL_NAMES)
         if client is None:
             if not os.getenv("SIE_API_KEY"):
@@ -596,10 +617,10 @@ class SIEModel:
         finish_reason = None
         message = None
         result = None
-        extra = {"temperature": 0, "top_p": 1}
+        extra = {"temperature": 0, "top_p": 1} if self.sampling == "deterministic" else {}
         try:
             result = self.client.chat_completions(self.identity, prepared,
-                max_completion_tokens=max_tokens, extra_body=extra,
+                max_completion_tokens=max(max_tokens, self.request_max_tokens or 0), extra_body=extra,
                 tools=function_tools(self.actions), tool_choice="auto", parallel_tool_calls=False,
                 provision_timeout_s=self.timeout, read_timeout_s=self.timeout, max_oom_retries=0)
             stage = "response_choices"
@@ -681,17 +702,38 @@ def _configured_timeout():
     try:
         timeout = float(os.getenv("MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS", "30"))
     except ValueError:
-        raise ModelFailure("model_timeout_must_be_between_0_and_180_seconds") from None
-    if not 0 < timeout <= 180:
-        raise ModelFailure("model_timeout_must_be_between_0_and_180_seconds")
+        raise ModelFailure("model_timeout_must_be_between_0_and_600_seconds") from None
+    if not 0 < timeout <= MAX_MODEL_TIMEOUT_SECONDS:
+        raise ModelFailure("model_timeout_must_be_between_0_and_600_seconds")
     return timeout
+
+
+def _configured_sie_request_tokens():
+    value = os.getenv("MIGRATIONPROOF_SIE_REQUEST_MAX_TOKENS")
+    if not value:
+        return None
+    try:
+        tokens = int(value)
+    except ValueError:
+        raise ModelFailure("sie_request_max_tokens_must_be_between_1_and_32768") from None
+    if not 1 <= tokens <= MAX_SIE_REQUEST_TOKENS:
+        raise ModelFailure("sie_request_max_tokens_must_be_between_1_and_32768")
+    return tokens
+
+
+def _configured_sie_sampling():
+    value = os.getenv("MIGRATIONPROOF_SIE_SAMPLING") or "deterministic"
+    if value not in {"deterministic", "provider"}:
+        raise ModelFailure("sie_sampling_must_be_deterministic_or_provider")
+    return value
 
 
 def configured_reasoner():
     provider = os.getenv("MIGRATIONPROOF_REASONING_PROVIDER", "sie")
     if provider == "sie":
         return SIEModel(os.getenv("MIGRATIONPROOF_MODEL") or SIEModel.DEFAULT_MODEL, timeout=_configured_timeout(),
-                        reasoning_effort=os.getenv("MIGRATIONPROOF_REASONING_EFFORT") or "auto")
+                        reasoning_effort=os.getenv("MIGRATIONPROOF_REASONING_EFFORT") or "auto",
+                        request_max_tokens=_configured_sie_request_tokens(), sampling=_configured_sie_sampling())
     if provider == "chat":
         return ChatModel.from_environment()
     if provider == "anthropic":

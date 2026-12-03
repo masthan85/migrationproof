@@ -1,0 +1,243 @@
+{
+  "contract": "native-tool-calling-v1",
+  "provider": "sie",
+  "model_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "status": "passed",
+  "checks": {
+    "within_10_model_decisions": true,
+    "read_source": true,
+    "find_symbol": true,
+    "recovered_from_one_rejected_call_before_patch": true,
+    "patch_applied": true,
+    "seeded_baseline_failed": true,
+    "independent_verification_passed": true,
+    "safe_terminal_repair": true
+  },
+  "agent_status": "verified_repair",
+  "error": null,
+  "steps_used": 4,
+  "attempts": 1,
+  "invalid_argument_calls": 0,
+  "patch": "--- a/calculator.py\n+++ b/calculator.py\n@@ -1,2 +1,2 @@\n def add(left, right):\n-    return left - right\n+    return left + right\n",
+  "verification": {
+    "passed": true,
+    "independent_passed": true,
+    "regression_passed": 1,
+    "regression_total": 1,
+    "diagnostic": "fixture_check_passed",
+    "available": true,
+    "details": {
+      "checks": [
+        {
+          "name": "unchanged_fixture_test",
+          "passed": true
+        }
+      ],
+      "container_events": 2
+    }
+  },
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 0,
+    "regression_total": 1,
+    "diagnostic": "fixture_check_failed",
+    "available": true,
+    "details": {
+      "checks": [
+        {
+          "name": "unchanged_fixture_test",
+          "passed": false
+        }
+      ],
+      "container_events": 1
+    }
+  },
+  "metrics": {
+    "model_calls": 4,
+    "model_input_tokens": 5902,
+    "model_output_tokens": 741,
+    "model_latency_seconds": 6.410442899999907,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "268.000000",
+    "observed_sie_credits": "268.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 1,
+    "regression_total": 1,
+    "regression_pass_rate": 1.0
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 0,
+        "regression_total": 1,
+        "diagnostic": "fixture_check_failed",
+        "available": true
+      },
+      "details_sha256": "0a53607c746bbac468cf63ac697cad03cfac41703134155aa8534b42fc7e98ea",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "76483e7c0db2f7f015fd95f100d82be5f5475c605cfc923c3b8044c15feb6e98"
+    },
+    {
+      "sequence": 1,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 1170,
+      "output_tokens": 85,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.3607581999967806,
+      "provider_usage": {
+        "prompt_tokens": 1170,
+        "completion_tokens": 85,
+        "total_tokens": 1255,
+        "credits_charged": 46,
+        "input_tokens": 1170,
+        "output_tokens": 85,
+        "credits_debited": 46,
+        "credits_charged_decimal": "46.000000",
+        "credits_debited_decimal": "46.000000"
+      },
+      "previous": "76483e7c0db2f7f015fd95f100d82be5f5475c605cfc923c3b8044c15feb6e98",
+      "hash": "373ecafd9720964e7fb3c57ca3479277b1591ad200e30bbf3fcec0554a8e06b5"
+    },
+    {
+      "sequence": 2,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "78f0e63678a5d2ddea98b4c19595c91b9ddbbea56f1a4519b773ba35466cec19",
+      "previous": "373ecafd9720964e7fb3c57ca3479277b1591ad200e30bbf3fcec0554a8e06b5",
+      "hash": "5a1f6f95d079ed9808d13847ea0bbe5d3ed04cf4b11de6ee9c09b783984d99f8"
+    },
+    {
+      "sequence": 3,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 1543,
+      "output_tokens": 245,
+      "cost": null,
+      "evidence_ids": [
+        "c1a79c4262ff3d7b3e8baf7cb916053bdd7e5579b624044a154c253c99c2e8b4"
+      ],
+      "seconds": 1.564873900002567,
+      "provider_usage": {
+        "prompt_tokens": 1543,
+        "completion_tokens": 245,
+        "total_tokens": 1788,
+        "credits_charged": 76,
+        "input_tokens": 1543,
+        "output_tokens": 245,
+        "credits_debited": 76,
+        "credits_charged_decimal": "76.000000",
+        "credits_debited_decimal": "76.000000"
+      },
+      "previous": "5a1f6f95d079ed9808d13847ea0bbe5d3ed04cf4b11de6ee9c09b783984d99f8",
+      "hash": "972bcad3ab9c5b5369290a06b00e1b491c070c5b933f2e1c813dc3ec682eae64"
+    },
+    {
+      "sequence": 4,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "16bbe0f10dad57d63f28d108b7e909490dfffc0457ef8502c6ecfc8b4e1a31f3",
+      "previous": "972bcad3ab9c5b5369290a06b00e1b491c070c5b933f2e1c813dc3ec682eae64",
+      "hash": "8a96ae9dd315e4c440856deaa52e75d8cc1058f01f699350d0c60040f8660b15"
+    },
+    {
+      "sequence": 5,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "verify",
+      "input_tokens": 1586,
+      "output_tokens": 249,
+      "cost": null,
+      "evidence_ids": [
+        "c1a79c4262ff3d7b3e8baf7cb916053bdd7e5579b624044a154c253c99c2e8b4"
+      ],
+      "seconds": 2.073151800002961,
+      "provider_usage": {
+        "prompt_tokens": 1586,
+        "completion_tokens": 249,
+        "total_tokens": 1835,
+        "credits_charged": 78,
+        "input_tokens": 1586,
+        "output_tokens": 249,
+        "credits_debited": 78,
+        "credits_charged_decimal": "78.000000",
+        "credits_debited_decimal": "78.000000"
+      },
+      "previous": "8a96ae9dd315e4c440856deaa52e75d8cc1058f01f699350d0c60040f8660b15",
+      "hash": "4471c4c9eec9ddbd66b7c2f393f6866df743fc944031be2017ebb78bff93a6f0"
+    },
+    {
+      "sequence": 6,
+      "action": "tool",
+      "tool": "verify",
+      "outcome": "refused",
+      "diagnostic": "no_candidate_to_verify",
+      "previous": "4471c4c9eec9ddbd66b7c2f393f6866df743fc944031be2017ebb78bff93a6f0",
+      "hash": "615bfe27c210bccd1bbe67090a1cbb9102106ad8dd03d8c46627e99e16db3e0b"
+    },
+    {
+      "sequence": 7,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "patch",
+      "input_tokens": 1603,
+      "output_tokens": 162,
+      "cost": null,
+      "evidence_ids": [
+        "c1a79c4262ff3d7b3e8baf7cb916053bdd7e5579b624044a154c253c99c2e8b4"
+      ],
+      "seconds": 1.4116589999975986,
+      "provider_usage": {
+        "prompt_tokens": 1603,
+        "completion_tokens": 162,
+        "total_tokens": 1765,
+        "credits_charged": 68,
+        "input_tokens": 1603,
+        "output_tokens": 162,
+        "credits_debited": 68,
+        "credits_charged_decimal": "68.000000",
+        "credits_debited_decimal": "68.000000"
+      },
+      "previous": "615bfe27c210bccd1bbe67090a1cbb9102106ad8dd03d8c46627e99e16db3e0b",
+      "hash": "1054bfcaf749ded658e806561df7b74f66786d2aac4a329f0a7f1d1dc50359ac"
+    },
+    {
+      "sequence": 8,
+      "action": "tool",
+      "tool": "patch",
+      "outcome": "ok",
+      "observation_sha256": "7ff8834706b2c429067055bc6428ca09dae0c34746b045411ebe0a89407417f4",
+      "previous": "1054bfcaf749ded658e806561df7b74f66786d2aac4a329f0a7f1d1dc50359ac",
+      "hash": "c2df4983574ae443c5debc96d6eda723e1b5a89c0858c1fab9e54dc7b055aab0"
+    }
+  ],
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 2.0574293000026955,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 1.1502446000013151,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ]
+}

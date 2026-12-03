@@ -1,0 +1,1301 @@
+{
+  "status": "unresolved",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 13,
+    "regression_total": 13,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT GREATEST(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 7,
+              "missing_count": 2,
+              "extra_count": 2
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 7,
+              "missing_count": 2,
+              "extra_count": 2
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite"
+      ],
+      "failed_test_ids": []
+    }
+  },
+  "problem_sha256": "c90010792237f4d356e47a70aacfe77f60c7d8f8b215a7f05fdb83c502129259",
+  "model_settings": {
+    "provider": "sie",
+    "reasoning_effort": "provider_default",
+    "request_timeout_seconds": 300.0,
+    "request_max_tokens": 32768,
+    "sampling": "provider"
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "sqlglot": "30.36.0"
+  },
+  "verification": {
+    "passed": false,
+    "independent_passed": true,
+    "regression_passed": 0,
+    "regression_total": 13,
+    "diagnostic": "upstream_regressions_failed",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT GREATEST(a,b) FROM t",
+          "target_sql": "SELECT COALESCE(MAX(a, b), a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 7,
+              "target_count": 7,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT LEAST(a,b) FROM t",
+          "target_sql": "SELECT COALESCE(MIN(a, b), a, b) FROM t",
+          "source_engine": "duckdb",
+          "target_engine": "sqlite",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 7,
+              "target_count": 7,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite"
+      ],
+      "failed_test_ids": [
+        "test_sqlite",
+        "test_sqlite",
+        "test_sqlite"
+      ]
+    }
+  },
+  "error": "model_request_failed",
+  "error_details": {
+    "stage": "response_choices",
+    "error_type": "ProtocolViolation",
+    "validation_rule": "truncated_response",
+    "reasoning_effort": "provider_default",
+    "request_timeout_seconds": 300.0,
+    "finish_reason": "length",
+    "content_type": "str",
+    "content_chars": 0,
+    "tool_call_count": 0,
+    "reasoning_chars": 0,
+    "reported_usage": {
+      "prompt_tokens": 10384,
+      "completion_tokens": 32768,
+      "total_tokens": 43152,
+      "credits_charged": 4244,
+      "input_tokens": 10384,
+      "output_tokens": 32768,
+      "credits_debited": 4244,
+      "credits_charged_decimal": "4244.000000",
+      "credits_debited_decimal": "4244.000000"
+    }
+  },
+  "attempts": 1,
+  "seconds": 1115.3767823000017,
+  "invalid_argument_calls": 1,
+  "source_inspected": true,
+  "usage": {
+    "input_tokens": 188297,
+    "output_tokens": 234838,
+    "complete": true
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 13,
+        "regression_total": 13,
+        "diagnostic": "typed_results_differ",
+        "available": true
+      },
+      "details_sha256": "c89a55b6f9ea8969f4d0e30199b78ae60c16e01d68d5469968be428063b1f419",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "c5c390e0b678f9216107ab47a2001f930aa308a38b25da069a74a01690febd14"
+    },
+    {
+      "sequence": 1,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 1504,
+      "output_tokens": 91,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.0537346999990405,
+      "provider_usage": {
+        "prompt_tokens": 1504,
+        "completion_tokens": 91,
+        "total_tokens": 1595,
+        "credits_charged": 57,
+        "input_tokens": 1504,
+        "output_tokens": 91,
+        "credits_debited": 57,
+        "credits_charged_decimal": "57.000000",
+        "credits_debited_decimal": "57.000000"
+      },
+      "previous": "c5c390e0b678f9216107ab47a2001f930aa308a38b25da069a74a01690febd14",
+      "hash": "526b151a979267dcd94259b84f09932226eec65f5926b44a64ba1377d6a73419"
+    },
+    {
+      "sequence": 2,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "e3a94db6cac9e61a3d5803e26817ac9f778cdbfaae8e1105b79c516b6dfd03bb",
+      "previous": "526b151a979267dcd94259b84f09932226eec65f5926b44a64ba1377d6a73419",
+      "hash": "6d99af74a5b3e2a09dbb7a587276293924a43044d25688e2fac19caa65e4056c"
+    },
+    {
+      "sequence": 3,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 3975,
+      "output_tokens": 528,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 3.078498299997591,
+      "provider_usage": {
+        "prompt_tokens": 3975,
+        "completion_tokens": 528,
+        "total_tokens": 4503,
+        "credits_charged": 183,
+        "input_tokens": 3975,
+        "output_tokens": 528,
+        "credits_debited": 183,
+        "credits_charged_decimal": "183.000000",
+        "credits_debited_decimal": "183.000000"
+      },
+      "previous": "6d99af74a5b3e2a09dbb7a587276293924a43044d25688e2fac19caa65e4056c",
+      "hash": "4baa4f251d2e65dd7392b39dfcc23ba3c4efd58db997767afb435a98cf40f27e"
+    },
+    {
+      "sequence": 4,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "26341e9c786c7021e667b799fadfdefa34474597911d7ed81b65cce61f740a8c",
+      "previous": "4baa4f251d2e65dd7392b39dfcc23ba3c4efd58db997767afb435a98cf40f27e",
+      "hash": "11d3b50ec8f8877d2b48f8939c627d791382de463e057c1b2272658295df7693"
+    },
+    {
+      "sequence": 5,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4003,
+      "output_tokens": 599,
+      "cost": null,
+      "evidence_ids": [
+        "3c5e66c99e20355fca87483710bc1a4e7846450a9fd7516c55beb16f1805a34c"
+      ],
+      "seconds": 3.4561629999952856,
+      "provider_usage": {
+        "prompt_tokens": 4003,
+        "completion_tokens": 599,
+        "total_tokens": 4602,
+        "credits_charged": 192,
+        "input_tokens": 4003,
+        "output_tokens": 599,
+        "credits_debited": 192,
+        "credits_charged_decimal": "192.000000",
+        "credits_debited_decimal": "192.000000"
+      },
+      "previous": "11d3b50ec8f8877d2b48f8939c627d791382de463e057c1b2272658295df7693",
+      "hash": "aa6cdf5da6feb53e96b8fa1e6f6c23c5504bb9cc80df97a410a043a2c16a5625"
+    },
+    {
+      "sequence": 6,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "48596b6fb61dae682885a70ada9536ca095b7b21f55bdd2004ff37d2349b3680",
+      "previous": "aa6cdf5da6feb53e96b8fa1e6f6c23c5504bb9cc80df97a410a043a2c16a5625",
+      "hash": "f7fbbd4f2435af798ffabfbdc02b57ed8153578e79b0acf7cd12c6477811517d"
+    },
+    {
+      "sequence": 7,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4035,
+      "output_tokens": 1188,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 7.461213399998087,
+      "provider_usage": {
+        "prompt_tokens": 4035,
+        "completion_tokens": 1188,
+        "total_tokens": 5223,
+        "credits_charged": 264,
+        "input_tokens": 4035,
+        "output_tokens": 1188,
+        "credits_debited": 264,
+        "credits_charged_decimal": "264.000000",
+        "credits_debited_decimal": "264.000000"
+      },
+      "previous": "f7fbbd4f2435af798ffabfbdc02b57ed8153578e79b0acf7cd12c6477811517d",
+      "hash": "c7225ff05a091e583fd416005b365c033befceff01966aaa0e69d4628a144088"
+    },
+    {
+      "sequence": 8,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "fe1871889c0a0077e86e433b3cb4ed385d943c7f892be19c7fb692faedcabb27",
+      "previous": "c7225ff05a091e583fd416005b365c033befceff01966aaa0e69d4628a144088",
+      "hash": "14c5d99dba85c8f737dc83723786e311a695acbd015efc4a083e7715cad9b16b"
+    },
+    {
+      "sequence": 9,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4065,
+      "output_tokens": 2175,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 10.437694200001715,
+      "provider_usage": {
+        "prompt_tokens": 4065,
+        "completion_tokens": 2175,
+        "total_tokens": 6240,
+        "credits_charged": 383,
+        "input_tokens": 4065,
+        "output_tokens": 2175,
+        "credits_debited": 383,
+        "credits_charged_decimal": "383.000000",
+        "credits_debited_decimal": "383.000000"
+      },
+      "previous": "14c5d99dba85c8f737dc83723786e311a695acbd015efc4a083e7715cad9b16b",
+      "hash": "9ad81a546543c9f9af5572f85b0732443d8e213f839b3f968cfe04a546efbd51"
+    },
+    {
+      "sequence": 10,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "301b949d053b754e24a845e2caa259d3029a70bf69b307af4328915462dc165b",
+      "previous": "9ad81a546543c9f9af5572f85b0732443d8e213f839b3f968cfe04a546efbd51",
+      "hash": "61a14291b7179c0814fb3bf8a2ee20d0d86d4b9f0a8fd624f670bde29b2ca95f"
+    },
+    {
+      "sequence": 11,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 4190,
+      "output_tokens": 329,
+      "cost": null,
+      "evidence_ids": [
+        "3c5e66c99e20355fca87483710bc1a4e7846450a9fd7516c55beb16f1805a34c"
+      ],
+      "seconds": 2.3387994000004255,
+      "provider_usage": {
+        "prompt_tokens": 4190,
+        "completion_tokens": 329,
+        "total_tokens": 4519,
+        "credits_charged": 166,
+        "input_tokens": 4190,
+        "output_tokens": 329,
+        "credits_debited": 166,
+        "credits_charged_decimal": "166.000000",
+        "credits_debited_decimal": "166.000000"
+      },
+      "previous": "61a14291b7179c0814fb3bf8a2ee20d0d86d4b9f0a8fd624f670bde29b2ca95f",
+      "hash": "3f5b11e425207ad5fb2298acc3cd799617fd4965bb813e0c7d9fe583df93eb6d"
+    },
+    {
+      "sequence": 12,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "f089078759a20f72fbc3b139238d83a454828a71403c402ff8a560ef2f96f75b",
+      "previous": "3f5b11e425207ad5fb2298acc3cd799617fd4965bb813e0c7d9fe583df93eb6d",
+      "hash": "7790cc46a614514f9812472183209421babe48cbe88539fed8edf0873c0dd113"
+    },
+    {
+      "sequence": 13,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4677,
+      "output_tokens": 4286,
+      "cost": null,
+      "evidence_ids": [
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af",
+        "3c5e66c99e20355fca87483710bc1a4e7846450a9fd7516c55beb16f1805a34c"
+      ],
+      "seconds": 19.74893310000334,
+      "provider_usage": {
+        "prompt_tokens": 4677,
+        "completion_tokens": 4286,
+        "total_tokens": 8963,
+        "credits_charged": 655,
+        "input_tokens": 4677,
+        "output_tokens": 4286,
+        "credits_debited": 655,
+        "credits_charged_decimal": "655.000000",
+        "credits_debited_decimal": "655.000000"
+      },
+      "previous": "7790cc46a614514f9812472183209421babe48cbe88539fed8edf0873c0dd113",
+      "hash": "e28305af97d4a569619f7d85a62c4d931f698c008022a452022c5b2727780f30"
+    },
+    {
+      "sequence": 14,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "d3fcef33ce77179cda80ab1a032da2d292007477b566c5f77c0b6981a2ecf15e",
+      "previous": "e28305af97d4a569619f7d85a62c4d931f698c008022a452022c5b2727780f30",
+      "hash": "608ad90bb34c79e4a76729e55d10a617aebc71921e364d273a6eac4232dd00a2"
+    },
+    {
+      "sequence": 15,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4709,
+      "output_tokens": 2824,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 13.455172199996014,
+      "provider_usage": {
+        "prompt_tokens": 4709,
+        "completion_tokens": 2824,
+        "total_tokens": 7533,
+        "credits_charged": 481,
+        "input_tokens": 4709,
+        "output_tokens": 2824,
+        "credits_debited": 481,
+        "credits_charged_decimal": "481.000000",
+        "credits_debited_decimal": "481.000000"
+      },
+      "previous": "608ad90bb34c79e4a76729e55d10a617aebc71921e364d273a6eac4232dd00a2",
+      "hash": "11970cfd71caf57c38d0a110f4ff449aea22f95aa875c6e9f5d4f40e08eec79c"
+    },
+    {
+      "sequence": 16,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "6a42f12cacf17ce8c0cbe22b2f1d0de6c0622d648a1283b275f9738f17a32f3b",
+      "previous": "11970cfd71caf57c38d0a110f4ff449aea22f95aa875c6e9f5d4f40e08eec79c",
+      "hash": "1df0bcaabd2a5edce887c1fca3737bee1ff987dbb7ef503de55deca359b45e85"
+    },
+    {
+      "sequence": 17,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 4738,
+      "output_tokens": 3391,
+      "cost": null,
+      "evidence_ids": [
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af"
+      ],
+      "seconds": 15.537555100003374,
+      "provider_usage": {
+        "prompt_tokens": 4738,
+        "completion_tokens": 3391,
+        "total_tokens": 8129,
+        "credits_charged": 550,
+        "input_tokens": 4738,
+        "output_tokens": 3391,
+        "credits_debited": 550,
+        "credits_charged_decimal": "550.000000",
+        "credits_debited_decimal": "550.000000"
+      },
+      "previous": "1df0bcaabd2a5edce887c1fca3737bee1ff987dbb7ef503de55deca359b45e85",
+      "hash": "9c3ef7f4f9fdf478637b5052d811d9a264f7d32982491c01d9e26ed87bb60f41"
+    },
+    {
+      "sequence": 18,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "4a370669c5effbd2c4504c540c769c092dda59e1f97b1c5812331fbe7f3682ff",
+      "previous": "9c3ef7f4f9fdf478637b5052d811d9a264f7d32982491c01d9e26ed87bb60f41",
+      "hash": "74385ec5fde2da231540d9471330432252e9f454d790c3adf665bba4434dda4d"
+    },
+    {
+      "sequence": 19,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 5011,
+      "output_tokens": 4092,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 19.037650699996448,
+      "provider_usage": {
+        "prompt_tokens": 5011,
+        "completion_tokens": 4092,
+        "total_tokens": 9103,
+        "credits_charged": 642,
+        "input_tokens": 5011,
+        "output_tokens": 4092,
+        "credits_debited": 642,
+        "credits_charged_decimal": "642.000000",
+        "credits_debited_decimal": "642.000000"
+      },
+      "previous": "74385ec5fde2da231540d9471330432252e9f454d790c3adf665bba4434dda4d",
+      "hash": "b5bdb107bd5b404af73ce791ea808320228b5696ec044835bbed0a78c419f819"
+    },
+    {
+      "sequence": 20,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "fe341f71e9b9dce2c09f7abbbeeb5e37bf64b81dc7584f92c445fe066d23cdb5",
+      "previous": "b5bdb107bd5b404af73ce791ea808320228b5696ec044835bbed0a78c419f819",
+      "hash": "7d17b4b4982190be91907b6f84ff90ddcb3632a09883f1a041694e58a038b478"
+    },
+    {
+      "sequence": 21,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 5072,
+      "output_tokens": 114,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 1.3794523000033223,
+      "provider_usage": {
+        "prompt_tokens": 5072,
+        "completion_tokens": 114,
+        "total_tokens": 5186,
+        "credits_charged": 166,
+        "input_tokens": 5072,
+        "output_tokens": 114,
+        "credits_debited": 166,
+        "credits_charged_decimal": "166.000000",
+        "credits_debited_decimal": "166.000000"
+      },
+      "previous": "7d17b4b4982190be91907b6f84ff90ddcb3632a09883f1a041694e58a038b478",
+      "hash": "aa6ba4f8113917d72bbbe9a2309b0b0fa7bb69b78200f33fd38ec404ee4791e5"
+    },
+    {
+      "sequence": 22,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "bf65f050b396f0843a20239587a9ca308d56f52c83427ae4483b24dbde56022f",
+      "previous": "aa6ba4f8113917d72bbbe9a2309b0b0fa7bb69b78200f33fd38ec404ee4791e5",
+      "hash": "bfaa1329560c0c2599282ccef7a810cd60c62b6ede633361f287a89db7b971ab"
+    },
+    {
+      "sequence": 23,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 5816,
+      "output_tokens": 4046,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 18.32723260000057,
+      "provider_usage": {
+        "prompt_tokens": 5816,
+        "completion_tokens": 4046,
+        "total_tokens": 9862,
+        "credits_charged": 660,
+        "input_tokens": 5816,
+        "output_tokens": 4046,
+        "credits_debited": 660,
+        "credits_charged_decimal": "660.000000",
+        "credits_debited_decimal": "660.000000"
+      },
+      "previous": "bfaa1329560c0c2599282ccef7a810cd60c62b6ede633361f287a89db7b971ab",
+      "hash": "e23e6d0bf237b998487fff5067c17066f6c6097bb5467558aff544725b559ea9"
+    },
+    {
+      "sequence": 24,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "5ef43c20398de113a3b33d83e4050bd71a57e582e7f562d0195205e22c310cb7",
+      "previous": "e23e6d0bf237b998487fff5067c17066f6c6097bb5467558aff544725b559ea9",
+      "hash": "c4ba1e10b03e4d9aaf847af0bd297160f9463bf2f234838c7581e96c3ea2ed82"
+    },
+    {
+      "sequence": 25,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 5849,
+      "output_tokens": 2296,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 10.972835499997018,
+      "provider_usage": {
+        "prompt_tokens": 5849,
+        "completion_tokens": 2296,
+        "total_tokens": 8145,
+        "credits_charged": 451,
+        "input_tokens": 5849,
+        "output_tokens": 2296,
+        "credits_debited": 451,
+        "credits_charged_decimal": "451.000000",
+        "credits_debited_decimal": "451.000000"
+      },
+      "previous": "c4ba1e10b03e4d9aaf847af0bd297160f9463bf2f234838c7581e96c3ea2ed82",
+      "hash": "e887023c670f3c4463ca209f987a8c88ab62882e15efa894b61bc71dddfa687b"
+    },
+    {
+      "sequence": 26,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "1c456c7881e253cb86a6d28ddabc221eef65f9f84d170fcd7c2e8bf1af50fbc6",
+      "previous": "e887023c670f3c4463ca209f987a8c88ab62882e15efa894b61bc71dddfa687b",
+      "hash": "40a910ebde6abb48d0bd588e3e0f0d0b2d5f975a3605ccc5dceef7f13d4dd5d4"
+    },
+    {
+      "sequence": 27,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 5883,
+      "output_tokens": 2698,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 13.900138300006802,
+      "provider_usage": {
+        "prompt_tokens": 5883,
+        "completion_tokens": 2698,
+        "total_tokens": 8581,
+        "credits_charged": 501,
+        "input_tokens": 5883,
+        "output_tokens": 2698,
+        "credits_debited": 501,
+        "credits_charged_decimal": "501.000000",
+        "credits_debited_decimal": "501.000000"
+      },
+      "previous": "40a910ebde6abb48d0bd588e3e0f0d0b2d5f975a3605ccc5dceef7f13d4dd5d4",
+      "hash": "3e5263925774e0d2bca972fa6ff39b7c359581fb1d1fe310b9226e168ff603d3"
+    },
+    {
+      "sequence": 28,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "327c541ddc49edac797857936a617f3eff857e8637ed698430a7bfbc7bebf846",
+      "previous": "3e5263925774e0d2bca972fa6ff39b7c359581fb1d1fe310b9226e168ff603d3",
+      "hash": "60fe61fada7c912ec06f74a9b5e6b076a6906b103e8d6c8fce5fa830e397148c"
+    },
+    {
+      "sequence": 29,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 6362,
+      "output_tokens": 2040,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 11.671510100000887,
+      "provider_usage": {
+        "prompt_tokens": 6362,
+        "completion_tokens": 2040,
+        "total_tokens": 8402,
+        "credits_charged": 436,
+        "input_tokens": 6362,
+        "output_tokens": 2040,
+        "credits_debited": 436,
+        "credits_charged_decimal": "436.000000",
+        "credits_debited_decimal": "436.000000"
+      },
+      "previous": "60fe61fada7c912ec06f74a9b5e6b076a6906b103e8d6c8fce5fa830e397148c",
+      "hash": "1c823dd938e5b87ced8f546e29c7c46cae24a4ef3c85b8bbf612cc204809538c"
+    },
+    {
+      "sequence": 30,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "c8cc25ad3849d6bd19ba37a5d2b931731933d2151ff3db0a6e47ba01dfad817e",
+      "previous": "1c823dd938e5b87ced8f546e29c7c46cae24a4ef3c85b8bbf612cc204809538c",
+      "hash": "21edbd1c839309e55c0ca6645cb45cf957cd87ecdee4cb7c22d7c732a3618a70"
+    },
+    {
+      "sequence": 31,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "patch",
+      "input_tokens": 7257,
+      "output_tokens": 11140,
+      "cost": null,
+      "evidence_ids": [
+        "aafb7c2e1ba9c5d01e9fd3dbaf9b7bef67bead9a6e83aaaba0e21c43e6749da2",
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af"
+      ],
+      "seconds": 55.92353300000104,
+      "provider_usage": {
+        "prompt_tokens": 7257,
+        "completion_tokens": 11140,
+        "total_tokens": 18397,
+        "credits_charged": 1555,
+        "input_tokens": 7257,
+        "output_tokens": 11140,
+        "credits_debited": 1555,
+        "credits_charged_decimal": "1555.000000",
+        "credits_debited_decimal": "1555.000000"
+      },
+      "previous": "21edbd1c839309e55c0ca6645cb45cf957cd87ecdee4cb7c22d7c732a3618a70",
+      "hash": "ee5ddecf5762fb663b69acf12249aec2e28f01db52a22892b3048bb3aa994cb8"
+    },
+    {
+      "sequence": 32,
+      "action": "tool",
+      "tool": "patch",
+      "outcome": "ok",
+      "observation_sha256": "bec4ad5c6c3a3c77f1ec1704da1f1b54bebde9613a20f1e5c9803e68d046ed52",
+      "previous": "ee5ddecf5762fb663b69acf12249aec2e28f01db52a22892b3048bb3aa994cb8",
+      "hash": "86071a2159b9fc4f1a9524f9431b5f5037bb95a74c8fc7cbe9a72876261ea632"
+    },
+    {
+      "sequence": 33,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 7638,
+      "output_tokens": 10795,
+      "cost": null,
+      "evidence_ids": [
+        "aafb7c2e1ba9c5d01e9fd3dbaf9b7bef67bead9a6e83aaaba0e21c43e6749da2"
+      ],
+      "seconds": 51.30184030000237,
+      "provider_usage": {
+        "prompt_tokens": 7638,
+        "completion_tokens": 10795,
+        "total_tokens": 18433,
+        "credits_charged": 1525,
+        "input_tokens": 7638,
+        "output_tokens": 10795,
+        "credits_debited": 1525,
+        "credits_charged_decimal": "1525.000000",
+        "credits_debited_decimal": "1525.000000"
+      },
+      "previous": "86071a2159b9fc4f1a9524f9431b5f5037bb95a74c8fc7cbe9a72876261ea632",
+      "hash": "5a85da86c2f7af257a70e7ec3db7b352155be361b4defd762854648f2f4eb035"
+    },
+    {
+      "sequence": 34,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "6fd762640a2efde5f23ba4f2880b25701a105c19da80b5ebb8de231b5658dc8b",
+      "previous": "5a85da86c2f7af257a70e7ec3db7b352155be361b4defd762854648f2f4eb035",
+      "hash": "ae96015406c6e0458c06982b23338ebd3aaa44845c2aad3a6a81da28d67bbbfd"
+    },
+    {
+      "sequence": 35,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 8323,
+      "output_tokens": 2289,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 11.55225810000411,
+      "provider_usage": {
+        "prompt_tokens": 8323,
+        "completion_tokens": 2289,
+        "total_tokens": 10612,
+        "credits_charged": 525,
+        "input_tokens": 8323,
+        "output_tokens": 2289,
+        "credits_debited": 525,
+        "credits_charged_decimal": "525.000000",
+        "credits_debited_decimal": "525.000000"
+      },
+      "previous": "ae96015406c6e0458c06982b23338ebd3aaa44845c2aad3a6a81da28d67bbbfd",
+      "hash": "25bdbcfef2e4499052bbce3bc5294537de06edb6807b066a49a7cceca0320283"
+    },
+    {
+      "sequence": 36,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "48b34f3ebf8c400c02f3afe277029211e9355cb856c8c1390cb0777668b2ea41",
+      "previous": "25bdbcfef2e4499052bbce3bc5294537de06edb6807b066a49a7cceca0320283",
+      "hash": "e14adec67467599a279c16d65ddc8834cdc34c4de47f6d1cbfe436760ffbd0c4"
+    },
+    {
+      "sequence": 37,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 8491,
+      "output_tokens": 6440,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 28.17032869999821,
+      "provider_usage": {
+        "prompt_tokens": 8491,
+        "completion_tokens": 6440,
+        "total_tokens": 14931,
+        "credits_charged": 1028,
+        "input_tokens": 8491,
+        "output_tokens": 6440,
+        "credits_debited": 1028,
+        "credits_charged_decimal": "1028.000000",
+        "credits_debited_decimal": "1028.000000"
+      },
+      "previous": "e14adec67467599a279c16d65ddc8834cdc34c4de47f6d1cbfe436760ffbd0c4",
+      "hash": "5316def9487c052630248211d62dcf4845ba41ca3a31d11f47ce40a82486299c"
+    },
+    {
+      "sequence": 38,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "0a50a929f7094276f41985450ecee4196235c62499ebf9ed334382437063283e",
+      "previous": "5316def9487c052630248211d62dcf4845ba41ca3a31d11f47ce40a82486299c",
+      "hash": "e5023367878d3e502d9a3031d491ae9c24b745280461fd38f5b3f96bcdc61439"
+    },
+    {
+      "sequence": 39,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 8572,
+      "output_tokens": 19959,
+      "cost": null,
+      "evidence_ids": [
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af"
+      ],
+      "seconds": 92.26390829999582,
+      "provider_usage": {
+        "prompt_tokens": 8572,
+        "completion_tokens": 19959,
+        "total_tokens": 28531,
+        "credits_charged": 2653,
+        "input_tokens": 8572,
+        "output_tokens": 19959,
+        "credits_debited": 2653,
+        "credits_charged_decimal": "2653.000000",
+        "credits_debited_decimal": "2653.000000"
+      },
+      "previous": "e5023367878d3e502d9a3031d491ae9c24b745280461fd38f5b3f96bcdc61439",
+      "hash": "1263ca9915fbdc888d2964d3b854cc1af9c0c4aaaabc2f01d5daa88ecc38c2cf"
+    },
+    {
+      "sequence": 40,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "82b919937f33fc13af9f5f1c8a942754fa30b86db0f19ab7f07ac71d9709f044",
+      "previous": "1263ca9915fbdc888d2964d3b854cc1af9c0c4aaaabc2f01d5daa88ecc38c2cf",
+      "hash": "5dfd9982f558ce1a851a0892e10e41850a1b398c597c6bc9587ff357f1c085c0"
+    },
+    {
+      "sequence": 41,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 8722,
+      "output_tokens": 14341,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 65.5351262999975,
+      "provider_usage": {
+        "prompt_tokens": 8722,
+        "completion_tokens": 14341,
+        "total_tokens": 23063,
+        "credits_charged": 1983,
+        "input_tokens": 8722,
+        "output_tokens": 14341,
+        "credits_debited": 1983,
+        "credits_charged_decimal": "1983.000000",
+        "credits_debited_decimal": "1983.000000"
+      },
+      "previous": "5dfd9982f558ce1a851a0892e10e41850a1b398c597c6bc9587ff357f1c085c0",
+      "hash": "0653920f857bf6336efb542c6ec0fc776d679a0452f55ad716a83b57cafcd54a"
+    },
+    {
+      "sequence": 42,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "13768b0679f1a179ac73708d0977486f1579d2d9dad5109cdf87408137391e3f",
+      "previous": "0653920f857bf6336efb542c6ec0fc776d679a0452f55ad716a83b57cafcd54a",
+      "hash": "f8ee377e1ffc4439d9a230eb92df219343ac5cd6e3ba526b925f9f0c36be6e66"
+    },
+    {
+      "sequence": 43,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 9345,
+      "output_tokens": 16774,
+      "cost": null,
+      "evidence_ids": [
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af"
+      ],
+      "seconds": 76.16843289999815,
+      "provider_usage": {
+        "prompt_tokens": 9345,
+        "completion_tokens": 16774,
+        "total_tokens": 26119,
+        "credits_charged": 2294,
+        "input_tokens": 9345,
+        "output_tokens": 16774,
+        "credits_debited": 2294,
+        "credits_charged_decimal": "2294.000000",
+        "credits_debited_decimal": "2294.000000"
+      },
+      "previous": "f8ee377e1ffc4439d9a230eb92df219343ac5cd6e3ba526b925f9f0c36be6e66",
+      "hash": "795c0c761dadbb4c3a3e6fa6726314b4f23655e362fd39835554a0770f400b2b"
+    },
+    {
+      "sequence": 44,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "ec7e797bc35ddbc3906cc44ccf2153263c3eeed2053c766a0b91d46191daae61",
+      "previous": "795c0c761dadbb4c3a3e6fa6726314b4f23655e362fd39835554a0770f400b2b",
+      "hash": "41c46a36477592dd88449a4a6eec5c708078eac6c44a42b51af1098a9945404c"
+    },
+    {
+      "sequence": 45,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 9573,
+      "output_tokens": 7745,
+      "cost": null,
+      "evidence_ids": [
+        "aafb7c2e1ba9c5d01e9fd3dbaf9b7bef67bead9a6e83aaaba0e21c43e6749da2"
+      ],
+      "seconds": 34.616133799994714,
+      "provider_usage": {
+        "prompt_tokens": 9573,
+        "completion_tokens": 7745,
+        "total_tokens": 17318,
+        "credits_charged": 1217,
+        "input_tokens": 9573,
+        "output_tokens": 7745,
+        "credits_debited": 1217,
+        "credits_charged_decimal": "1217.000000",
+        "credits_debited_decimal": "1217.000000"
+      },
+      "previous": "41c46a36477592dd88449a4a6eec5c708078eac6c44a42b51af1098a9945404c",
+      "hash": "93503d146c0bd6b9d3cc0ab7fe7d45d16a8cf6e9363afaea5be05228614c8bc9"
+    },
+    {
+      "sequence": 46,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "c7a595009eacca913694e018e9cecaee849d5997e94edb8d40325f65d32b6193",
+      "previous": "93503d146c0bd6b9d3cc0ab7fe7d45d16a8cf6e9363afaea5be05228614c8bc9",
+      "hash": "f3fb44e3ea022d00bad2919259e237f669dba6e9cabfd2350f20bd76f5b5a714"
+    },
+    {
+      "sequence": 47,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 9898,
+      "output_tokens": 14081,
+      "cost": null,
+      "evidence_ids": [],
+      "seconds": 67.94637530000182,
+      "provider_usage": {
+        "prompt_tokens": 9898,
+        "completion_tokens": 14081,
+        "total_tokens": 23979,
+        "credits_charged": 1987,
+        "input_tokens": 9898,
+        "output_tokens": 14081,
+        "credits_debited": 1987,
+        "credits_charged_decimal": "1987.000000",
+        "credits_debited_decimal": "1987.000000"
+      },
+      "previous": "f3fb44e3ea022d00bad2919259e237f669dba6e9cabfd2350f20bd76f5b5a714",
+      "hash": "85b5ee30148defc3bffc5255fa03d7febb30c89047e9a0c0b5ae4b4bcb82d285"
+    },
+    {
+      "sequence": 48,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "6965100a8d3809685b6cd79efa9a4a06959afd5081a6855a0a056bfaf6a06aab",
+      "previous": "85b5ee30148defc3bffc5255fa03d7febb30c89047e9a0c0b5ae4b4bcb82d285",
+      "hash": "25787749d7f2f2880a4ce2f2206478c0a8911809df648116449f7f95fc9d0625"
+    },
+    {
+      "sequence": 49,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "read",
+      "input_tokens": 9959,
+      "output_tokens": 29308,
+      "cost": null,
+      "evidence_ids": [
+        "616f420a42f40588099523dc1f350cced6c27acb5137b4e73690dcdb9bddab13"
+      ],
+      "seconds": 141.55371410000225,
+      "provider_usage": {
+        "prompt_tokens": 9959,
+        "completion_tokens": 29308,
+        "total_tokens": 39267,
+        "credits_charged": 3816,
+        "input_tokens": 9959,
+        "output_tokens": 29308,
+        "credits_debited": 3816,
+        "credits_charged_decimal": "3816.000000",
+        "credits_debited_decimal": "3816.000000"
+      },
+      "previous": "25787749d7f2f2880a4ce2f2206478c0a8911809df648116449f7f95fc9d0625",
+      "hash": "4ca820147c7ac3ce1230846b7db982a075e18f7fe2bc281a077293951f441084"
+    },
+    {
+      "sequence": 50,
+      "action": "tool",
+      "tool": "read",
+      "outcome": "ok",
+      "observation_sha256": "fdf732a89093263999f0e6a5b8cc4f5c0eb618582ee80c7f094304b6ec151a1a",
+      "previous": "4ca820147c7ac3ce1230846b7db982a075e18f7fe2bc281a077293951f441084",
+      "hash": "e47fa184860f9d1d1a917d3023c18e2680d546ca39d964c6399f7be29fffadd8"
+    },
+    {
+      "sequence": 51,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 95.36423639999703,
+      "input_tokens": 10093,
+      "output_tokens": 21624,
+      "details": {
+        "stage": "tool_arguments",
+        "error_type": "InvalidToolArguments",
+        "action": "patch",
+        "reason": "malformed_edits",
+        "validation_rule": "malformed_edits",
+        "rule": "Provide 1 to 8 edits with string path, old and new fields; old must be nonempty, path at most 256 characters, and old plus new at most 64000.",
+        "argument_shape": {
+          "type": "dict",
+          "fields": {
+            "edits": {
+              "type": "list",
+              "length": 1,
+              "items": [
+                {
+                  "type": "dict",
+                  "fields": {
+                    "path": {
+                      "type": "str",
+                      "length": 28
+                    },
+                    "evidence_ids": {
+                      "type": "list",
+                      "length": 2
+                    },
+                    "old": {
+                      "type": "str",
+                      "length": 367
+                    },
+                    "new": {
+                      "type": "str",
+                      "length": 832
+                    }
+                  },
+                  "unrecognized_field_count": 0
+                }
+              ]
+            }
+          },
+          "unrecognized_field_count": 0
+        },
+        "reasoning_effort": "provider_default",
+        "request_timeout_seconds": 300.0,
+        "finish_reason": "tool_calls",
+        "content_type": "NoneType",
+        "content_chars": 0,
+        "tool_call_count": 1,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 10093,
+          "completion_tokens": 21624,
+          "total_tokens": 31717,
+          "credits_charged": 2898,
+          "input_tokens": 10093,
+          "output_tokens": 21624,
+          "credits_debited": 2898,
+          "credits_charged_decimal": "2898.000000",
+          "credits_debited_decimal": "2898.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 10093,
+        "completion_tokens": 21624,
+        "total_tokens": 31717,
+        "credits_charged": 2898,
+        "input_tokens": 10093,
+        "output_tokens": 21624,
+        "credits_debited": 2898,
+        "credits_charged_decimal": "2898.000000",
+        "credits_debited_decimal": "2898.000000"
+      },
+      "previous": "e47fa184860f9d1d1a917d3023c18e2680d546ca39d964c6399f7be29fffadd8",
+      "hash": "3edb90e2ab5f177444d5db17e5df23229e30de43fb36a2f5c470a6d7f1dfab29"
+    },
+    {
+      "sequence": 52,
+      "action": "model",
+      "identity": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "action_name": "find",
+      "input_tokens": 10153,
+      "output_tokens": 16877,
+      "cost": null,
+      "evidence_ids": [
+        "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af",
+        "ace3c010d565642a30233c642bc73c86ea3d130f2ce0be44af4d5ef03964a905"
+      ],
+      "seconds": 76.76901260000159,
+      "provider_usage": {
+        "prompt_tokens": 10153,
+        "completion_tokens": 16877,
+        "total_tokens": 27030,
+        "credits_charged": 2330,
+        "input_tokens": 10153,
+        "output_tokens": 16877,
+        "credits_debited": 2330,
+        "credits_charged_decimal": "2330.000000",
+        "credits_debited_decimal": "2330.000000"
+      },
+      "previous": "3edb90e2ab5f177444d5db17e5df23229e30de43fb36a2f5c470a6d7f1dfab29",
+      "hash": "222c4b65001272538d52ef672d24d96cd5c539c4f82a979b2a848910e2c2d029"
+    },
+    {
+      "sequence": 53,
+      "action": "tool",
+      "tool": "find",
+      "outcome": "ok",
+      "observation_sha256": "093493d78642755f003cef8a3f5953a06128949bdfd90756b871bc6026d8b4a9",
+      "previous": "222c4b65001272538d52ef672d24d96cd5c539c4f82a979b2a848910e2c2d029",
+      "hash": "326ef1b516912178185a28694c34bd15189a8ae072ec46417f244624f0425319"
+    },
+    {
+      "sequence": 54,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 149.5651740999965,
+      "input_tokens": 10384,
+      "output_tokens": 32768,
+      "details": {
+        "stage": "response_choices",
+        "error_type": "ProtocolViolation",
+        "validation_rule": "truncated_response",
+        "reasoning_effort": "provider_default",
+        "request_timeout_seconds": 300.0,
+        "finish_reason": "length",
+        "content_type": "str",
+        "content_chars": 0,
+        "tool_call_count": 0,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 10384,
+          "completion_tokens": 32768,
+          "total_tokens": 43152,
+          "credits_charged": 4244,
+          "input_tokens": 10384,
+          "output_tokens": 32768,
+          "credits_debited": 4244,
+          "credits_charged_decimal": "4244.000000",
+          "credits_debited_decimal": "4244.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 10384,
+        "completion_tokens": 32768,
+        "total_tokens": 43152,
+        "credits_charged": 4244,
+        "input_tokens": 10384,
+        "output_tokens": 32768,
+        "credits_debited": 4244,
+        "credits_charged_decimal": "4244.000000",
+        "credits_debited_decimal": "4244.000000"
+      },
+      "previous": "326ef1b516912178185a28694c34bd15189a8ae072ec46417f244624f0425319",
+      "hash": "44715f75d4ef8b9916a6ac0847be5fa451ed4e79adb2c271dbb1109759f40fcf"
+    }
+  ],
+  "evidence_ids": [
+    "06fe5a663ca9f304e26ff5fa3767c518c9df71c4ecdb6186a6ccfade81dad2af",
+    "3c5e66c99e20355fca87483710bc1a4e7846450a9fd7516c55beb16f1805a34c",
+    "616f420a42f40588099523dc1f350cced6c27acb5137b4e73690dcdb9bddab13",
+    "aafb7c2e1ba9c5d01e9fd3dbaf9b7bef67bead9a6e83aaaba0e21c43e6749da2",
+    "ab4fc34365b9e374ccb4ba6b98136f6f8b8531192fd2fa69ac0778af71ae3815",
+    "ace3c010d565642a30233c642bc73c86ea3d130f2ce0be44af4d5ef03964a905",
+    "c427c10daf38548ad96bb1b62e94255bba2aae05293055a8db45afed2d8ca1bd",
+    "fba14ec7d09f0a240d3a8d05218067e36a641d12a56c311a38fa1f1a4f4709ec"
+  ],
+  "patch": "--- a/sqlglot/generators/sqlite.py\n+++ b/sqlglot/generators/sqlite.py\n@@ -338,15 +338,21 @@\n         separator = expression.args.get(\"separator\")\n         return f\"GROUP_CONCAT({distinct_sql}{self.format_args(this, separator)})\"\n \n+    def _greatest_least_sql(self, expression: exp.Expr, name: str) -> str:\n+        args = [expression.this, *expression.expressions]\n+        # SQLite's scalar MIN/MAX return NULL if any argument is NULL, while\n+        # GREATEST/LEAST ignore NULL arguments. Restore the latter semantics.\n+        return f\"COALESCE({self.func(name, *args)}, {self.format_args(*args)})\"\n+\n     def least_sql(self, expression: exp.Least) -> str:\n         if expression.expressions:\n-            return rename_func(\"MIN\")(self, expression)\n+            return self._greatest_least_sql(expression, \"MIN\")\n \n         return self.sql(expression, \"this\")\n \n     def greatest_sql(self, expression: exp.Greatest) -> str:\n         if expression.expressions:\n-            return rename_func(\"MAX\")(self, expression)\n+            return self._greatest_least_sql(expression, \"MAX\")\n \n         return self.sql(expression, \"this\")\n \n",
+  "target_fingerprint": "9f05cde3a1b2fec38351abfb24f3693b18c7659ea2953cad034304d48dd4f9ad",
+  "diff_sha256": "8b97c414dc4e6857d0a594984412e9187d1865ed7f09b4720e3461c46025c161",
+  "edits": [
+    {
+      "path": "sqlglot/generators/sqlite.py",
+      "old": "        separator = expression.args.get(\"separator\")\n        return f\"GROUP_CONCAT({distinct_sql}{self.format_args(this, separator)})\"\n\n    def least_sql(self, expression: exp.Least) -> str:\n        if expression.expressions:\n            return rename_func(\"MIN\")(self, expression)\n\n        return self.sql(expression, \"this\")\n\n    def greatest_sql(self, expression: exp.Greatest) -> str:\n        if expression.expressions:\n            return rename_func(\"MAX\")(self, expression)\n\n        return self.sql(expression, \"this\")\n\n",
+      "new": "        separator = expression.args.get(\"separator\")\n        return f\"GROUP_CONCAT({distinct_sql}{self.format_args(this, separator)})\"\n\n    def _greatest_least_sql(self, expression: exp.Expr, name: str) -> str:\n        args = [expression.this, *expression.expressions]\n        # SQLite's scalar MIN/MAX return NULL if any argument is NULL, while\n        # GREATEST/LEAST ignore NULL arguments. Restore the latter semantics.\n        return f\"COALESCE({self.func(name, *args)}, {self.format_args(*args)})\"\n\n    def least_sql(self, expression: exp.Least) -> str:\n        if expression.expressions:\n            return self._greatest_least_sql(expression, \"MIN\")\n\n        return self.sql(expression, \"this\")\n\n    def greatest_sql(self, expression: exp.Greatest) -> str:\n        if expression.expressions:\n            return self._greatest_least_sql(expression, \"MAX\")\n\n        return self.sql(expression, \"this\")\n\n"
+    }
+  ],
+  "metrics": {
+    "model_calls": 28,
+    "model_input_tokens": 188297,
+    "model_output_tokens": 234838,
+    "model_latency_seconds": 1098.586656799991,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "33842.000000",
+    "observed_sie_credits": "33842.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 0,
+    "regression_total": 13,
+    "regression_pass_rate": 0.0
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 2.4688259000031394,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 4.258153900002071,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 2.559145700004592,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 3.3848241999949096,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8315",
+  "competition_qualified": false
+}

@@ -8,5 +8,7 @@
   "editable": ["sqlglot/generators/sqlite.py"],
   "regression_modules": ["tests.dialects.test_sqlite"],
   "symptom": "DuckDB SELECT GREATEST(a,b) FROM t and SELECT LEAST(a,b) FROM t produce different NULL-containing results after SQLite translation.",
-  "qualified": false
+  "qualified": false,
+  "superseded_assertions": ["tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]", "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"],
+  "superseded_by": "https://github.com/tobymao/sqlglot/pull/8320"
 }

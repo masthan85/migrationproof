@@ -28,12 +28,16 @@ class RepositoryCase:
     regression_modules: tuple[str, ...]
     symptom: str
     qualified: bool = False
+    # Assertions that encoded the defect and that the upstream fix itself rewrote. A correct
+    # repair must break them, so only these exact subtest failures are tolerated.
+    superseded_assertions: tuple[str, ...] = ()
+    superseded_by: str = ""
 
     @classmethod
     def load(cls, path):
         value = json.loads(Path(path).read_text(encoding="utf-8"))
-        for name in ("readable", "editable", "regression_modules"):
-            value[name] = tuple(value[name])
+        for name in ("readable", "editable", "regression_modules", "superseded_assertions"):
+            value[name] = tuple(value.get(name, ()))
         case = cls(**value)
         if not re.fullmatch(r"https://github.com/[\w.-]+/[\w.-]+", case.repository):
             raise ToolRefusal("public_upstream_required")
@@ -48,7 +52,55 @@ class RepositoryCase:
             raise ToolRefusal("invalid_regression_target")
         if case.qualified:
             raise ToolRefusal("qualification_requires_external_criteria_review")
+        for assertion in case.superseded_assertions:
+            match = re.fullmatch(r"(tests\.[A-Za-z_][A-Za-z_0-9.]*) \[(.{1,200})\]", assertion)
+            if not match or not any(match.group(1).startswith(m + ".") for m in case.regression_modules):
+                raise ToolRefusal("invalid_superseded_assertion")
+        if case.superseded_assertions and not re.fullmatch(
+                r"https://github.com/[\w.-]+/[\w.-]+/pull/\d+", case.superseded_by):
+            raise ToolRefusal("superseded_assertions_require_upstream_fix_reference")
         return case
+
+
+_FAILURE_HEADER = re.compile(r"^(FAIL|ERROR): ([A-Za-z_]\w*) \(([A-Za-z_][\w.]*)\)(?: \[(.*)\])?$")
+
+
+def failed_tests(text, allowed=()):
+    """Each failing test or subtest with its first error line, as a developer running the suite sees them.
+
+    Upstream assertions that the upstream fix itself rewrote are marked allowed; errors never are.
+    The error line comes from code under test, so it is collapsed to one line and capped."""
+    entries, current = [], None
+    for line in (text or "").splitlines():
+        header = _FAILURE_HEADER.match(line)
+        if header:
+            kind, method, test_id, label = header.groups()
+            current = {"test": f"{method} [{label}]" if label else method,
+                       "allowed": kind == "FAIL" and label is not None and f"{test_id} [{label}]" in allowed}
+            entries.append(current)
+        elif current is not None and "assertion" not in current and re.match(r"\w+(?:Error|Exception)\b", line):
+            current["assertion"] = " ".join(line.split())[:240]
+    return entries[:10]
+
+
+def superseded_failures(text, allowed):
+    """The failing subtests, if every failure is an allowed superseded assertion; otherwise None."""
+    if not allowed or not text:
+        return None
+    entries = re.findall(r"^(FAIL|ERROR): [A-Za-z_]\w* \(([A-Za-z_][\w.]*)\)(?: \[(.*)\])?$", text, re.MULTILINE)
+    summary = re.search(r"^FAILED \(([^)]*)\)$", text, re.MULTILINE)
+    if not entries or not summary:
+        return None
+    counts = dict(part.strip().split("=", 1) for part in summary.group(1).split(",") if "=" in part)
+    if set(counts) - {"failures", "skipped"} or counts.get("failures") != str(len(entries)):
+        return None
+    failed = set()
+    for kind, test_id, description in entries:
+        assertion = f"{test_id} [{description}]"
+        if kind != "FAIL" or not description or assertion not in allowed:
+            return None
+        failed.add(assertion)
+    return sorted(failed)
 
 
 def _environment():
@@ -175,15 +227,19 @@ class DockerVerifier:
             translations = probe["translations"]
             contracts = {
                 "sqlglot-8541": (["SELECT MAX(a,b) FROM t", "SELECT MIN(a,b) FROM t"], "sqlite", "duckdb"),
-                "sqlglot-8315": (["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t"], "duckdb", "sqlite"),
+                # The issue concerns GREATEST/LEAST NULL semantics at any arity, so two- and three-argument
+                # forms are probed; on 3 Dec a fix that special-cased two arguments passed the two-argument probes.
+                "sqlglot-8315": (["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t",
+                                  "SELECT GREATEST(a,b,c) FROM t", "SELECT LEAST(a,b,c) FROM t"], "duckdb", "sqlite"),
                 "sqlglot-8946": (["SELECT a/b FROM t"], "sqlite", "duckdb"),
             }
             queries, source_engine, target_engine = contracts[self.case.id]
             if (code != 0 or not isinstance(translations, list) or len(translations) != len(queries)
                     or any(not isinstance(sql, str) or len(sql) > 8192 for sql in translations)):
                 raise ValueError()
-            rows = ((1,5), (7,2), (3,None), (None,1), (None,None), (-5,-2), (7,0))
-            fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER")), rows),),)
+            # Column c serves the three-argument probes; a and b are unchanged from the two-column fixture.
+            rows = ((1,5,None), (7,2,4), (3,None,9), (None,1,2), (None,None,None), (-5,-2,-9), (7,0,7))
+            fixtures = ((Table("t", (("a","INTEGER"),("b","INTEGER"),("c","INTEGER")), rows),),)
             independent = True
             diagnostic = "issue_derived_probes_passed"
             details = {"queries": [], "regression_modules": list(self.case.regression_modules)}
@@ -202,6 +258,14 @@ class DockerVerifier:
         total = int(count.group(1)) if count else 1
         regression_passed = total if regression_code == 0 and count else 0
         details["failed_test_ids"] = re.findall(r"^(?:FAIL|ERROR): ([A-Za-z_][A-Za-z_0-9.]*)", regression_text or "", re.MULTILINE)[:30]
+        if regression_code not in (None, 0):
+            details["failed_tests"] = failed_tests(regression_text, set(self.case.superseded_assertions))
+        superseded = (superseded_failures(regression_text, set(self.case.superseded_assertions))
+                      if regression_code not in (None, 0) and count else None)
+        if superseded is not None:
+            regression_passed = total
+            details["superseded_assertions_failed"] = superseded
+            details["superseded_by"] = self.case.superseded_by
         return Verification(independent and regression_passed == total, independent,
                             regression_passed, total,
                             diagnostic if regression_passed == total else "upstream_regressions_failed", details=details)

@@ -35,7 +35,8 @@ def test_truncated_reasoning_is_counted_without_logging_reasoning_text():
     report = EngineeringAgent(SIEModel(client=Client(value)), MemoryVerifier()).run({})
     assert report["error_details"]["reasoning_chars"] == len("private reasoning text")
     assert report["error_details"]["reasoning_effort"] == "provider_default"
-    assert report["metrics"]["model_output_tokens"] == 4096
+    # A reply cut off at the output limit is retried once; both calls are counted.
+    assert report["metrics"]["model_calls"] == 2 and report["metrics"]["model_output_tokens"] == 8192
     assert "private reasoning text" not in json.dumps(report)
 
 

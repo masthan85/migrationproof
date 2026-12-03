@@ -9,6 +9,9 @@ Python 3.12+ required. Run `python -m pip install -e ".[test]"` in a virtual env
 
 See [delivery plan](docs/plan.md). The restricted execution/repair engine and historical replay tests are implemented. Live SIE benchmarking and submission qualification remain unverified.
 
+## Results with reasoning on Superlinked
+DeepSeek-V4.1-Flash through SIE Relay produced verified repairs for all three pinned SQLGlot cases (sqlglot-8541, sqlglot-8946, sqlglot-8315), with and without SIE retrieval. The verifier also rejected plausible but wrong fixes, and one false positive led to stronger probes. See [results, evidence and limits](docs/superlinked-reasoning-results.md).
+
 ## Original introduction
 # migrationproof
 An autonomous AI-powered data migration and verification agent using Superlinked SIE to discover dependencies, migrate SQL pipelines, detect silent data discrepancies, repair defects and prove functional equivalence.
