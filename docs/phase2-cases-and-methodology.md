@@ -72,7 +72,7 @@ causality or general SIE benefit. Detailed values are in
 
 The official [Infer-a-Thon problem statement](https://docs.google.com/document/d/1WWQrRUKV_aTIXQmEFK6JAyJlaMu_EO0FhKWhgwlS-L8/edit?tab=t.0)
 has been reviewed; its Track 2 criteria are mapped in
-[`inferathon-status.md`](inferathon-status.md). Formal release completion requires
-the live safety/approval demonstration and CI for the feature branch. The repository-
-owner-authorized republication sentence is in README. A third SIE-reranked repair
-for #8315 remains optional.
+[`inferathon-status.md`](inferathon-status.md). The safety/approval demonstration
+and feature-branch CI have passed; final release work is PR review, presentation
+preparation and submission. The repository-owner-authorized republication sentence
+is in README. A third SIE-reranked repair for #8315 remains optional.

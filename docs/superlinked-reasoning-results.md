@@ -73,8 +73,11 @@ parser-error handling was fixed, both patches passed on replay. The latest #8315
 rerank attempt remains rejected due to its Snowflake regression; another rerank
 repair is optional for submission. This branch now limits the next decision after a
 failed repository patch to a focused patch or stop, preserving the remaining wall
-budget without exposing verifier internals. The live safety demonstration remains
-open.
+budget without exposing verifier internals. The user's live safety demonstration
+passed: the exact #8541 diff was reverified in Docker at 58/58 after explicit
+approval and applied only to a disposable checkout. Its complete refusal, approval,
+and verification reports are in
+[`safety-demo-20261203-184950/`](../benchmarks/safety-demo-20261203-184950/).
 
 Each `.json` report and matching `.diff` (when a patch was produced) is preserved in
 [`../benchmarks/`](../benchmarks/). The authoritative status and exact next commands

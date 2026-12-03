@@ -67,8 +67,9 @@ and human approval. Keep failed trials visible; do not splice them out of the st
   the current run is verified.
 - **4:00–4:40 — Safety and approval.** Trigger a harmless scripted destructive
   action attempt and show its refusal/audit event. Review the exact diff, approve it,
-  and show independent post-approval verification. Do not imply a live approval
-  exercise if only unit tests were run.
+  and show independent post-approval verification. The completed user-run proof is
+  preserved in `benchmarks/safety-demo-20261203-184950/`; distinguish this actual
+  Docker run from the separate offline control simulation.
 - **4:40–5:00 — Limitations.** State that measurements are single-case, single-run
   observations and that one retrieval comparison is not statistically conclusive.
   End with the test/CI state and the evidence index.
@@ -82,12 +83,14 @@ and human approval. Keep failed trials visible; do not splice them out of the st
   are both retained; superseded assertions are separated from the Snowflake failure.
 - [ ] Baseline reproductions, report JSON, diff files, source revisions, evaluator
   image digest and exact commands indexed and retained.
-- [ ] Current full pytest suite and GitHub CI pass for the final evidence commit;
-  record exact counts and workflow links.
+- [x] Full pytest suite and GitHub CI passed for the implementation commit;
+  [run #96](https://github.com/masthan85/migrationproof/actions/runs/47166833248)
+  passed 255 tests with no skips or failures.
 - [x] Offline restricted-tool refusal, destructive-action prevention, hash-chained
   audit event and unapproved-edit refusal demonstrated in the saved evidence.
-- [ ] Run `scripts/run-safety-demo.ps1` locally to record exact-diff approval,
-  Docker independent re-verification and application to a disposable checkout.
+- [x] User ran `scripts/run-safety-demo.ps1`: exact-diff approval, Docker
+  independent re-verification (58/58), and application to a disposable checkout
+  are recorded under `benchmarks/safety-demo-20261203-184950/`.
 - [x] README republication permission authorized by the repository owner; exact
   wording required by the official brief is included in README.md.
 - [x] SIE usage, model calls, tokens, latency and credits shown with sample sizes

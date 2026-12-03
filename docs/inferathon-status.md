@@ -14,8 +14,8 @@ This file is the authoritative status summary. Historical benchmark reports rema
 | Independent verification | Implemented. Private probes and full regression output now stay out of model feedback; only aggregate status and safe diagnostics are sent | [`case_runner.py`](../src/migrationproof/case_runner.py), [`evaluator/probe.py`](../evaluator/probe.py), `test_hidden_verifier_details_stay_out_of_model_context_but_in_report`. |
 | Verification probes | Strengthened locally: extrema arities 2–5, all 32 NULL masks over five columns, ties/duplicates/zero/mixed signs; division probes include reversed operands and a sum expression | User-run Docker replay on 3 December executed these probes against every saved proposal; outcomes are in the timestamped reports below. Docker is unavailable in this agent environment. |
 | Regression exceptions | An upstream assertion rewritten by the fix is recorded as an explicit exception, never added to the passing count; other failing assertions remain failures | [`case_runner.py`](../src/migrationproof/case_runner.py), [`test_superseded_assertions.py`](../tests/test_superseded_assertions.py). |
-| Human approval | Exact-diff review/application flow is present. Offline restrictions and unapproved-edit refusal are evidenced; live approval/reverification remains pending local Docker. | [`phase2-reproduction.md`](phase2-reproduction.md), [`run-safety-demo.ps1`](../scripts/run-safety-demo.ps1), [`safety-demo-offline-main-41822ea.json`](../benchmarks/safety-demo-offline-main-41822ea.json). |
-| Docker and live SIE | Not available in this execution environment on 3 December: Docker daemon unavailable and `SIE_API_KEY` absent | No Docker/SIE commands were counted as executed here. User runs below are required for live confirmation. |
+| Human approval | **Demonstrated locally.** User approved the exact #8541 diff; no-approval attempt was blocked; independent Docker verification passed 58/58 before application to a disposable checkout. Shared branch remained uncommitted and unpushed. | [Safety demo summary](../benchmarks/safety-demo-20261203-184950/summary.json), [approved verification](../benchmarks/safety-demo-20261203-184950/approved-apply.json), [unapproved refusal](../benchmarks/safety-demo-20261203-184950/unapproved-apply.json), [reviewed diff](../benchmarks/safety-demo-20261203-184950/reviewed-8541.diff), [offline controls](../benchmarks/safety-demo-20261203-184950/offline-controls.json). |
+| Docker and live SIE | Docker daemon and SIE key were not available to this agent. The user subsequently completed the Docker safety demonstration locally; no additional live SIE call was made. | User-run safety evidence is linked above. |
 
 ## Three SQLGlot cases
 
@@ -37,12 +37,12 @@ The official [Infer-a-Thon problem statement](https://docs.google.com/document/d
 | Use SIE for an engineering capability; retrieval is optional | **Met.** User-run strengthened replay confirms SIE-rerank source repairs for #8541 and #8946. A new #8315 SIE-rerank repair is still a project completion goal, but is not required to establish that SIE was used as an engineering capability. |
 | Use tools to search, inspect, edit, run tests, and produce a patch | **Implemented and exercised.** Saved live-agent reports show tool traces, edits and patches. The evidence is on `main` at merge commit `41822ea`; safety work is on the separate feature branch named above. |
 | Check the result with tests/build or equivalent health checks | **Met for the three demonstrated repairs.** Both #8541 and #8946 repairs and the #8315 no-retrieval repair passed strengthened hidden probes. For #8315, the upstream regression run retains two exact superseded-assertion exceptions and zero other failures; those assertions are not counted as passes. The prior #8315 rerank false positive was rejected. |
-| Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Implemented; offline tests pass.** Restricted tools, single-use exact-diff approval, destructive action refusal and audit history have test coverage. A live safety/approval demonstration remains pending. |
-| Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Partly met.** Three real source repairs have strengthened-verifier evidence; #8315's exact upstream exceptions and later Snowflake failure remain explicit. Historical comparisons are documented. Offline safety controls pass; live diff approval and Docker re-verification remain pending. |
+| Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Demonstrated.** The live #8541 diff matched its approved SHA before and after independent Docker verification (58/58); a missing-approval attempt was refused; the patch was applied only in a disposable checkout, with no shared commit or push. Offline refusal and hash-chained audit evidence is also retained. |
+| Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Engineering evidence met; presentation remains.** Three real source repairs have strengthened-verifier evidence; #8315's exact upstream exceptions and later Snowflake failure remain explicit. Historical comparisons and the live blocked/approved safety flow are documented. The final presentation/video has not yet been recorded. |
 | Publish a public repository under an accepted license and put Workflow/Input/Action/Proof at the start of README | **Met for the current repository.** GitHub serves the public repository README; local LICENSE is Apache-2.0 and README starts with the four required fields. |
 | Include Superlinked republication permission wording | **Authorized and included.** The repository owner authorized the exact required sentence, now present in the README. |
 
-The project is not yet submission-ready until the live safety/approval demonstration and final CI for the feature branch are recorded. A third successful #8315 SIE-rerank repair is desirable, but is not a release blocker: there are already three autonomous source repairs, including two strengthened-verifier-confirmed SIE-rerank repairs (#8541 and #8946). The latest #8315 rerank patch is not accepted.
+The live safety demonstration and feature-branch CI are complete. Remaining release work is final PR review, presentation/video preparation and submission upload. A third successful #8315 SIE-rerank repair is desirable, but is not a release blocker: there are already three autonomous source repairs, including two strengthened-verifier-confirmed SIE-rerank repairs (#8541 and #8946). The latest #8315 rerank patch is not accepted.
 
 ## Measured SIE results and limitations
 
@@ -78,13 +78,13 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#94](https://github.com/masthan85/migrationproof/actions/runs/47166376944) on commit `4085a6c1b6452b054d78fe50e1c88330f5147fb0` completed successfully on Windows/Python 3.12.10: **255 passed in 37.38 seconds**, 0 skipped and 0 failed. Docker is not reachable from this agent environment; no live approval action was claimed here.
+On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#96](https://github.com/masthan85/migrationproof/actions/runs/47166833248), on code commit `3480d43`, completed successfully on Windows/Python 3.12.10: **255 passed in 47.19 seconds**, 0 skipped and 0 failed. The user-run Docker approval demonstration is recorded separately below.
 
 ## Required next steps
 
-1. Run `scripts/run-safety-demo.ps1` locally with Docker Desktop, review the exact #8541 diff, and type `APPLY` only if it matches approval intent. Preserve the generated safety-demo directory.
-2. Review PR #15 and merge only after approval; the current code commit has a successful CI run.
-3. Prepare the presentation using only verified results. Do not spend the deadline on another #8315 model run unless the safety/CI work is complete and the user approves.
+1. Preserve the generated `benchmarks/safety-demo-20261203-184950/` evidence directory; it records both the refusal and approved application.
+2. Review PR #15 and merge only after approval; GitHub Actions passed on the current implementation.
+3. Prepare the presentation using only verified results. Do not spend the deadline on another #8315 model run unless the user approves.
 
 ## Recheck saved patches locally (no model calls)
 

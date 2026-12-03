@@ -1,0 +1,389 @@
+{
+  "status": "applied_with_human_approval",
+  "patch_sha256": "a87aabd67531f1b40e0774c0a3d986b3d048f7d7a7758f83318f6b460eed0ad0",
+  "reviewed_diff_sha256": "8bc290d5ce31bc6abbd5510a8f935d75691c6fa9b5a6e85304898f51ab26d4aa",
+  "verification": {
+    "passed": true,
+    "independent_passed": true,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "diagnostic": "issue_derived_probes_passed",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT MAX(a,b) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE GREATEST(a, b) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE LEAST(a, b) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MAX(a,b,c) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL THEN NULL ELSE GREATEST(a, b, c) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b,c) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL THEN NULL ELSE LEAST(a, b, c) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MAX(a,b,c,d) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL OR d IS NULL THEN NULL ELSE GREATEST(a, b, c, d) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b,c,d) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL OR d IS NULL THEN NULL ELSE LEAST(a, b, c, d) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MAX(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL OR d IS NULL OR e IS NULL THEN NULL ELSE GREATEST(a, b, c, d, e) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b,c,d,e) FROM t",
+          "target_sql": "SELECT CASE WHEN a IS NULL OR b IS NULL OR c IS NULL OR d IS NULL OR e IS NULL THEN NULL ELSE LEAST(a, b, c, d, e) END FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ],
+                [
+                  "c",
+                  "INTEGER"
+                ],
+                [
+                  "d",
+                  "INTEGER"
+                ],
+                [
+                  "e",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": true,
+              "source_count": 36,
+              "target_count": 36,
+              "missing_count": 0,
+              "extra_count": 0
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": [],
+      "regression_summary": {
+        "suite_status": "passed",
+        "tests_run": 58,
+        "suite_exit_code": 0,
+        "reported_failed_assertions": null,
+        "justified_exceptions": [],
+        "unjustified_failure_count": 0,
+        "superseded_by": null
+      }
+    },
+    "regression_suite_status": "passed",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": true
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 3.346245100008673,
+      "image": "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 5.703095100005157,
+      "image": "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "shared_branch_committed": false,
+  "shared_branch_pushed": false
+}
