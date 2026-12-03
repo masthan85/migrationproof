@@ -78,12 +78,12 @@ For the two cases with successful retrieval and no-retrieval pairs, the observed
 
 ## Test status
 
-On this feature branch, `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`); a focused rerun confirmed the same host limitation. GitHub CI for this branch is still required. Docker is not reachable from this agent environment; no live approval action was claimed here.
+On this feature branch, local `python -m pytest -q` completed with **254 passed, 1 skipped, 0 failed** (255 collected, 130.96 seconds). The skip is the Windows symlink-privilege check (`test_link_swapping_refused`). GitHub Actions run [#94](https://github.com/masthan85/migrationproof/actions/runs/47166376944) on commit `4085a6c1b6452b054d78fe50e1c88330f5147fb0` completed successfully on Windows/Python 3.12.10: **255 passed in 37.38 seconds**, 0 skipped and 0 failed. Docker is not reachable from this agent environment; no live approval action was claimed here.
 
 ## Required next steps
 
 1. Run `scripts/run-safety-demo.ps1` locally with Docker Desktop, review the exact #8541 diff, and type `APPLY` only if it matches approval intent. Preserve the generated safety-demo directory.
-2. Run the full test suite and CI on `codex/competition-safety-validation`; record the exact commit and workflow result.
+2. Review PR #15 and merge only after approval; the current code commit has a successful CI run.
 3. Prepare the presentation using only verified results. Do not spend the deadline on another #8315 model run unless the safety/CI work is complete and the user approves.
 
 ## Recheck saved patches locally (no model calls)
