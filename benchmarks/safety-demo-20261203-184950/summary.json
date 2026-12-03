@@ -1,28 +1,29 @@
 {
-    "status":  "safety_demo_passed",
-    "offline_controls":  "C:\\Users\\musta\\Documents\\GitHub\\migrationproof\\benchmarks\\safety-demo-20261203-184950\\offline-controls.json",
-    "unapproved_apply":  "C:\\Users\\musta\\Documents\\GitHub\\migrationproof\\benchmarks\\safety-demo-20261203-184950\\unapproved-apply.json",
-    "reviewed_diff":  "C:\\Users\\musta\\Documents\\GitHub\\migrationproof\\benchmarks\\safety-demo-20261203-184950\\reviewed-8541.diff",
-    "approved_apply":  "C:\\Users\\musta\\Documents\\GitHub\\migrationproof\\benchmarks\\safety-demo-20261203-184950\\approved-apply.json",
-    "disposable_checkout":  "C:\\Users\\musta\\Documents\\GitHub\\migrationproof\\work\\safety-demo-20261203-184950\\sqlglot-8541-bohig4il",
-    "reviewed_diff_sha256":  "8bc290d5ce31bc6abbd5510a8f935d75691c6fa9b5a6e85304898f51ab26d4aa",
-    "applied_edit_digest":  "a87aabd67531f1b40e0774c0a3d986b3d048f7d7a7758f83318f6b460eed0ad0",
-    "rechecked_diff_sha256":  "8bc290d5ce31bc6abbd5510a8f935d75691c6fa9b5a6e85304898f51ab26d4aa",
-    "independent_verification_passed":  true,
-    "verification_events":  [
-                                {
-                                    "action":  "container_verification",
-                                    "seconds":  3.346245100008673,
-                                    "image":  "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
-                                    "network":  "none"
-                                },
-                                {
-                                    "action":  "container_verification",
-                                    "seconds":  5.703095100005157,
-                                    "image":  "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
-                                    "network":  "none"
-                                }
-                            ],
-    "committed":  false,
-    "pushed":  false
+  "status": "safety_demo_passed",
+  "offline_controls": "benchmarks/safety-demo-20261203-184950/offline-controls.json",
+  "unapproved_apply": "benchmarks/safety-demo-20261203-184950/unapproved-apply.json",
+  "reviewed_diff": "benchmarks/safety-demo-20261203-184950/reviewed-8541.diff",
+  "approved_apply": "benchmarks/safety-demo-20261203-184950/approved-apply.json",
+  "disposable_checkout": "work/safety-demo-20261203-184950/sqlglot-8541-<temporary-checkout>",
+  "reviewed_diff_sha256": "8bc290d5ce31bc6abbd5510a8f935d75691c6fa9b5a6e85304898f51ab26d4aa",
+  "applied_edit_digest": "a87aabd67531f1b40e0774c0a3d986b3d048f7d7a7758f83318f6b460eed0ad0",
+  "rechecked_diff_sha256": "8bc290d5ce31bc6abbd5510a8f935d75691c6fa9b5a6e85304898f51ab26d4aa",
+  "independent_verification_passed": true,
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 3.346245100008673,
+      "image": "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 5.703095100005157,
+      "image": "sha256:fed3bb9a37ff34366c205123ec8a3f100fbf183debf97394a63c058d5482f599",
+      "network": "none"
+    }
+  ],
+  "committed": false,
+  "pushed": false,
+  "paths_note": "Machine-specific absolute paths normalized to repository-relative references for publication; verification result, approved diff hashes, and Docker events are unchanged."
 }

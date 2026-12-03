@@ -22,10 +22,14 @@ install the project using that same executable:
 .\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
-Default reasoning uses Superlinked with the existing SIE key. The default model
-is `zai-org/GLM-5.3-Flash:relay`; no additional API subscription is required.
-Use the same model across conditions. Do not put a real key in a command saved
-to history, a source file, this chat, or a committed report.
+This is a generic live-run operator guide. If no model is selected, the current
+application default is `zai-org/GLM-5.3-Flash:relay`; it is not the competition
+benchmark profile. The recorded competition runs use DeepSeek-V4.1-Flash through
+SIE, and the evidence-first demo commands in
+[`submission-evidence-manifest.md`](submission-evidence-manifest.md) do not call
+a model or require credentials. Do not run paid live examples below unless a new
+SIE experiment is explicitly approved. Never put a real key in command history,
+source files, this chat or a committed report.
 
 ```powershell
 $env:MIGRATIONPROOF_REASONING_PROVIDER = 'sie'
