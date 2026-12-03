@@ -96,3 +96,22 @@ def test_the_8315_case_supersedes_exactly_the_assertions_upstream_rewrote():
     loaded = RepositoryCase.load(Path("cases/repository/sqlglot-8315.json"))
     assert set(loaded.superseded_assertions) == {MIN_ASSERTION, MAX_ASSERTION}
     assert loaded.superseded_by == "https://github.com/tobymao/sqlglot/pull/8320"
+
+
+SNOWFLAKE_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [snowflake -> MIN(x, y, z)]"
+
+
+def test_failures_name_each_failing_case_with_its_error_and_say_which_are_allowed(tmp_path, monkeypatch):
+    text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION), ("FAIL", SNOWFLAKE_ASSERTION))
+    result = verifier(tmp_path, monkeypatch, text).verify()
+    assert not result.accepted
+    failed = {entry["test"]: entry for entry in result.details["failed_tests"]}
+    snowflake = failed["test_sqlite [snowflake -> MIN(x, y, z)]"]
+    assert snowflake["allowed"] is False and snowflake["assertion"] == "AssertionError: 'new' != 'old'"
+    assert failed["test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"]["allowed"] is True
+
+
+def test_an_error_is_never_marked_allowed(tmp_path, monkeypatch):
+    text = unittest_output(("ERROR", MIN_ASSERTION))
+    failed = verifier(tmp_path, monkeypatch, text).verify().details["failed_tests"]
+    assert [entry["allowed"] for entry in failed] == [False]

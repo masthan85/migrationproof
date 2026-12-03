@@ -62,6 +62,27 @@ class RepositoryCase:
         return case
 
 
+_FAILURE_HEADER = re.compile(r"^(FAIL|ERROR): ([A-Za-z_]\w*) \(([A-Za-z_][\w.]*)\)(?: \[(.*)\])?$")
+
+
+def failed_tests(text, allowed=()):
+    """Each failing test or subtest with its first error line, as a developer running the suite sees them.
+
+    Upstream assertions that the upstream fix itself rewrote are marked allowed; errors never are.
+    The error line comes from code under test, so it is collapsed to one line and capped."""
+    entries, current = [], None
+    for line in (text or "").splitlines():
+        header = _FAILURE_HEADER.match(line)
+        if header:
+            kind, method, test_id, label = header.groups()
+            current = {"test": f"{method} [{label}]" if label else method,
+                       "allowed": kind == "FAIL" and label is not None and f"{test_id} [{label}]" in allowed}
+            entries.append(current)
+        elif current is not None and "assertion" not in current and re.match(r"\w+(?:Error|Exception)\b", line):
+            current["assertion"] = " ".join(line.split())[:240]
+    return entries[:10]
+
+
 def superseded_failures(text, allowed):
     """The failing subtests, if every failure is an allowed superseded assertion; otherwise None."""
     if not allowed or not text:
@@ -233,6 +254,8 @@ class DockerVerifier:
         total = int(count.group(1)) if count else 1
         regression_passed = total if regression_code == 0 and count else 0
         details["failed_test_ids"] = re.findall(r"^(?:FAIL|ERROR): ([A-Za-z_][A-Za-z_0-9.]*)", regression_text or "", re.MULTILINE)[:30]
+        if regression_code not in (None, 0):
+            details["failed_tests"] = failed_tests(regression_text, set(self.case.superseded_assertions))
         superseded = (superseded_failures(regression_text, set(self.case.superseded_assertions))
                       if regression_code not in (None, 0) and count else None)
         if superseded is not None:

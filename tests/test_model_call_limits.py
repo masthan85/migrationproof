@@ -67,3 +67,32 @@ def test_the_call_limit_is_part_of_the_budget_contract():
         except ValueError:
             continue
         raise AssertionError(f"model_call_seconds={value} accepted")
+
+
+class CutOffThenStop:
+    """First reply spends the whole output allowance on private reasoning; the second decides."""
+    def __init__(self, cut_offs=1):
+        self.cut_offs, self.calls = cut_offs, 0
+
+    def chat_completions(self, model, messages, **kwargs):
+        self.calls += 1
+        if self.calls <= self.cut_offs:
+            return {"model": SIEModel.DEFAULT_MODEL,
+                    "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": ""}}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 32768}}
+        return response("stop", {})
+
+
+def test_a_reply_cut_off_at_the_output_limit_is_retried_once_and_its_usage_counted():
+    client = CutOffThenStop()
+    report, _ = _run(client, wall_seconds=30)
+    assert client.calls == 2 and report.get("error") != "model_request_failed"
+    retried = [a for a in report["actions"] if a["action"] == "model_failure" and a["outcome"] == "retried"]
+    assert retried and retried[0]["details"]["validation_rule"] == "truncated_response"
+    assert retried[0]["output_tokens"] == 32768
+
+
+def test_a_second_cut_off_reply_ends_the_run():
+    client = CutOffThenStop(cut_offs=2)
+    report, _ = _run(client, wall_seconds=30)
+    assert client.calls == 2 and report["error"] == "model_request_failed"

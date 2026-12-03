@@ -239,12 +239,18 @@ class EngineeringAgent:
                 return _within(limit, self.model.decide, messages, max_tokens=self.budget.max_output_tokens)
             except ModelFailure as error:
                 details = error.details or {}
-                retryable = (not isinstance(error, InvalidToolArguments) and details.get("stage") == "request"
-                             and details.get("error_type") in _RETRYABLE_REQUEST_ERRORS)
+                # A dropped or timed-out request, or a reply cut off at the output limit while the model was
+                # still reasoning, gets one more try; sampling may take a shorter path the second time.
+                retryable = not isinstance(error, InvalidToolArguments) and (
+                    (details.get("stage") == "request" and details.get("error_type") in _RETRYABLE_REQUEST_ERRORS)
+                    or details.get("validation_rule") == "truncated_response")
                 if attempt == 2 or not retryable or deadline - time.monotonic() <= 0.01:
                     raise
+                usage = details.get("reported_usage") or {}
                 history.add("model_failure", outcome="retried", seconds=time.perf_counter()-started,
-                            input_tokens=None, output_tokens=None, details=details, provider_usage={})
+                            input_tokens=usage.get("prompt_tokens", usage.get("input_tokens")),
+                            output_tokens=usage.get("completion_tokens", usage.get("output_tokens")),
+                            details=details, provider_usage=usage)
 
     def run(self, problem):
         start = time.perf_counter()
