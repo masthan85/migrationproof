@@ -34,3 +34,5 @@ Never commit API credentials. The agent runs against an isolated checkout, restr
 - [Case provenance and verifier methodology](docs/phase2-cases-and-methodology.md)
 
 The internal engineering target is 4 December 2026; the submission deadline is 7 December 2026. The official Track 2 brief has been reviewed and mapped in the [authoritative status report](docs/inferathon-status.md). Current case verification is still incomplete. No changes are merged into `main` without the user's approval. Repository-owner confirmation is still needed before adding the required Superlinked republication permission wording.
+
+Superlinked has permission to republish this project as an example.

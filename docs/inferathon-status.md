@@ -40,9 +40,9 @@ The official [Infer-a-Thon problem statement](https://docs.google.com/document/d
 | Restrict actions, require human approval before shared changes, block destructive actions, and log actions | **Implemented; offline tests pass.** Restricted tools, single-use exact-diff approval, destructive action refusal and audit history have test coverage. A live safety/approval demonstration remains pending. |
 | Demonstrate three real cases end-to-end, explain verification, show measured comparisons, and show a blocked unsafe action or uncertainty | **Partly met.** Three real source-repair runs and comparisons are recorded, but current hidden-probe replay is pending for all three; #8315 SIE rerank and a live safety demonstration are also pending. |
 | Publish a public repository under an accepted license and put Workflow/Input/Action/Proof at the start of README | **Met for the current repository.** GitHub serves the public repository README; local LICENSE is Apache-2.0 and README starts with the four required fields. |
-| Include Superlinked republication permission wording | **Pending owner confirmation.** The brief requests the exact wording `Superlinked has permission to republish this project as an example.` The user’s instruction requires owner confirmation first. It has not been added and no owner was contacted. |
+| Include Superlinked republication permission wording | **Authorized and included.** The repository owner authorized the exact required sentence, now present in the README. |
 
-The project is not yet submission-ready: strengthened verification, a successful #8315 SIE-rerank repair, current CI and the owner-confirmed republication wording remain open items.
+The project is not yet submission-ready: strengthened verification, a successful #8315 SIE-rerank repair, and current verification of all cases remain open items. GitHub CI passed for the current branch head before the README permission sentence was added; CI is rerunning for the updated commit.
 
 ## Measured SIE results and limitations
 
@@ -70,7 +70,7 @@ Final offline validation on this branch: `python -m pytest -q` completed in 132.
 3. For #8315, separate actual passing tests, two exact superseded Postgres assertions, and any other failing tests.
 4. Complete a live `sie_rerank` run for #8315 with DeepSeek, only after saved patches are checked.
 5. Demonstrate a real denied destructive action and exact-diff human approval; retain the reports.
-6. Obtain repository-owner confirmation for the exact republication permission wording before adding it or submitting.
+6. The repository owner authorized the exact republication sentence; it is now in the README. Confirm the published submission includes this README.
 7. Run final GitHub CI, record commit and workflow URLs, and prepare the presentation using only verified results.
 
 ## Recheck saved patches locally (no model calls)

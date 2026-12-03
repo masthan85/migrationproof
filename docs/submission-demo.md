@@ -85,9 +85,8 @@ and human approval. Keep failed trials visible; do not splice them out of the st
   recorded.
 - [ ] Restricted-tool refusal, destructive-action prevention, exact-diff approval,
   audit event and independent re-verification demonstrated with evidence.
-- [ ] README republication permission confirmed with the SQLGlot repository owner;
-  required Superlinked attribution/republication wording checked with the official
-  brief and authorized owner.
+- [x] README republication permission authorized by the repository owner; exact
+  wording required by the official brief is included in README.md.
 - [ ] SIE usage, model calls, tokens, latency and credits shown with sample sizes
   and limits.
 - [ ] Video uses actual run outputs only and preserves at least one failed attempt.
