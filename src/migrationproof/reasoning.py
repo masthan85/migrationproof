@@ -543,7 +543,8 @@ def function_tools(actions):
         if name == "read":
             description += " The window is limited to 200 lines; start_line and end_line are optional."
         if name == "patch":
-            description += " Each edit has exact arguments path, old, new."
+            description += (" Each edit has exact arguments path, old, new. old must appear exactly once in the"
+                            " file; several edits to one file apply in order, each to the text the previous one left.")
         tools.append({"type": "function", "function": {"name": name,
             "description": description + " Host permissions and independent verification remain authoritative.",
             "parameters": {"type": "object", "properties": properties, "required": required,

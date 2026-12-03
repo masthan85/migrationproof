@@ -93,19 +93,22 @@ class RepositoryTools:
                                   for n in sorted(self.readable)}, sort_keys=True))
 
     def apply(self, edits, *, approval=None):
-        if not 0 < len(edits) <= 8 or len({e.path for e in edits}) != len(edits):
-            raise ToolRefusal("edit_budget_or_duplicate_path")
-        prepared = []
+        if not 0 < len(edits) <= 8:
+            raise ToolRefusal("edit_budget_exceeded")
+        originals, current = {}, {}
         for edit in edits:
             if edit.path not in self.editable or len(edit.old) + len(edit.new) > 64_000 or not edit.old:
                 raise ToolRefusal("edit_not_authorized")
-            text = self.read(edit.path)
+            if edit.path not in current:
+                originals[edit.path] = current[edit.path] = self.read(edit.path)
+            # Edits to one file apply in order, each to the text the previous edit left.
+            text = current[edit.path]
             if text.count(edit.old) != 1:
                 raise ToolRefusal("edit_preimage_not_unique")
-            after = text.replace(edit.old, edit.new, 1)
-            if len(after.encode()) > 500_000:
+            current[edit.path] = text.replace(edit.old, edit.new, 1)
+            if len(current[edit.path].encode()) > 500_000:
                 raise ToolRefusal("file_budget_exceeded")
-            prepared.append((edit.path, text, after))
+        prepared = [(name, originals[name], current[name]) for name in originals]
         if self.shared:
             if self.authority is None:
                 raise ToolRefusal("explicit_human_approval_required")
