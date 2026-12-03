@@ -1,4 +1,9 @@
-# Implemented phase and limits
+# Phase 1 implementation and limits (historical)
+
+This page documents the earlier arithmetic/replay engine and its limits. It is not
+the current whole-project status. MigrationProof later added an autonomous source
+repair agent and recorded live SQLGlot source patches. See the current
+[Infer-a-thon status and evidence](inferathon-status.md).
 
 The arithmetic agent is working, with fresh spawned SQLite/DuckDB processes,
 exact typed duplicate-aware verification, one AST repair attempt, and a
@@ -13,8 +18,8 @@ metadata and file/chunk budgets. Retrieval supports lexical control and SIE
 embedding shortlist plus reranking. Evidence IDs are returned to the agent. In retrieval mode the highest-ranked
 document must name the matching registered repair rule, otherwise repair stops.
 This makes retrieval affect rule selection, without allowing retrieved text to
-execute instructions or grant tools. Rules remain deterministic; no autonomous
-reasoning model has been added. The included corpus is a small manually curated
+execute instructions or grant tools. Rules remain deterministic in this Phase 1
+snapshot. The included corpus is a small manually curated
 and attributed public-issue corpus, not a full repository index. Fixture retrieval tests do not
 establish live SIE accuracy or benefit.
 

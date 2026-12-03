@@ -124,9 +124,56 @@ def apply_reviewed(case, args, parent, budget):
             "shared_branch_committed": False, "shared_branch_pushed": False}
 
 
+def verify_proposal(case, args, parent, budget):
+    """Replay a saved repair under current probes without changing its pinned checkout."""
+    if not args.checkout or not args.image or not args.proposal:
+        raise ToolRefusal("checkout_pinned_image_and_proposal_required")
+    validate_checkout(case, args.checkout)
+    proposal_path = Path(args.proposal)
+    if proposal_path.stat().st_size > 2_000_000:
+        raise ToolRefusal("proposal_budget_exceeded")
+    proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+    if (proposal.get("status") != "verified_repair" or proposal.get("revision") != case.revision or
+            proposal.get("repository") != case.repository or proposal.get("issue") != case.issue):
+        raise ToolRefusal("only_verified_matching_case_proposals_allowed")
+    if not isinstance(proposal.get("patch"), str) or not proposal["patch"]:
+        raise ToolRefusal("proposal_patch_required")
+    if proposal.get("diff_sha256") != digest(proposal["patch"]):
+        raise ToolRefusal("proposal_diff_digest_mismatch")
+    original = RepositoryTools(args.checkout, readable=case.readable, editable=case.editable)
+    if proposal.get("target_fingerprint") != original.initial_fingerprint:
+        raise ToolRefusal("proposal_target_fingerprint_mismatch")
+
+    root = isolated_copy(args.checkout, parent, _runtime_paths(args.checkout))
+    isolated = RepositoryTools(root, readable=case.readable, editable=case.editable)
+    if isolated.initial_fingerprint != original.initial_fingerprint:
+        raise ToolRefusal("proposal_target_fingerprint_mismatch")
+    verifier = DockerVerifier(root, args.evaluator, case, args.image)
+    verifier.set_deadline(time.monotonic() + budget.wall_seconds)
+    baseline = verifier.verify()
+    edits_data = proposal.get("edits")
+    if not isinstance(edits_data, list) or not edits_data:
+        raise ToolRefusal("proposal_edits_required")
+    isolated.apply([Edit(**edit) for edit in edits_data])
+    if isolated.diff() != proposal["patch"]:
+        raise ToolRefusal("proposal_edits_do_not_match_diff")
+    verification = verifier.verify()
+    baseline_reproduced = baseline.available is True and baseline.independent_passed is False
+    accepted = baseline_reproduced and verification.accepted
+    return {
+        "status": "verified_repair" if accepted else "unverified_proposal",
+        "case": case.id, "repository": case.repository, "issue": case.issue, "revision": case.revision,
+        "proposal_diff_sha256": digest(proposal["patch"]),
+        "baseline_reproduced": baseline_reproduced,
+        "baseline": asdict(baseline), "verification": asdict(verification),
+        "patch": proposal["patch"], "pinned_checkout_modified": False,
+        "verification_events": list(verifier.events),
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "probe-repository", "evaluate-sql", "evaluate-repository", "index", "apply-reviewed"])
+    parser.add_argument("command", choices=["prepare", "run-sql", "run-repository", "probe-repository", "evaluate-sql", "evaluate-repository", "index", "verify-proposal", "apply-reviewed"])
     parser.add_argument("--output", required=True)
     parser.add_argument("--case")
     parser.add_argument("--checkout")
@@ -178,11 +225,13 @@ def main(argv=None):
                              max_output_tokens=args.output_tokens, wall_seconds=args.wall_seconds)
         parent = Path(args.workspace)
         parent.mkdir(parents=True, exist_ok=True)
-        if args.command in {"prepare", "index", "run-repository", "probe-repository", "evaluate-repository", "apply-reviewed"}:
+        if args.command in {"prepare", "index", "run-repository", "probe-repository", "evaluate-repository", "verify-proposal", "apply-reviewed"}:
             if not args.case:
                 raise ToolRefusal("case_manifest_required")
             case = RepositoryCase.load(args.case)
-        if args.command == "apply-reviewed":
+        if args.command == "verify-proposal":
+            result = verify_proposal(case, args, parent, budget)
+        elif args.command == "apply-reviewed":
             result = apply_reviewed(case, args, parent, budget)
         elif args.command == "prepare":
             checkout = prepare(case, parent)

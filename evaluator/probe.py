@@ -10,12 +10,18 @@ import sqlglot
 
 def verify(case):
     if case == "sqlglot-8541":
-        queries, read, write = ["SELECT MAX(a,b) FROM t", "SELECT MIN(a,b) FROM t"], "sqlite", "duckdb"
+        names = ("a", "b", "c", "d", "e")
+        queries = [f"SELECT {fn}({','.join(names[:arity])}) FROM t"
+                   for arity in range(2, 6) for fn in ("MAX", "MIN")]
+        read, write = "sqlite", "duckdb"
     elif case == "sqlglot-8315":
-        queries, read, write = ["SELECT GREATEST(a,b) FROM t", "SELECT LEAST(a,b) FROM t",
-                                "SELECT GREATEST(a,b,c) FROM t", "SELECT LEAST(a,b,c) FROM t"], "duckdb", "sqlite"
+        names = ("a", "b", "c", "d", "e")
+        queries = [f"SELECT {fn}({','.join(names[:arity])}) FROM t"
+                   for arity in range(2, 6) for fn in ("GREATEST", "LEAST")]
+        read, write = "duckdb", "sqlite"
     elif case == "sqlglot-8946":
-        queries, read, write = ["SELECT a/b FROM t"], "sqlite", "duckdb"
+        queries, read, write = ["SELECT a/b FROM t", "SELECT b/a FROM t",
+                                "SELECT (a+b)/b FROM t"], "sqlite", "duckdb"
     else:
         raise ValueError("Unregistered probe")
     output = []
@@ -24,7 +30,7 @@ def verify(case):
         if case == "sqlglot-8946":
             from sqlglot.optimizer.annotate_types import annotate_types
             from sqlglot.optimizer.qualify import qualify
-            schema = {"t": {"a": "INT", "b": "INT"}}
+            schema = {"t": {"a": "INT", "b": "INT", "c": "INT", "d": "INT", "e": "INT"}}
             tree = annotate_types(qualify(tree, schema=schema, dialect=read), schema=schema, dialect=read)
         output.append(tree.sql(write))
     # This process contains untrusted upstream code. It emits candidate SQL only;

@@ -31,12 +31,14 @@ def test_failed_initial_retrieval_does_not_spend_model_calls():
     assert "sensitive" not in json.dumps(report)
 
 
-def test_real_failure_context_reaches_model_but_not_audit():
+def test_private_verification_sql_stays_out_of_model_context_and_actions():
     model = ScriptedModel([Decision("stop")])
     report = EngineeringAgent(model, SQLVerifier("SELECT 5/2", "SELECT 5/2")).run({})
     detail = report["baseline"]["details"]
     assert detail["source_sql"] == "SELECT 5/2" and detail["checks"][0]["missing_count"] == 1
-    assert "SELECT 5/2" in model.calls[0][-1]["content"]
+    assert "typed_results_differ" in model.calls[0][-1]["content"]
+    assert "SELECT 5/2" not in model.calls[0][-1]["content"]
+    assert "SELECT 5/2" in json.dumps(report["baseline"]["details"])
     assert "SELECT 5/2" not in json.dumps(report["actions"])
 
 

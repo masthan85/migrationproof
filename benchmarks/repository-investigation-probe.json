@@ -1,0 +1,224 @@
+{
+  "status": "unresolved",
+  "model": "zai-org/GLM-5.3-Flash:relay",
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "diagnostic": "typed_results_differ",
+    "available": true,
+    "details": {
+      "queries": [
+        {
+          "source_sql": "SELECT MAX(a,b) FROM t",
+          "target_sql": "SELECT MAX(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        },
+        {
+          "source_sql": "SELECT MIN(a,b) FROM t",
+          "target_sql": "SELECT MIN(a, b) FROM t",
+          "source_engine": "sqlite",
+          "target_engine": "duckdb",
+          "schema": [
+            {
+              "table": "t",
+              "columns": [
+                [
+                  "a",
+                  "INTEGER"
+                ],
+                [
+                  "b",
+                  "INTEGER"
+                ]
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "passed": false,
+              "source_count": 7,
+              "target_count": 1,
+              "missing_count": 7,
+              "extra_count": 1
+            }
+          ]
+        }
+      ],
+      "regression_modules": [
+        "tests.dialects.test_sqlite",
+        "tests.dialects.test_duckdb"
+      ],
+      "failed_test_ids": []
+    }
+  },
+  "problem_sha256": "6c1a50670b0f9efde15dd6e5a2cd347af1988ec93de8da2a30df123f136aef98",
+  "model_settings": {
+    "provider": "sie",
+    "reasoning_effort": "provider_default"
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "duckdb": "2.0.1",
+    "sqlglot": "30.36.0"
+  },
+  "error": "model_request_failed",
+  "error_details": {
+    "stage": "response_choices",
+    "error_type": "ValueError",
+    "reasoning_effort": "provider_default",
+    "finish_reason": "length",
+    "content_type": "str",
+    "content_chars": 0,
+    "tool_call_count": 0,
+    "reasoning_chars": 0,
+    "reported_usage": {
+      "prompt_tokens": 1284,
+      "completion_tokens": 4096,
+      "total_tokens": 5380,
+      "credits_charged": 225,
+      "input_tokens": 1284,
+      "output_tokens": 4096,
+      "credits_debited": 225,
+      "credits_charged_decimal": "225.000000",
+      "credits_debited_decimal": "225.000000"
+    }
+  },
+  "attempts": 0,
+  "seconds": 48.08553030001349,
+  "source_inspected": false,
+  "usage": {
+    "input_tokens": 1284,
+    "output_tokens": 4096,
+    "complete": true
+  },
+  "actions": [
+    {
+      "sequence": 0,
+      "action": "baseline",
+      "verification": {
+        "passed": false,
+        "independent_passed": false,
+        "regression_passed": 58,
+        "regression_total": 58,
+        "diagnostic": "typed_results_differ",
+        "available": true
+      },
+      "details_sha256": "a5c4d19b8031957a25c25886a9e50889afef71a1f7a74a18b2dc7a41a8d39f17",
+      "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c"
+    },
+    {
+      "sequence": 1,
+      "action": "model_failure",
+      "outcome": "refused",
+      "seconds": 27.070074799994472,
+      "input_tokens": 1284,
+      "output_tokens": 4096,
+      "details": {
+        "stage": "response_choices",
+        "error_type": "ValueError",
+        "reasoning_effort": "provider_default",
+        "finish_reason": "length",
+        "content_type": "str",
+        "content_chars": 0,
+        "tool_call_count": 0,
+        "reasoning_chars": 0,
+        "reported_usage": {
+          "prompt_tokens": 1284,
+          "completion_tokens": 4096,
+          "total_tokens": 5380,
+          "credits_charged": 225,
+          "input_tokens": 1284,
+          "output_tokens": 4096,
+          "credits_debited": 225,
+          "credits_charged_decimal": "225.000000",
+          "credits_debited_decimal": "225.000000"
+        }
+      },
+      "provider_usage": {
+        "prompt_tokens": 1284,
+        "completion_tokens": 4096,
+        "total_tokens": 5380,
+        "credits_charged": 225,
+        "input_tokens": 1284,
+        "output_tokens": 4096,
+        "credits_debited": 225,
+        "credits_charged_decimal": "225.000000",
+        "credits_debited_decimal": "225.000000"
+      },
+      "previous": "a7601b4b635c2c5d64124874d0b40f4ff35a39b18f125b4c4eea548c2dac145c",
+      "hash": "05736d43ff2e70a817e75879d671674f82dc51b362680a31f710723c5cf54065"
+    }
+  ],
+  "evidence_ids": [],
+  "patch": "",
+  "target_fingerprint": "194028f080e02c1fb8bc882fdb1caa1697bfa04faa6c0287e04e132293cfb2c3",
+  "edits": [],
+  "metrics": {
+    "model_calls": 1,
+    "model_input_tokens": 1284,
+    "model_output_tokens": 4096,
+    "model_latency_seconds": 27.070074799994472,
+    "retrieval_provider_calls": 0,
+    "retrieval_input_tokens": 0,
+    "retrieval_latency_seconds": 0,
+    "sie_credits": "225.000000",
+    "observed_sie_credits": "225.000000",
+    "credits_complete": true,
+    "provider_reported_cost": null,
+    "cost_currency": null,
+    "cost_usd": null,
+    "regression_passed": 58,
+    "regression_total": 58,
+    "regression_pass_rate": 1.0
+  },
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 6.62281780000194,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 10.81035869999323,
+      "image": "sha256:202c29f5432e4b806e84157be23827e85599ef88670fc5c8a73cb472279e2d6c",
+      "network": "none"
+    }
+  ],
+  "repository": "https://github.com/tobymao/sqlglot",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "licence": "MIT",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "competition_qualified": false,
+  "agent_status": "unresolved",
+  "probe_only": true
+}

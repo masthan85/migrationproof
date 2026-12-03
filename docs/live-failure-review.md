@@ -1,4 +1,8 @@
-# Review of reported live failures before merging PR 9
+# Historical review of reported live failures before merging PR 9
+
+This report is a 1 December snapshot. Later commits added DeepSeek runs and source
+repairs; use [inferathon-status.md](inferathon-status.md) for current results. Keep
+the diagnosis below as failure history rather than current status.
 
 Reviewed 1 December 2026 against the screenshots in the chat, saved local benchmark
 reports, and the implementation. No credentialed generation was performed during

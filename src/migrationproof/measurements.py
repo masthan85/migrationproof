@@ -48,4 +48,7 @@ def summarize(report):
     total, passed = verification.get("regression_total"), verification.get("regression_passed")
     result["regression_passed"], result["regression_total"] = passed, total
     result["regression_pass_rate"] = passed / total if total and passed is not None else None
+    result["regression_suite_status"] = verification.get("regression_suite_status", "not_reported")
+    result["regression_failure_count"] = verification.get("regression_failures", 0)
+    result["regression_exception_count"] = len(verification.get("regression_exceptions", []))
     return result
