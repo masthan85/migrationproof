@@ -43,7 +43,7 @@ To replay the saved repairs or run the safety demonstration, start Docker Deskto
 | Replay the saved repairs under the current verifier | `.\scripts\verify-saved-repairs.ps1` | Docker |
 | Watch an unsafe change get blocked, then approve the exact diff | `.\scripts\run-safety-demo.ps1` | Docker |
 | Run the agent on a case | `.\scripts\run-case.ps1 -Case sqlglot-8541 -Reasoner deepseek -Mode sie_rerank` | Docker, `SIE_API_KEY` |
-| Repair a single SQL statement with the original engine | `python -m migrationproof --sql "SELECT 5 / 2" --output work/single.json` | Python |
+| Repair a single SQL statement with the original engine | `python -m migrationproof --sql "SELECT 5 / 2" --output single.json` | Python |
 
 The repository journeys are tested on Windows with Docker Desktop. Two defects currently stop them on Linux and macOS; workarounds are in [operations](docs/operations.md#platform-support).
 

@@ -132,6 +132,7 @@ The underlying command is `python -m migrationproof.phase2 run-repository` with 
 ### 6. The SQL-level engine (offline)
 
 ```powershell
+New-Item -ItemType Directory -Force work | Out-Null   # Linux or macOS: mkdir -p work
 python -m migrationproof --sql "SELECT 5 / 2" --output work/single.json --audit work/single-audit.jsonl
 python -m migrationproof --benchmark --output work/division-benchmark.json
 python -m migrationproof.replay --mode none --output work/replay-none.json
@@ -140,7 +141,7 @@ python -m migrationproof.upstream
 python -m migrationproof.phase2 run-sql --mode deterministic --problem cases/reasoning-division.json --output work/run-sql.json
 ```
 
-`replay --mode sie` and `run-sql` without `--mode deterministic` need SIE credentials.
+These commands do not create their output folder, hence the first line. `replay --mode sie` and `run-sql` without `--mode deterministic` need SIE credentials.
 
 ## Outputs and housekeeping
 
