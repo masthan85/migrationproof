@@ -1,0 +1,16 @@
+$ python -m migrationproof.evidence
+-             passed                   independent=True  regression=1/1     audit=valid  diff=none saved benchmarks/20261202-234045-contract-deepseek.json
+sqlglot-8541  verified_repair          independent=True  regression=58/58   audit=valid  diff=matches    benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json
+sqlglot-8315  unresolved               independent=None  regression=None    audit=valid  diff=none saved benchmarks/20261202-234723-sqlglot-8315-deepseek-sie_rerank.json
+sqlglot-8946  verified_repair          independent=True  regression=51/51   audit=valid  diff=matches    benchmarks/20261202-235135-sqlglot-8946-deepseek-sie_rerank.json
+sqlglot-8541  verified_repair          independent=True  regression=58/58   audit=valid  diff=matches    benchmarks/20261202-235531-sqlglot-8541-deepseek-none.json
+sqlglot-8315  unresolved               independent=True  regression=0/13    audit=valid  diff=matches    benchmarks/20261203-000538-sqlglot-8315-deepseek-sie_rerank.json
+sqlglot-8315  unresolved               independent=True  regression=0/13    audit=valid  diff=matches    benchmarks/20261203-002112-sqlglot-8315-deepseek-none.json
+sqlglot-8946  verified_repair          independent=True  regression=51/51   audit=valid  diff=matches    benchmarks/20261203-004109-sqlglot-8946-deepseek-none.json
+sqlglot-8315  verified_repair          independent=True  regression=13/13   audit=valid  diff=matches    benchmarks/20261203-004805-sqlglot-8315-deepseek-sie_rerank.json
+sqlglot-8315  verified_repair          independent=True  regression=13/13   audit=valid  diff=matches    benchmarks/20261203-005117-sqlglot-8315-deepseek-none.json
+sqlglot-8315  unresolved               independent=True  regression=0/13    audit=valid  diff=matches    benchmarks/20261203-074423-sqlglot-8315-deepseek-sie_rerank.json
+sqlglot-8315  unresolved               independent=True  regression=None/13 audit=valid  diff=matches    benchmarks/20261203-155750-final-sqlglot-8315-deepseek-sie_rerank.json
+
+12 reports checked; 12 consistent; 0 with problems.
+exit=0

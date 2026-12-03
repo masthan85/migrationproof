@@ -1,0 +1,109 @@
+{
+  "kind": "historical_generated_sql_replay",
+  "qualifying_real_cases": 0,
+  "retrieval": "lexical",
+  "cases": [
+    {
+      "query_sha256": "e8cf447ce98b401a53dcbf6d1133fec516a28fefdf04d284afaa1f570bfce05d",
+      "translated_sql": "SELECT MAX(a, b) FROM t",
+      "attempts": 0,
+      "evidence": [
+        {
+          "id": "sqlite_division",
+          "source": "https://github.com/tobymao/sqlglot/issues/8946",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "sqlite_division"
+        },
+        {
+          "id": "null_extrema",
+          "source": "https://github.com/tobymao/sqlglot/issues/8315",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "null_extrema"
+        }
+      ],
+      "status": "unresolved",
+      "baseline": {
+        "passed": false,
+        "source_count": 3,
+        "target_count": 1,
+        "missing_count": 3,
+        "extra_count": 1
+      },
+      "error": "no_matching_retrieved_rule",
+      "issue": 8541,
+      "seconds": 0.35190172400007214
+    },
+    {
+      "query_sha256": "c7f7d22eadd71a5063dafab41c3b9f953c831c36e91ab5fa4eb68f7920f3785b",
+      "translated_sql": "SELECT MAX(a, b) AS hi, MIN(a, b) AS lo FROM t",
+      "attempts": 0,
+      "evidence": [
+        {
+          "id": "sqlite_division",
+          "source": "https://github.com/tobymao/sqlglot/issues/8946",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "sqlite_division"
+        },
+        {
+          "id": "null_extrema",
+          "source": "https://github.com/tobymao/sqlglot/issues/8315",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "null_extrema"
+        }
+      ],
+      "status": "unresolved",
+      "baseline": {
+        "passed": false,
+        "source_count": 1,
+        "target_count": 1,
+        "missing_count": 1,
+        "extra_count": 1
+      },
+      "error": "no_matching_retrieved_rule",
+      "issue": 8315,
+      "seconds": 0.315973189000033
+    },
+    {
+      "query_sha256": "99e9bc46f3806413fe1e7ae65188513b88800dc36b42fb6c3e1d9a2f3312d928",
+      "translated_sql": "SELECT CAST(\"t\".\"a\" / \"t\".\"b\" AS BIGINT) AS \"_col_0\" FROM \"t\" AS \"t\"",
+      "attempts": 1,
+      "evidence": [
+        {
+          "id": "sqlite_division",
+          "source": "https://github.com/tobymao/sqlglot/issues/8946",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "sqlite_division"
+        },
+        {
+          "id": "null_extrema",
+          "source": "https://github.com/tobymao/sqlglot/issues/8315",
+          "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+          "mode": "lexical",
+          "rule": "null_extrema"
+        }
+      ],
+      "status": "repaired",
+      "baseline": {
+        "passed": false,
+        "error": "execution_error"
+      },
+      "repaired_sql": "SELECT a // NULLIF(b, 0) FROM t",
+      "verification": {
+        "passed": true,
+        "source_count": 1,
+        "target_count": 1,
+        "missing_count": 0,
+        "extra_count": 0
+      },
+      "issue": 8946,
+      "seconds": 0.4517877060000046
+    }
+  ],
+  "tokens": null,
+  "reasoning_model": null
+}

@@ -1,0 +1,51 @@
+{
+  "status": "unverified_proposal",
+  "case": "sqlglot-8541",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8541",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "proposal_diff_sha256": "3d8be5183b2351d83d3e6b240d55991eadd74fa34c2224a8d3cfe5f86e641164",
+  "baseline_reproduced": true,
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 0,
+    "regression_total": 1,
+    "diagnostic": "invalid_independent_probe_output",
+    "available": true,
+    "details": {},
+    "regression_suite_status": "not_reported",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": null
+  },
+  "verification": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 0,
+    "regression_total": 1,
+    "diagnostic": "invalid_independent_probe_output",
+    "available": true,
+    "details": {},
+    "regression_suite_status": "not_reported",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": null
+  },
+  "patch": "--- a/sqlglot/generators/duckdb.py\n+++ b/sqlglot/generators/duckdb.py\n@@ -2629,6 +2629,20 @@\n     def least_sql(self, expression: exp.Least) -> str:\n         return self._greatest_least_sql(expression)\n \n+    def max_sql(self, expression: exp.Max) -> str:\n+        if expression.expressions:\n+            return self._greatest_least_sql(\n+                exp.Greatest(this=expression.this, expressions=expression.expressions)\n+            )\n+        return self.function_fallback_sql(expression)\n+\n+    def min_sql(self, expression: exp.Min) -> str:\n+        if expression.expressions:\n+            return self._greatest_least_sql(\n+                exp.Least(this=expression.this, expressions=expression.expressions)\n+            )\n+        return self.function_fallback_sql(expression)\n+\n     def lambda_sql(self, expression: exp.Lambda, arrow_sep: str = \"->\", wrap: bool = True) -> str:\n         if expression.args.get(\"colon\"):\n             prefix = \"LAMBDA \"\n",
+  "pinned_checkout_modified": false,
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 0.28225726100004067,
+      "image": "sha256:3c429f168b40cbd0099e909ad186ce3071b7dd255b217afc845d405811af2b0e",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 0.2844163040000467,
+      "image": "sha256:3c429f168b40cbd0099e909ad186ce3071b7dd255b217afc845d405811af2b0e",
+      "network": "none"
+    }
+  ]
+}

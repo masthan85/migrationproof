@@ -1,0 +1,22 @@
+{
+  "query_sha256": "32b49e39b84b5034408a1b82df3d60c2c62011d6a5fd093a02da1c4f61abcf7d",
+  "translated_sql": "SELECT 5 / NULLIF(2, 0)",
+  "attempts": 1,
+  "evidence": [],
+  "status": "repaired",
+  "baseline": {
+    "passed": false,
+    "source_count": 1,
+    "target_count": 1,
+    "missing_count": 1,
+    "extra_count": 1
+  },
+  "repaired_sql": "SELECT 5 // NULLIF(2, 0)",
+  "verification": {
+    "passed": true,
+    "source_count": 1,
+    "target_count": 1,
+    "missing_count": 0,
+    "extra_count": 0
+  }
+}

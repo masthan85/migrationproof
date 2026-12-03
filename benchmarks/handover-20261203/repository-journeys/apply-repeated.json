@@ -1,0 +1,6 @@
+{
+  "status": "blocked",
+  "error_type": "ToolRefusal",
+  "diagnostic": "checkout_must_be_clean_and_pinned",
+  "competition_qualified": false
+}

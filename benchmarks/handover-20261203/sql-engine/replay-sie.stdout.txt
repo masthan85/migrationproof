@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/claude/verify-main/src/migrationproof/replay.py", line 37, in <module>
+    retriever = Search(chunks, Retrieval() if args.mode == "sie" else None, mode=args.mode)
+                               ^^^^^^^^^^^
+  File "/home/claude/verify-main/src/migrationproof/sie.py", line 18, in __init__
+    self.client = SIEClient(api_key=os.environ["SIE_API_KEY"],
+                                    ~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<frozen os>", line 685, in __getitem__
+KeyError: 'SIE_API_KEY'

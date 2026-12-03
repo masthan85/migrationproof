@@ -1,0 +1,6 @@
+{
+  "status": "blocked",
+  "error_type": "ToolRefusal",
+  "diagnostic": "reviewed_diff_digest_mismatch",
+  "competition_qualified": false
+}
