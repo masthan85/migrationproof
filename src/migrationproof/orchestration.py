@@ -299,6 +299,7 @@ class EngineeringAgent:
         investigation_steps = 0
         source_version = 0
         repair_required = False
+        repair_reason = None
         totals = {"input_tokens": 0, "output_tokens": 0}
         missing_usage = False
         baseline = self.verifier.verify()
@@ -347,9 +348,16 @@ class EngineeringAgent:
                             "Source inspection completed. Propose an evidence-based patch when ready; "
                             "use different investigation actions only when more evidence is needed, or stop.")
                         if repair_required:
-                            step_task["next_step_guidance"] = (
-                                "Investigation repeated without new evidence. Use the existing observations "
-                                "to propose a small patch now, or stop if the evidence is insufficient.")
+                            if repair_reason == "verification_failed":
+                                step_task["next_step_guidance"] = (
+                                    "The independent verifier rejected the latest candidate. Use only the "
+                                    "aggregate diagnostic and already inspected source to propose one focused "
+                                    "corrective patch, or stop if the diagnosis is uncertain. Do not repeat "
+                                    "investigation or request hidden test details.")
+                            else:
+                                step_task["next_step_guidance"] = (
+                                    "Investigation repeated without new evidence. Use the existing observations "
+                                    "to propose a small patch now, or stop if the evidence is insufficient.")
                             step_task["allowed_actions"] = ["patch", "stop"]
                         elif investigation_steps >= 5:
                             step_task["next_step_guidance"] += (
@@ -485,6 +493,7 @@ class EngineeringAgent:
                             observation["patch_sha256"] = self.repository.apply(edits)
                             source_version += 1
                             repair_required = False
+                            repair_reason = None
                             changed = True
                         elif decision.action == "verify":
                             if args or not changed:
@@ -504,6 +513,12 @@ class EngineeringAgent:
                                 report["status"] = "verified_repair"
                                 if candidate is not None:
                                     report["candidate_sql"] = candidate
+                            elif (decision.action == "patch" and self.action_scope == "repository"
+                                  and verified.available and attempts < self.budget.max_attempts):
+                                repair_required = True
+                                repair_reason = "verification_failed"
+                                history.add("phase_transition", phase="patch_or_stop",
+                                            reason="candidate_verification_failed", attempt=attempts)
                         history.add("tool", tool=decision.action, outcome="ok",
                                     observation_sha256=digest(json.dumps(observation, sort_keys=True)))
                     except Exception as error:
@@ -531,6 +546,7 @@ class EngineeringAgent:
                                     and decision.action in {"read", "find", "search"}
                                     and "error" not in observation):
                                 repair_required = True
+                                repair_reason = "repeated_investigation"
                                 history.add("phase_transition", phase="patch_or_stop",
                                             reason="identical_investigation_repeated", tool=decision.action)
                             observations.append({"warning": "identical_investigation_repeated",

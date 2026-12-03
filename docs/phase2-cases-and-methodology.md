@@ -43,8 +43,10 @@ model receives only aggregate statuses and safe diagnostics; detailed SQL, schem
 fixture values and individual regression assertions remain in the human report.
 Offline tests verify these protections. User-run Docker replays verified both #8541
 and #8946 patches and the #8315 no-retrieval patch. The old #8315 rerank false
-positive was rejected by the strengthened probes. A successful new #8315 SIE-rerank
-source repair remains pending.
+positive was rejected by the strengthened probes. The latest #8315 SIE-rerank run
+passed all eight independent queries but failed one unrelated Snowflake SQL
+generation regression; the patch remains unaccepted. A third successful reranked
+repair is desirable but is not required for the competition release.
 
 ## Upstream regression accounting
 
@@ -70,7 +72,7 @@ causality or general SIE benefit. Detailed values are in
 
 The official [Infer-a-Thon problem statement](https://docs.google.com/document/d/1WWQrRUKV_aTIXQmEFK6JAyJlaMu_EO0FhKWhgwlS-L8/edit?tab=t.0)
 has been reviewed; its Track 2 criteria are mapped in
-[`inferathon-status.md`](inferathon-status.md). Formal completion still requires a
-successful #8315 SIE-rerank repair and a live safety demonstration. The repository-
-owner-authorized republication sentence is in README, and CI has passed for the
-latest code as of this status snapshot.
+[`inferathon-status.md`](inferathon-status.md). Formal release completion requires
+the live safety/approval demonstration and CI for the feature branch. The repository-
+owner-authorized republication sentence is in README. A third SIE-reranked repair
+for #8315 remains optional.
