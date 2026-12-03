@@ -15,7 +15,7 @@ def _report(tmp_path, name="20261203-000000-sqlglot-8541-deepseek-none", patch="
     path = tmp_path / f"{name}.json"
     path.write_text(json.dumps(report), encoding="utf-8")
     if diff is not None:
-        (tmp_path / f"{name}.diff").write_text(diff, encoding="utf-8")
+        (tmp_path / f"{name}.diff").write_bytes(diff.encode("utf-8"))
     return path
 
 
