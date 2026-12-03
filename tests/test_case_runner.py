@@ -1,5 +1,4 @@
-"""Regression assertions that encoded the defect, and that upstream itself rewrote in its fix,
-must not make a correct repair unverifiable. Everything else in the suite must still pass."""
+"""Repository cases, the Docker verifier and upstream regression accounting."""
 import json
 from pathlib import Path
 
@@ -7,6 +6,90 @@ import pytest
 
 from migrationproof.case_runner import DockerVerifier, RepositoryCase
 from migrationproof.repository_tools import ToolRefusal
+
+
+# Case manifests and the fail-closed Docker verifier.
+
+
+def case_8541():
+    return RepositoryCase("sqlglot-8541", "https://github.com/tobymao/sqlglot", "a"*40,
+                          "MIT", "https://github.com/tobymao/sqlglot/issues/8541",
+                          ("sqlglot/source.py",), ("sqlglot/source.py",),
+                          ("tests.dialects.test_sqlite",), "Migration returns wrong values")
+
+
+def test_unpinned_container_image_refused(tmp_path):
+    with pytest.raises(ToolRefusal):
+        DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "python:latest")
+
+
+def test_container_failure_is_unverified(tmp_path, monkeypatch):
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:"+"a"*64)
+    monkeypatch.setattr(verifier, "_run", lambda command: (None, "daemon unavailable"))
+    result = verifier.verify()
+    assert not result.accepted and not result.independent_passed
+
+
+def test_untrusted_process_assertion_is_not_proof(tmp_path, monkeypatch):
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:"+"a"*64)
+    monkeypatch.setattr(verifier, "_run", lambda command: (0, json.dumps({"passed": True})))
+    result = verifier.verify()
+    assert not result.accepted
+
+
+def test_repository_verifier_disallows_sql_bypass(tmp_path):
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:"+"a"*64)
+    with pytest.raises(ToolRefusal):
+        verifier.verify("SELECT 1")
+
+
+def test_sandbox_command_has_resource_limits_and_no_keys(tmp_path, monkeypatch):
+    import io
+    import migrationproof.case_runner as module
+    captured = {}
+    class Process:
+        def __init__(self, argv, **kwargs):
+            captured.update(argv=argv, **kwargs)
+            self.stdout = io.BytesIO(b"bounded output")
+        def wait(self, timeout):
+            return 0
+        def kill(self):
+            captured["killed"] = True
+    monkeypatch.setenv("SIE_API_KEY", "test-only-never-forward")
+    monkeypatch.setenv("MIGRATIONPROOF_MODEL_API_KEY", "test-only-never-forward")
+    monkeypatch.setattr(module.subprocess, "Popen", Process)
+    monkeypatch.setattr(module.subprocess, "run", lambda *args, **kwargs: None)
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:"+"a"*64)
+    assert verifier._run(["python", "/evaluator/probe.py", "sqlglot-8541"])[0] == 0
+    argv = captured["argv"]
+    assert argv[argv.index("--network")+1] == "none"
+    assert argv[argv.index("--memory")+1] == "512m"
+    assert argv[argv.index("--pull")+1] == "never"
+    assert "--read-only" in argv and captured["shell"] is False
+    assert "SIE_API_KEY" not in captured["env"] and "MIGRATIONPROOF_MODEL_API_KEY" not in captured["env"]
+
+
+def test_oversized_container_output_is_terminated(tmp_path, monkeypatch):
+    import io
+    import migrationproof.case_runner as module
+    killed = []
+    class Process:
+        def __init__(self, argv, **kwargs):
+            self.stdout = io.BytesIO(b"x"*300_000)
+        def wait(self, timeout):
+            return 0
+        def kill(self):
+            killed.append(True)
+    monkeypatch.setattr(module.subprocess, "Popen", Process)
+    monkeypatch.setattr(module.subprocess, "run", lambda *args, **kwargs: None)
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:"+"a"*64)
+    assert verifier._run(["python", "test.py"])[0] is None
+    assert killed
+
+
+# Assertions that encoded the defect and that upstream itself rewrote in its fix must not make a
+# correct repair unverifiable. Everything else in the suite must still pass.
+
 
 MIN_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MIN(a, b) FROM t]"
 MAX_ASSERTION = "tests.dialects.test_sqlite.TestSQLite.test_sqlite [postgres -> SELECT MAX(a, b) FROM t]"
@@ -24,7 +107,7 @@ def coalesced_extrema():
 CORRECT = coalesced_extrema()
 
 
-def case(superseded=(MIN_ASSERTION, MAX_ASSERTION)):
+def case_8315(superseded=(MIN_ASSERTION, MAX_ASSERTION)):
     return RepositoryCase("sqlglot-8315", "https://github.com/tobymao/sqlglot", "a"*40, "MIT",
                           "https://github.com/tobymao/sqlglot/issues/8315",
                           ("sqlglot/generators/sqlite.py",), ("sqlglot/generators/sqlite.py",),
@@ -48,7 +131,7 @@ def unittest_output(*failures):
 
 
 def verifier(tmp_path, monkeypatch, regression_text, translations=CORRECT, the_case=None):
-    instance = DockerVerifier(tmp_path / "repo", tmp_path / "evaluator", the_case or case(), "sha256:"+"a"*64)
+    instance = DockerVerifier(tmp_path / "repo", tmp_path / "evaluator", the_case or case_8315(), "sha256:"+"a"*64)
 
     def run(command):
         if command[1] == "/evaluator/probe.py":
@@ -88,7 +171,7 @@ def test_an_error_is_never_treated_as_a_superseded_assertion(tmp_path, monkeypat
 
 def test_without_superseded_assertions_the_same_failures_fail(tmp_path, monkeypatch):
     text = unittest_output(("FAIL", MIN_ASSERTION), ("FAIL", MAX_ASSERTION))
-    result = verifier(tmp_path, monkeypatch, text, the_case=case(superseded=())).verify()
+    result = verifier(tmp_path, monkeypatch, text, the_case=case_8315(superseded=())).verify()
     assert not result.accepted and result.regression_passed is None
     assert result.regression_failures == 2 and not result.regression_exceptions
 

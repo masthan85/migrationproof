@@ -1,12 +1,16 @@
+"""The command-line entry point, python -m migrationproof.phase2."""
 import json
 from dataclasses import asdict
 from pathlib import Path
+
 import pytest
-from migrationproof.phase2 import main
-from migrationproof.repository_tools import RepositoryTools, Edit
+
 from migrationproof.orchestration import EngineeringAgent
+from migrationproof.phase2 import main
 from migrationproof.reasoning import Decision
-from test_orchestration_phase2 import ScriptedModel, MemoryVerifier
+from migrationproof.repository_tools import Edit, RepositoryTools
+
+from helpers import MemoryVerifier, ScriptedModel
 
 
 def test_cli_missing_model_writes_redacted_blocker(tmp_path, monkeypatch):

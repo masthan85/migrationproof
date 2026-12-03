@@ -1,5 +1,7 @@
+"""The optional Anthropic reasoner."""
 import io
 import json
+from email.message import Message
 from urllib.error import HTTPError
 
 import pytest
@@ -185,10 +187,6 @@ def test_anthropic_call_cost_is_summarized_in_usd():
     metrics = summarize(report)
     assert metrics["provider_reported_cost"] == pytest.approx(0.0032)
     assert metrics["cost_currency"] == "USD" and metrics["cost_usd"] == pytest.approx(0.0032)
-
-
-
-from email.message import Message
 
 
 class ErrorOpener:
