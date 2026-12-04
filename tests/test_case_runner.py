@@ -250,3 +250,18 @@ def test_private_probe_suite_covers_all_registered_cases(case_id, expected_count
     payload = json.loads(done.stdout.strip().splitlines()[-1])
     assert len(payload["translations"]) == expected_count
     assert all(isinstance(sql, str) and sql for sql in payload["translations"])
+
+
+def test_repository_probe_timeout_leaves_verification_unavailable(tmp_path, monkeypatch):
+    from migrationproof.execution import Execution
+    from migrationproof import orchestration
+
+    verifier = DockerVerifier(tmp_path, tmp_path.parent, case_8541(), "sha256:" + "a" * 64)
+    translations = {"translations": ["SELECT 1"] * 8}
+    monkeypatch.setattr(verifier, "_run", lambda command: (0, json.dumps(translations)))
+    monkeypatch.setattr(orchestration, "execute", lambda *args, **kwargs: Execution(error="timeout"))
+    result = verifier.verify()
+    assert result.diagnostic == "source_timeout"
+    assert not result.available and not result.accepted
+    assert result.regression_passed is None
+    assert result.regression_suite_status == "unavailable"

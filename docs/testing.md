@@ -40,7 +40,7 @@ The scripted models in these tests are test doubles. They prove the control logi
 
 ## Continuous integration
 
-`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. From 3 December the Windows job failed in the `pytest` step, because one test fixture wrote a Windows-style diff in text mode. Commit `7e61da2` on this branch fixes the fixture; the next CI run will confirm it ([limitations](limitations.md), defect 1). No lint or type checker is configured.
+`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. No lint or type checker is configured.
 
 ## Checking saved evidence
 

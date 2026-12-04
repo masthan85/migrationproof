@@ -23,15 +23,12 @@ The details, with links to every report, are in [results](docs/results.md).
 
 ## Quick start
 
-Python 3.12 or later is required. These steps need no API keys, Docker or model calls:
+Install Python 3.12 or later. From the repository root run one command:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1          # Linux or macOS: source .venv/bin/activate
-python -m pip install -e ".[test]"
-python -m pytest -q                   # 258 passed, 1 skipped (a Windows-only test) on Linux
-python -m migrationproof.evidence     # rechecks every saved report's audit chain and diff
-```
+- Windows PowerShell: `.\scripts\setup.ps1`
+- Linux or macOS: `sh scripts/setup.sh`
+
+Setup creates or reuses `.venv`, installs the project and its tested dependency versions, and runs the offline tests. It needs no API key or Docker. Re-run setup after pulling updates. Manual commands and the saved evidence check are in [setup and operations](docs/operations.md#install).
 
 To replay the saved repairs or run the safety demonstration, start Docker Desktop and see [setup and operations](docs/operations.md). Agent runs need an `SIE_API_KEY` and spend SIE credits.
 
@@ -39,7 +36,7 @@ To replay the saved repairs or run the safety demonstration, start Docker Deskto
 
 | Journey | Command | Needs |
 | --- | --- | --- |
-| Check the saved evidence | `python -m migrationproof.evidence` | Python |
+| Check the saved evidence | `.\.venv\Scripts\python.exe -m migrationproof.evidence` (Unix: `.venv/bin/python -m migrationproof.evidence`) | Python |
 | Replay the saved repairs under the current verifier | `.\scripts\verify-saved-repairs.ps1` | Docker |
 | Watch an unsafe change get blocked, then approve the exact diff | `.\scripts\run-safety-demo.ps1` | Docker |
 | Run the agent on a case | `.\scripts\run-case.ps1 -Case sqlglot-8541 -Reasoner deepseek -Mode sie_rerank` | Docker, `SIE_API_KEY` |
@@ -59,7 +56,7 @@ The repository journeys are tested on Windows with Docker Desktop. Two defects c
 
 ## Status
 
-Release candidate `v0.1.0-rc.1` points at `8655b5b`, and CI passed there. From 3 December, CI on `main` failed on a new Windows job because one test fixture wrote a Windows-style diff in text mode, which Windows translates a second time. This branch fixes the fixture; the next CI run will confirm the Windows job ([follow-up work](docs/limitations.md#defects-for-follow-up), item 1). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
+Release candidate `v0.1.0-rc.1` points at `8655b5b`. The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. The merged base `2eb2b0a` also passed [run #117](https://github.com/masthan85/migrationproof/actions/runs/47234119292). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
 
 ## Licence
 
