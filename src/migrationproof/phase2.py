@@ -4,8 +4,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import subprocess
-import os
-import tempfile
+from uuid import uuid4
 import time
 from .case_runner import RepositoryCase, prepare, validate_checkout, DockerVerifier
 from .context import Evidence, ContextRetriever, RetrievalCache, index_repository
@@ -14,6 +13,7 @@ from .execution import Table
 from .orchestration import EngineeringAgent, AgentBudget, SQLVerifier
 from .reasoning import configured_reasoner, ModelFailure
 from .repository_tools import RepositoryTools, ToolRefusal, isolated_copy, digest, ApprovalAuthority, Edit
+from .artifacts import atomic_text
 from .sie import Retrieval
 
 
@@ -26,9 +26,17 @@ def _retriever(chunks, mode, cache):
 
 
 def _runtime_paths(root):
-    result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
+    result = subprocess.run(["git", "-C", str(root), "ls-files", "--stage", "-z"], capture_output=True,
                             check=True, timeout=5)
-    return [name for name in result.stdout.decode().split("\x00") if name and
+    # Git records symlinks even when the host checks them out as plain text.
+    names = []
+    for record in result.stdout.decode().split("\x00"):
+        if not record:
+            continue
+        metadata, name = record.split("\t", 1)
+        if metadata.split()[0] in {"100644", "100755"}:
+            names.append(name)
+    return [name for name in names if not (Path(root)/name).is_symlink() and
             not any(part.startswith(".") for part in Path(name).parts)
             and (Path(root)/name).is_file()
             and Path(name).suffix.lower() not in {".gz", ".gif", ".png", ".jpg", ".jpeg", ".pdf"}
@@ -200,14 +208,13 @@ def main(argv=None):
     destination = Path(args.output)
     destination.parent.mkdir(parents=True, exist_ok=True)
     def checkpoint(report):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent, delete=False) as stream:
-            temporary = stream.name
-            json.dump(report, stream, indent=2, allow_nan=False)
-        try:
-            os.replace(temporary, destination)
-        finally:
-            if Path(temporary).exists():
-                Path(temporary).unlink()
+        atomic_text(destination, json.dumps(report, indent=2, allow_nan=False))
+    execution_id = uuid4().hex
+    partial = {"execution_id": execution_id, "status": "running", "command": args.command,
+               "mode": args.mode, "actions": []}
+    def audit_checkpoint(events):
+        partial["actions"] = events
+        checkpoint(partial)
     def progress(event):
         label = f"[{event['case']}] repeat {event['trial']+1}/{args.repeats} {event['mode']}: {event['state']}"
         if "seconds" in event:
@@ -252,11 +259,13 @@ def main(argv=None):
                 result = compare([case.id], factory, repeats=args.repeats, budget=budget,
                     checkpoint=checkpoint, progress=progress, max_model_failures=args.max_model_failures or None)
             else:
+                partial.update(case=case.id, revision=case.revision)
+                checkpoint(partial)
                 setup = factory(case.id, args.mode, 0)
                 result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
                     setup["model"], setup["verifier"], repository=setup["repository"],
-                    retriever=setup["retriever"], budget=budget, action_scope="repository").run(setup["problem"])
-                result.update(repository=case.repository, revision=case.revision, licence=case.licence,
+                    retriever=setup["retriever"], budget=budget, action_scope="repository", audit_checkpoint=audit_checkpoint).run(setup["problem"])
+                result.update(execution_id=execution_id, case=case.id, mode=args.mode, repository=case.repository, revision=case.revision, licence=case.licence,
                               issue=case.issue, competition_qualified=False)
                 if args.command == "probe-repository":
                     result["agent_status"] = result["status"]
@@ -291,16 +300,26 @@ def main(argv=None):
                 setup = factory("sql", args.mode, 0)
                 result = setup["deterministic"]() if args.mode == "deterministic" else EngineeringAgent(
                     setup["model"], setup["verifier"], retriever=setup["retriever"], budget=budget).run(problem)
-        destination.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
         if isinstance(result, dict) and result.get("patch"):
-            destination.with_suffix(".diff").write_text(result["patch"], encoding="utf-8")
+            atomic_text(destination.with_suffix(".diff"), result["patch"])
+        checkpoint(result)
         return 3 if isinstance(result, dict) and (result.get("aborted") or result.get("error") == "model_request_failed") else 0
+    except KeyboardInterrupt:
+        if args.command.startswith("evaluate-") and destination.exists():
+            # Keep the last completed trial; cancellation gets its own record.
+            atomic_text(destination.with_suffix(".interrupted.json"), '{"status":"interrupted"}')
+        else:
+            partial["status"] = "interrupted"
+            checkpoint(partial)
+        return 130
     except Exception as error:
         result = {"status": "blocked", "error_type": type(error).__name__,
                   "diagnostic": str(error) if isinstance(error, (ToolRefusal, ModelFailure)) else
                       "Check configured model, public checkout, pinned Docker image and running engine.",
                   "competition_qualified": False}
-        destination.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        if partial["actions"]:
+            result.update(actions=partial["actions"], execution_id=execution_id)
+        checkpoint(result)
         return 2
 
 

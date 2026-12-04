@@ -198,7 +198,8 @@ class SQLVerifier:
 
 
 class ActionHistory:
-    def __init__(self):
+    def __init__(self, checkpoint=None):
+        self.checkpoint = checkpoint
         self.events = []
 
     def add(self, action, **metadata):
@@ -206,6 +207,8 @@ class ActionHistory:
                   "previous": self.events[-1]["hash"] if self.events else "0"*64}
         record["hash"] = digest(json.dumps(record, sort_keys=True, allow_nan=False))
         self.events.append(record)
+        if self.checkpoint is not None:
+            self.checkpoint(self.events)
 
     @staticmethod
     def valid(events):
@@ -243,7 +246,8 @@ def compact_read(observation, seen):
 
 class EngineeringAgent:
     def __init__(self, model, verifier, *, repository=None, retriever=None,
-                 budget=AgentBudget(), action_scope="sql"):
+                 budget=AgentBudget(), action_scope="sql", audit_checkpoint=None):
+        self.audit_checkpoint = audit_checkpoint
         if action_scope not in {"sql", "repository"}:
             raise ValueError("Invalid action scope")
         if repository and repository.shared:
@@ -285,8 +289,11 @@ class EngineeringAgent:
                 retryable = not isinstance(error, InvalidToolArguments) and (
                     (details.get("stage") == "request" and details.get("error_type") in _RETRYABLE_REQUEST_ERRORS)
                     or details.get("validation_rule") == "truncated_response")
-                if attempt == 2 or not retryable or deadline - time.monotonic() <= 0.01:
+                # An explicit HTTP refusal ends this decision, including rate limits and auth failures.
+                # A timed-out request may still have reached the provider.
+                if attempt == 2 or not retryable or details.get("http_status") or deadline - time.monotonic() <= 0.3:
                     raise
+                time.sleep(0.25)
                 usage = details.get("reported_usage") or {}
                 history.add("model_failure", outcome="retried", seconds=time.perf_counter()-started,
                             input_tokens=usage.get("prompt_tokens", usage.get("input_tokens")),
@@ -301,7 +308,7 @@ class EngineeringAgent:
             self.verifier.set_deadline(deadline)
         if self.retriever and hasattr(self.retriever, "set_deadline"):
             self.retriever.set_deadline(deadline)
-        history, known_evidence, observations = ActionHistory(), set(), []
+        history, known_evidence, observations = ActionHistory(self.audit_checkpoint), set(), []
         attempts, candidate, changed = 0, None, False
         invalid_calls = 0
         investigation_repeats = {}

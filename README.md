@@ -42,7 +42,7 @@ To replay the saved repairs or run the safety demonstration, start Docker Deskto
 | Run the agent on a case | `.\scripts\run-case.ps1 -Case sqlglot-8541 -Reasoner deepseek -Mode sie_rerank` | Docker, `SIE_API_KEY` |
 | Repair a single SQL statement with the original engine | `python -m migrationproof --sql "SELECT 5 / 2" --output single.json` | Python |
 
-The repository journeys are tested on Windows with Docker Desktop. Two defects currently stop them on Linux and macOS; workarounds are in [operations](docs/operations.md#platform-support).
+For the credential-free Docker demonstration on Windows or native Linux, use the [deployment runbook](docs/deployment.md). It checks the host, replays three saved repairs and rejects a known incorrect patch. The [deployment evidence manifest](docs/deployment-evidence.md) records actual runs and remaining platform limits.
 
 ## Documentation
 

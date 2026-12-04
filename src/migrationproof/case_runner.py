@@ -195,6 +195,10 @@ class DockerVerifier:
             try:
                 try:
                     code = process.wait(timeout=min(self.timeout, remaining))
+                except KeyboardInterrupt:
+                    process.kill()
+                    process.wait(timeout=5)
+                    raise
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)

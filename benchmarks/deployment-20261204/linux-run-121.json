@@ -1,0 +1,48 @@
+{
+  "execution_id": "deploy-daltmfqt",
+  "status": "passed",
+  "replays": [
+    {
+      "proposal": "20261202-234103-sqlglot-8541-deepseek-sie_rerank",
+      "status": "verified_repair",
+      "seconds": 10.19,
+      "diagnostic": "issue_derived_probes_passed",
+      "regression_total": 58,
+      "exceptions": 0
+    },
+    {
+      "proposal": "20261202-235135-sqlglot-8946-deepseek-sie_rerank",
+      "status": "verified_repair",
+      "seconds": 6.7,
+      "diagnostic": "issue_derived_probes_passed",
+      "regression_total": 51,
+      "exceptions": 0
+    },
+    {
+      "proposal": "20261203-005117-sqlglot-8315-deepseek-none",
+      "status": "verified_repair",
+      "seconds": 9.44,
+      "diagnostic": "issue_derived_probes_passed",
+      "regression_total": 13,
+      "exceptions": 2
+    },
+    {
+      "proposal": "20261203-004805-sqlglot-8315-deepseek-sie_rerank",
+      "status": "unverified_proposal",
+      "seconds": 9.23,
+      "diagnostic": "typed_results_differ",
+      "regression_total": 13,
+      "exceptions": 2
+    }
+  ],
+  "revisions": {
+    "8315": "2e86ded7d0f6474e9041882058358616fb911464",
+    "8541": "2e86ded7d0f6474e9041882058358616fb911464",
+    "8946": "2e86ded7d0f6474e9041882058358616fb911464"
+  },
+  "model_calls": 0,
+  "image": "sha256:b69bcade8cacea767ea74ae33da6d7138910980038a3ac49759a7933d92fbb23",
+  "offline_safety": "offline_safety_checks_passed",
+  "approval": "missing approval and incorrect digest refused; target clean",
+  "seconds": 38.49
+}

@@ -14,12 +14,7 @@ This guide covers installation, configuration and every supported journey, from 
 
 ## Platform support
 
-The repository journeys are tested on Windows with Docker Desktop. Two defects currently block them on other platforms; both are tracked in [limitations](limitations.md).
-
-- **Linux and macOS: link refusal.** The pinned SQLGlot commit tracks `CLAUDE.md` as a symbolic link. Git for Windows writes it as a plain file, but Git on Linux and macOS creates a real link, which the isolated copy refuses with `link_path`. `prepare` runs Git without your home directory, so set the option in the system configuration (`git config --system core.symlinks false`) before preparing checkouts.
-- **Native Linux Docker Engine: workspace permissions.** The verifier container runs as user 65534 and cannot read the 0700 temporary workspace that a normal user's process creates, so every probe fails with `invalid_independent_probe_output`. Docker Desktop relaxes bind-mount permissions and is not affected. The handover verification ran the command-line tool as user 65534 to work around this. macOS has not been tested.
-
-Tests, the evidence check and the SQL-level engine work on every platform.
+Windows Docker Desktop and native Ubuntu Docker Engine have separate acceptance records. The portable Python deployment command selects tracked regular files and mounts a readable staged tree inside a private host directory. Use the [deployment runbook](deployment.md) for setup, evidence, restart and cleanup. macOS remains unverified.
 
 ## Install
 
