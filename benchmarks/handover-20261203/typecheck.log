@@ -1,0 +1,4 @@
+Not configured in this repository; ad hoc check with mypy 2.4.1 (compiled: yes) in default mode (unannotated functions are not checked):
+$ mypy --ignore-missing-imports src/migrationproof
+Success: no issues found in 25 source files
+exit=0

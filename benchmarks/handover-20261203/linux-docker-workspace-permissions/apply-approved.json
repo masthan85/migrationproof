@@ -1,0 +1,6 @@
+{
+  "status": "blocked",
+  "error_type": "ToolRefusal",
+  "diagnostic": "reviewed_patch_reverification_failed",
+  "competition_qualified": false
+}

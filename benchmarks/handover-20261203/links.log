@@ -1,0 +1,13 @@
+$ python check_links.py .   (checks relative files, heading anchors, and github.com/masthan85/migrationproof links into tag v0.1.0-rc.1 against git)
+8 Markdown files, 75 links checked
+external links not fetched (6):
+  https://github.com/masthan85/migrationproof/actions/runs/47180634324
+  https://github.com/tobymao/sqlglot
+  https://github.com/tobymao/sqlglot/issues/8315
+  https://github.com/tobymao/sqlglot/issues/8541
+  https://github.com/tobymao/sqlglot/issues/8946
+  https://github.com/tobymao/sqlglot/pull/8320
+problems:
+  0
+exit=0
+The six external links listed above (SQLGlot issues #8315, #8541, #8946, PR #8320, the SQLGlot repository and Actions run #101) were not fetched in this check; each was opened during earlier review on 3 December.

@@ -8,33 +8,61 @@
 
 **Proof:** run hidden cross-dialect probes and the upstream regression suite in an isolated Docker evaluator; expose the exact diff for human approval.
 
-## Current project status — 3 December 2026
+MigrationProof is an engineering agent for SQL dialect migration. A query translated from one database engine to another can compile, pass its tests and still return different answers. MigrationProof investigates a defect like that in a real codebase, proposes a source patch, and accepts it only when independent checks outside the model agree. Nothing reaches a shared checkout until a person approves the exact diff.
 
-DeepSeek-V4.1-Flash through Superlinked SIE Relay is the primary reasoning model. BGE-M3 embeddings and Qwen reranking remain the retrieval stack. Three distinct SQLGlot defects have verified autonomous source repairs: #8541 and #8946 with SIE reranking, and #8315 without retrieval. Additional no-retrieval reports are comparison runs, not additional distinct cases. The latest #8315 SIE-rerank candidate remains unresolved and rejected.
+It was built for Track 2 of the Superlinked Infer-a-Thon. The model is DeepSeek V4.1 Flash through SIE Relay, with BGE-M3 embeddings and Qwen3 reranking for retrieval.
 
-The old #8315 verifier allowed feedback from visible probes and accepted a two-argument-only false positive. Its private verifier now covers 2–5 arguments, every NULL mask, ties, duplicate rows, zero and mixed signs; the model receives only aggregate verifier feedback. User-run strengthened replay verified both #8541 repairs and both #8946 repairs, plus the #8315 no-retrieval patch with two explicit upstream assertion exceptions. A later #8315 SIE-rerank run passed all eight independent queries but was correctly rejected after one unjustified Snowflake regression failure. The live exact-diff safety demonstration has now passed on the user's Docker Desktop: the #8541 diff was approved, independently reverified at 58/58, and applied only to a disposable checkout. A third reranked repair is desirable but is not required for the submission. See the [authoritative status and evidence index](docs/inferathon-status.md).
+## Results at a glance
 
-## Start locally
+- **Three verified source repairs.** These fix three public [SQLGlot](https://github.com/tobymao/sqlglot) defects (#8541, #8946 and #8315) at release v30.18.0, a codebase of 138,932 Python lines. #8541 and #8946 were repaired both with SIE reranking and without retrieval; #8315 was repaired without retrieval.
+- **Independent proof.** Each repair passed hidden cross-dialect probes executed on the host, plus the unchanged upstream regression suites (58 of 58, 51 of 51, and 11 of 13 for #8315, where the other two are upstream-rewritten assertions kept as explicit exceptions). Every repair was re-verified again during the handover check.
+- **Failures kept in the record.** One #8315 patch passed the original probes but was wrong; the strengthened probes reject it. Every unresolved #8315 attempt with reranking is listed with its cost.
+- **Blocked unsafe actions.** Unlisted actions are refused, edits without approval are refused, and an approved patch is re-verified before it is applied to a disposable checkout, with no commit or push.
 
-Use Python 3.12+, install the test extras, configure SIE credentials in the process environment, and use Docker Desktop's Linux engine for repository execution:
+The details, with links to every report, are in [results](docs/results.md).
+
+## Quick start
+
+Python 3.12 or later is required. These steps need no API keys, Docker or model calls:
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1          # Linux or macOS: source .venv/bin/activate
 python -m pip install -e ".[test]"
-python -m pytest -q
-docker version --format '{{.Server.Version}}'
+python -m pytest -q                   # 258 passed, 1 skipped (a Windows-only test) on Linux
+python -m migrationproof.evidence     # rechecks every saved report's audit chain and diff
 ```
 
-To check the saved evidence on any operating system, without Docker, API keys or model calls, run `python -m migrationproof.evidence`. For every saved agent report it recomputes the tamper-evident audit log's hash chain, checks that the recorded diff hash and the saved `.diff` file match the report's patch, and prints each run's case, status, independent check and regression result. Statuses are as recorded when each run finished; later re-verification reports, such as the one that rejected the #8315 false positive, are listed alongside.
+To replay the saved repairs or run the safety demonstration, start Docker Desktop and see [setup and operations](docs/operations.md). Agent runs need an `SIE_API_KEY` and spend SIE credits.
 
-Never commit API credentials. The agent runs against an isolated checkout, restricts available tools, rejects unsafe actions, verifies the exact generated patch independently and supports explicit human approval. See [architecture and trust boundaries](docs/phase2-architecture.md), [local reproduction](docs/phase2-reproduction.md), and [SIE run evidence](docs/superlinked-reasoning-results.md).
+## User journeys
 
-## Competition preparation
+| Journey | Command | Needs |
+| --- | --- | --- |
+| Check the saved evidence | `python -m migrationproof.evidence` | Python |
+| Replay the saved repairs under the current verifier | `.\scripts\verify-saved-repairs.ps1` | Docker |
+| Watch an unsafe change get blocked, then approve the exact diff | `.\scripts\run-safety-demo.ps1` | Docker |
+| Run the agent on a case | `.\scripts\run-case.ps1 -Case sqlglot-8541 -Reasoner deepseek -Mode sie_rerank` | Docker, `SIE_API_KEY` |
+| Repair a single SQL statement with the original engine | `python -m migrationproof --sql "SELECT 5 / 2" --output single.json` | Python |
 
-- [Authoritative status, case-by-case evidence, blockers and user actions](docs/inferathon-status.md)
-- [Evidence index and SIE measurements](docs/superlinked-reasoning-results.md)
-- [Three-case demonstration and video script](docs/submission-demo.md)
-- [Case provenance and verifier methodology](docs/phase2-cases-and-methodology.md)
+The repository journeys are tested on Windows with Docker Desktop. Two defects currently stop them on Linux and macOS; workarounds are in [operations](docs/operations.md#platform-support).
 
-The internal engineering target is 4 December 2026; the submission deadline is 7 December 2026. PR #14 was merged at `41822ea`, and PR #15 was merged to `main` at `73821fd66738382c197d2869156bb4104435bf47b1e80fe0da067ae453158833` (this repository uses SHA-256 commit IDs). Release tag `v0.1.0-rc.1` points at `8655b5b`, the PR #16 merge, which changed documentation and evidence files only. The [release status](docs/inferathon-status.md), [authoritative evidence manifest](docs/submission-evidence-manifest.md), and [presentation runbook](docs/submission-demo.md) contain the current evidence and remaining submission actions. The live #8541 safety demonstration is complete; its saved reports record exact-diff approval and independent Docker re-verification.
+## Documentation
+
+- [Architecture](docs/architecture.md): components, data flow, trust boundaries, verification and design decisions.
+- [The repair agent](docs/agent.md): tools, decision flow, budgets and failure handling.
+- [Setup and operations](docs/operations.md): installation, configuration, every journey and troubleshooting.
+- [Testing](docs/testing.md): the test suite, CI and the latest verification run with its evidence.
+- [Results and evidence](docs/results.md): cases, every recorded run, replays, measurements and safety checks.
+- [Limitations and follow-up work](docs/limitations.md): limits of the approach and known defects.
+- [Three-minute demo runbook](docs/demo-runbook.md).
+
+## Status
+
+Release candidate `v0.1.0-rc.1` points at `8655b5b`, and CI passed there. From 3 December, CI on `main` failed on a new Windows job because one test fixture wrote a Windows-style diff in text mode, which Windows translates a second time. This branch fixes the fixture; the next CI run will confirm the Windows job ([follow-up work](docs/limitations.md#defects-for-follow-up), item 1). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
+
+## Licence
+
+Apache License 2.0; see [LICENSE](LICENSE). SQLGlot is MIT-licensed and is fetched at run time, not copied into this repository.
 
 Superlinked has permission to republish this project as an example.

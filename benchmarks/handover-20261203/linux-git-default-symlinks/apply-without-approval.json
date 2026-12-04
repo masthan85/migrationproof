@@ -1,0 +1,6 @@
+{
+  "status": "blocked",
+  "error_type": "ToolRefusal",
+  "diagnostic": "explicit_approval_proposal_and_target_required",
+  "competition_qualified": false
+}

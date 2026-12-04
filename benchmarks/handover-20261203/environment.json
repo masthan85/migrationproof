@@ -1,0 +1,42 @@
+{
+  "recorded_utc": "2026-12-03T23:28:51Z",
+  "branch": "docs/refresh-project-handover",
+  "starting_commit": "ae8d23163aecf390b621d582381814dea43d042632d3e173078ea5e44f1b2e30",
+  "application_code_unchanged_from_starting_commit": true,
+  "tree_hashes_at_starting_commit": {
+    "src": "14af49c41f91acff5fcc5e39f4f817731bc6712008c59e4da403e2a3f3d3d8f2",
+    "evaluator": "6c05f29f635e693ec572087738d78989516e459728dfd176319d55ab5f1cd372",
+    "cases": "285ab36c5300ab67c18fceaebe7c199da6412cf20c91811ef848aaeaed5e0f20",
+    "scripts": "d58da4735a55d39620dd3670f854e1f48f9ecdee0367c35f4037b684d44e8099"
+  },
+  "tests_tree_hash": "0709731e976cfec76b98074bc86227d165643d80c9904d04d9179d5e0bf848d3",
+  "tests_commit": "074ecab9f4b3e098b5076cea205674a77cf052dcc9537aee7bb38aa663d66b56",
+  "host": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "6.18.44-fc-v1157",
+    "cpus": 2
+  },
+  "python": "3.12.3",
+  "packages": {
+    "migrationproof": "0.1.0",
+    "sie-sdk": "0.11.4",
+    "sqlglot": "30.36.0",
+    "duckdb": "2.0.1",
+    "pytest": "9.2.0"
+  },
+  "sqlite": "3.45.1",
+  "git": "git version 2.43.0",
+  "docker_engine": "29.9.3",
+  "evaluator_image": {
+    "pinned_dockerfile_base": "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "pinned_base_available_here": false,
+    "reason": "Docker Hub (registry-1.docker.io) is blocked by this workspace's network policy.",
+    "stand_in_image_id": "sha256:3c429f168b40cbd0099e909ad186ce3071b7dd255b217afc845d405811af2b0e",
+    "stand_in_contents": "Python 3.12.3 and its shared libraries copied from the host, DuckDB 2.0.1 from PyPI, user 65534; no registry used"
+  },
+  "workarounds_for_known_defects": {
+    "git_core_symlinks": "false in the system Git configuration, as Git for Windows does by default (defect 2)",
+    "repository_journeys_user": "run as uid 65534 so the verifier container can read the 0700 workspace (defect 3); the Docker socket was made accessible to that user in this workspace"
+  },
+  "credentials": "No SIE or Anthropic keys present; no model calls were made."
+}

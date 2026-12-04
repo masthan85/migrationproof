@@ -1,6 +1,0 @@
-{
-  "status": "blocked",
-  "error_type": "ParseError",
-  "diagnostic": "Check configured model, public checkout, pinned Docker image and running engine.",
-  "competition_qualified": false
-}

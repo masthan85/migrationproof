@@ -1,0 +1,4 @@
+Not configured in this repository; ad hoc check with ruff 0.17.6, pyflakes and syntax rules:
+$ ruff check --no-cache --select F,E9 src tests evaluator
+All checks passed!
+exit=0

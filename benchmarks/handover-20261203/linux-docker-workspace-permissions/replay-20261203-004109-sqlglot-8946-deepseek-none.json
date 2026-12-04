@@ -1,0 +1,51 @@
+{
+  "status": "unverified_proposal",
+  "case": "sqlglot-8946",
+  "repository": "https://github.com/tobymao/sqlglot",
+  "issue": "https://github.com/tobymao/sqlglot/issues/8946",
+  "revision": "2e86ded7d0f6474e9041882058358616fb911464",
+  "proposal_diff_sha256": "9e4be8e6816e33858e88922c8dbf4ba09f953580c161b3176463757785d3df72",
+  "baseline_reproduced": true,
+  "baseline": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 0,
+    "regression_total": 1,
+    "diagnostic": "invalid_independent_probe_output",
+    "available": true,
+    "details": {},
+    "regression_suite_status": "not_reported",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": null
+  },
+  "verification": {
+    "passed": false,
+    "independent_passed": false,
+    "regression_passed": 0,
+    "regression_total": 1,
+    "diagnostic": "invalid_independent_probe_output",
+    "available": true,
+    "details": {},
+    "regression_suite_status": "not_reported",
+    "regression_failures": 0,
+    "regression_exceptions": [],
+    "regression_policy_satisfied": null
+  },
+  "patch": "--- a/sqlglot/generator.py\n+++ b/sqlglot/generator.py\n@@ -4487,9 +4487,12 @@\n         elif not self.dialect.TYPED_DIVISION and expression.args.get(\"typed\"):\n             if l.is_type(*exp.DataType.INTEGER_TYPES) and r.is_type(*exp.DataType.INTEGER_TYPES):\n                 return self.sql(\n-                    exp.cast(\n-                        l / r,\n-                        to=exp.DType.BIGINT,\n+                    exp.IntDiv(\n+                        this=l.copy(),\n+                        expression=exp.Nullif(\n+                            this=r.copy(),\n+                            expression=exp.Literal.number(0),\n+                        ),\n                     )\n                 )\n \n",
+  "pinned_checkout_modified": false,
+  "verification_events": [
+    {
+      "action": "container_verification",
+      "seconds": 0.34316847399998096,
+      "image": "sha256:3c429f168b40cbd0099e909ad186ce3071b7dd255b217afc845d405811af2b0e",
+      "network": "none"
+    },
+    {
+      "action": "container_verification",
+      "seconds": 0.28275342399990677,
+      "image": "sha256:3c429f168b40cbd0099e909ad186ce3071b7dd255b217afc845d405811af2b0e",
+      "network": "none"
+    }
+  ]
+}

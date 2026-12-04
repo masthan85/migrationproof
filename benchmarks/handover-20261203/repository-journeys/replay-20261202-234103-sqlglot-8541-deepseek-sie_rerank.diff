@@ -1,0 +1,35 @@
+--- a/sqlglot/generators/duckdb.py
++++ b/sqlglot/generators/duckdb.py
+@@ -2585,6 +2585,32 @@
+ 
+         return super().tonumber_sql(expression)
+ 
++    def _scalar_max_min_sql(self, expression: exp.Max | exp.Min) -> str:
++        # Multi-argument MAX/MIN are scalar functions in dialects such as SQLite: they are
++        # evaluated per row and return NULL when any argument is NULL. DuckDB only has
++        # aggregate MAX/MIN, which would collapse the result to a single row, so emit
++        # NULL-propagating GREATEST/LEAST instead.
++        if not expression.expressions:
++            return self.function_fallback_sql(expression)
++
++        greatest_least: exp.Greatest | exp.Least
++        if isinstance(expression, exp.Max):
++            greatest_least = exp.Greatest(
++                this=expression.this.copy(), expressions=[e.copy() for e in expression.expressions]
++            )
++        else:
++            greatest_least = exp.Least(
++                this=expression.this.copy(), expressions=[e.copy() for e in expression.expressions]
++            )
++
++        return self._greatest_least_sql(greatest_least)
++
++    def max_sql(self, expression: exp.Max) -> str:
++        return self._scalar_max_min_sql(expression)
++
++    def min_sql(self, expression: exp.Min) -> str:
++        return self._scalar_max_min_sql(expression)
++
+     def _greatest_least_sql(self, expression: exp.Greatest | exp.Least) -> str:
+         """
+         Handle GREATEST/LEAST functions with dialect-aware NULL behavior.
