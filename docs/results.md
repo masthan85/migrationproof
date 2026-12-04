@@ -79,7 +79,8 @@ The owner's run is in [`safety-demo-20261203-184950/`](../benchmarks/safety-demo
 | Commit | Where | Result |
 | --- | --- | --- |
 | Handover branch (application code as `ae8d231`) | Linux, Python 3.12.3 | 258 passed, 1 skipped (Windows-only test) |
-| `ae8d231` (PR #17 merge) | GitHub Actions run #111 | Failed: one test fixture failed on the Windows job; fixed on the handover branch ([limitations](limitations.md), defect 1) |
+| `5771a2b` and `3ae2010` | GitHub Actions | The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. |
+| `ae8d231` (PR #17 merge) | GitHub Actions run #111 | Failed: one test fixture failed on the Windows job; subsequently confirmed fixed on Windows and Ubuntu ([limitations](limitations.md), defect 1) |
 | `8655b5b` (tag `v0.1.0-rc.1`) | GitHub Actions runs #106 and #107 | Passed |
 | `73821fd` (PR #15 merge) | Owner's Windows machine; GitHub Actions run #101 | 254 passed, 1 skipped; [run #101](https://github.com/masthan85/migrationproof/actions/runs/47180634324) passed, and its log reports 255 passed |
 

@@ -9,7 +9,7 @@ This guide covers installation, configuration and every supported journey, from 
 | Python 3.12 or later | Everything | CI and the recorded runs use 3.12. |
 | Git | Preparing pinned checkouts | Uses HTTPS access to github.com. |
 | Docker with the Linux engine | Replays, the safety demonstration and agent runs | Docker Desktop on Windows is the tested setup. |
-| PowerShell 5.1 or 7 | The scripts in `scripts/` | Windows. The same steps can be run with the Python CLI. |
+| PowerShell 5.1 or 7 | The Windows scripts in `scripts/` | Windows. The same steps can be run with the Python CLI. |
 | `SIE_API_KEY` | Agent runs, SIE retrieval and the provider contract | Not needed for tests, evidence checks, replays or the safety demonstration. |
 
 ## Platform support
@@ -23,10 +23,12 @@ Tests, the evidence check and the SQL-level engine work on every platform.
 
 ## Install
 
+Use `.\scripts\setup.ps1` on Windows or `sh scripts/setup.sh` on Linux or macOS. Both use the project virtual environment. For a manual Windows install, use the commands below. The constraints capture the resolved runtime and test versions for Python 3.12. When changing dependencies, refresh the constraints and verify both CI jobs.
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[test]"
+python -m pip install --disable-pip-version-check -c constraints.txt -e ".[test]"
 python -m pytest -q
 python -m migrationproof.evidence
 ```
@@ -157,7 +159,7 @@ These commands do not create their output folder, hence the first line. `replay 
 | `Start Docker Desktop with the Linux engine` | Docker is not running | Start Docker Desktop and check `docker version`. |
 | `blocked` with `link_path` | Git created a real symbolic link (Linux, macOS) | See [platform support](#platform-support). |
 | Every probe `invalid_independent_probe_output` | On native Linux, the container cannot read the workspace | See [platform support](#platform-support). |
-| `target_timeout` on one probe query | The host was too slow to start a query process within 5 seconds | Rerun on an idle machine and report both results. See [limitations](limitations.md). |
+| `target_timeout` on one probe query | The target worker timed out twice within the available verification budget; verification is inconclusive | Rerun on an idle machine and report both results. See [limitations](limitations.md). |
 | `checkout_must_be_clean_and_pinned` | The prepared checkout was edited, or an approval was already applied | Prepare a fresh checkout. |
 | `reasoning_sie_key_unavailable` | No `SIE_API_KEY` in this process | Set it in the session or in `.env` for the scripts. |
 | `model_request_failed` with `finish_reason=length` | The model used its output budget before calling a tool | Use the recorded DeepSeek settings; do not just raise limits and retry. |

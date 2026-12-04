@@ -260,6 +260,9 @@ class DockerVerifier:
                 verifier.set_deadline(self.deadline)
                 result = verifier.verify()
                 details["queries"].append(result.details)
+                if not result.available:
+                    return Verification(False, False, None, 0, result.diagnostic, available=False,
+                                        details=details, regression_suite_status="unavailable")
                 if not result.accepted:
                     independent, diagnostic = False, result.diagnostic
         except (ValueError, KeyError, IndexError, TypeError):

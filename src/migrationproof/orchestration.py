@@ -143,7 +143,7 @@ class Verifier(Protocol):
 
 class SQLVerifier:
     def __init__(self, source_sql, target_sql, *, source_engine="sqlite", target_engine="duckdb",
-                 fixtures=((),), timeout=5):
+                 fixtures=((),), timeout=15):
         if not 0 < len(fixtures) <= 8:
             raise ValueError("Fixture suite budget exceeded")
         self.source_sql, self.target_sql = source_sql, target_sql
@@ -162,15 +162,24 @@ class SQLVerifier:
                               for t in self.fixtures[0]], "checks": []}
         for tables in self.fixtures:
             try:
-                remaining = self.deadline - time.monotonic()
-                if remaining <= 0:
-                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False, details)
-                source = execute(self.source_engine, self.source_sql, min(self.timeout, remaining), tables=tables)
-                remaining = self.deadline - time.monotonic()
-                if remaining <= 0:
-                    return Verification(False, False, passed, len(self.fixtures), "verification_time_budget", False, details)
-                target = execute(self.target_engine, candidate_sql or self.target_sql,
-                                 min(self.timeout, remaining), tables=tables)
+                results = {}
+                for role, engine, sql in (("source", self.source_engine, self.source_sql),
+                                          ("target", self.target_engine, candidate_sql or self.target_sql)):
+                    for attempt in range(2):
+                        remaining = self.deadline - time.monotonic()
+                        if remaining <= 0:
+                            return Verification(False, False, passed, len(self.fixtures),
+                                                "verification_time_budget", False, details)
+                        result = execute(engine, sql, min(self.timeout, remaining), tables=tables)
+                        if result.error != "timeout":
+                            break
+                        details.setdefault("timeouts", []).append(
+                            {"side": role, "fixture": len(details["checks"]), "attempt": attempt + 1})
+                    if result.error == "timeout":
+                        return Verification(False, False, passed, len(self.fixtures),
+                                            role + "_timeout", False, details)
+                    results[role] = result
+                source, target = results["source"], results["target"]
                 if source.error or target.error:
                     diagnostic = "source_"+source.error if source.error else "target_"+target.error
                     details["checks"].append({"source_error": source.error, "target_error": target.error,

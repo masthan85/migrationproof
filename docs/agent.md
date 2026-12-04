@@ -84,7 +84,8 @@ For SIE reasoners, `run-case.ps1` also requests up to 32,768 response tokens, le
 | The same read, find or search returns the same result | Second time: patch or stop only. Third time: the run ends | `repeated_investigation_without_progress` |
 | A patch fails verification | Next decision limited to a focused patch or stop | `phase_transition` event |
 | The verifier cannot run (Docker unavailable, container timeout) | The run is marked blocked, not failed | `blocked`, `verification_backend_unavailable` |
-| A probe query times out on the host, or probe output cannot be read | Counted as a failed verification, not as unavailable (a known limitation) | `target_timeout`, `invalid_independent_probe_output` |
+| A source or target query repeatedly times out | Verification unavailable after one bounded retry | `source_timeout`, `target_timeout` |
+| Probe output cannot be read | Verification fails | `invalid_independent_probe_output` |
 | Initial retrieval fails | The run stops before spending model calls | `blocked`, `initial_retrieval_failed` |
 | The model decides to stop | Run ends unresolved; uncertainty is a valid answer | `model_stopped_without_proof` |
 | Steps or wall clock run out | Run ends unresolved | `step_budget_exhausted`, `agent_budget_exhausted` |

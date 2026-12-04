@@ -33,3 +33,13 @@ def test_runner_selects_project_venv_and_reports_missing_install_before_docker(t
     output = second.stdout + second.stderr
     assert second.returncode != 0 and "pip install -e '.[test]'" in output
     assert "Set SIE_API_KEY privately" not in output and "simulated missing dependency" not in output
+
+def test_windows_setup_script_parses():
+    shell = shutil.which("pwsh") or shutil.which("powershell")
+    if not shell:
+        pytest.skip("PowerShell is unavailable")
+    root = Path(__file__).parents[1]
+    subprocess.run([shell, "-NoProfile", "-Command",
+                    "$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("
+                    "(Resolve-Path scripts/setup.ps1), [ref]$null, [ref]$errors); if ($errors) {exit 1}"],
+                   check=True, cwd=root, timeout=30)
