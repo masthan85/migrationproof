@@ -131,7 +131,7 @@ class RepositoryTools:
                     if temporary.exists():
                         temporary.unlink()
                 changed.append((name, before))
-        except Exception:
+        except (Exception, KeyboardInterrupt):
             for name, before in reversed(changed):
                 self.path(name).write_text(before, encoding="utf-8")
             raise

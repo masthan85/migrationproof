@@ -24,6 +24,8 @@ def run(args, evidence, workspace, summary):
     def invoke(name, command, *options, expected=0):
         path = evidence / (name + ".json")
         rc = phase2.main([command, "--workspace", str(workspace), "--output", str(path), *options])
+        if rc == 130:
+            raise KeyboardInterrupt
         if rc != expected:
             raise RuntimeError("Unexpected exit from " + name)
         return json.loads(path.read_text(encoding="utf-8"))
@@ -51,7 +53,7 @@ def run(args, evidence, workspace, summary):
         report = invoke(proposal, "verify-proposal", *options)
         v = report["verification"]
         expected = "verified_repair" if accepted else "unverified_proposal"
-        exceptions = json.loads(Path(manifest).read_text()) .get("superseded_assertions", [])
+        exceptions = json.loads(Path(manifest).read_text()).get("superseded_assertions", [])
         if not (report["baseline_reproduced"] and report["baseline"]["diagnostic"] in
                 {"typed_results_differ", "target_execution_error"} and report["status"] == expected
                 and v["available"] and v["independent_passed"] == accepted
@@ -118,6 +120,8 @@ def main():
         summary.update(status="failed", error_type=type(exc).__name__)
         return 1
     finally:
+        summary["evidence_bytes_before_summary"] = sum(f.stat().st_size for f in evidence.iterdir()
+                                                    if f.is_file() and f.name != "summary.json")
         summary["seconds"] = round(time.monotonic()-started, 2)
         save()
         print(json.dumps(summary), flush=True)

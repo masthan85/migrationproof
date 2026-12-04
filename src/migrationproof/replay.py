@@ -30,10 +30,17 @@ if __name__ == "__main__":
     parser.add_argument("--cases", default="cases/historical-results.json")
     parser.add_argument("--corpus", default="cases/corpus.json")
     args = parser.parse_args()
+    import os
+    from .artifacts import atomic_text
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if args.mode == "sie" and not os.getenv("SIE_API_KEY"):
+        atomic_text(output, json.dumps({"status": "blocked", "diagnostic": "sie_api_key_required"}))
+        raise SystemExit(2)
     retriever = None
     if args.mode != "none":
         from .sie import Retrieval
         chunks = [Chunk(**c) for c in json.loads(Path(args.corpus).read_text())]
         retriever = Search(chunks, Retrieval() if args.mode == "sie" else None, mode=args.mode)
     records = json.loads(Path(args.cases).read_text(encoding="utf-8-sig"))
-    Path(args.output).write_text(json.dumps(replay(records, retriever), indent=2))
+    atomic_text(output, json.dumps(replay(records, retriever), indent=2))
