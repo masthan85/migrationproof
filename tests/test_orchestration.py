@@ -370,7 +370,7 @@ def test_tracked_submodule_directory_is_not_copied_as_a_file(tmp_path):
     (tmp_path / "source.py").write_text("pass\n")
     (tmp_path / "submodule").mkdir()
     class Result:
-        stdout = b"source.py\x00submodule\x00"
+        stdout = b"100644 abc 0\tsource.py\x00160000 def 0\tsubmodule\x00120000 aaa 0\tlinked.py\x00"
     with patch("migrationproof.phase2.subprocess.run", return_value=Result()):
         assert _runtime_paths(tmp_path) == ["source.py"]
 

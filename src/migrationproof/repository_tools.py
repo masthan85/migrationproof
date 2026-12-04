@@ -124,6 +124,8 @@ class RepositoryTools:
                 try:
                     with temporary.open("x", encoding="utf-8", newline="") as stream:
                         stream.write(after)
+                    if os.name == "posix":
+                        temporary.chmod(target.stat().st_mode & 0o777)
                     os.replace(temporary, target)
                 finally:
                     if temporary.exists():
@@ -177,6 +179,11 @@ def isolated_copy(source, destination_parent, paths):
     """Copy only approved files; .git, credentials and future history are excluded."""
     source_tools = RepositoryTools(source, readable=paths)
     root = Path(tempfile.mkdtemp(prefix="migrationproof-", dir=destination_parent))
+    if os.name == "posix":
+        # The host sees a private outer directory. Docker mounts only its child.
+        root = root / "repo"
+        root.mkdir()
+        root.chmod(0o755)
     total = 0
     for name in sorted(paths):
         data = source_tools.path(name).read_bytes()
@@ -186,4 +193,10 @@ def isolated_copy(source, destination_parent, paths):
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+        if os.name == "posix":
+            target.chmod(0o644)
+            directory = target.parent
+            while directory != root:
+                directory.chmod(0o755)
+                directory = directory.parent
     return root

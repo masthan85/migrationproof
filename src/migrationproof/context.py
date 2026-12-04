@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import time
+from .artifacts import atomic_text
 from .repository_tools import RepositoryTools, ToolRefusal, digest
 from .sie import cosine
 
@@ -102,7 +103,7 @@ class RetrievalCache:
         if len(raw) > 100_000:
             raise ToolRefusal("cache_entry_budget_exceeded")
         path = self.root / (digest(key)+".json")
-        path.write_text(raw, encoding="utf-8")
+        atomic_text(path, raw)
 
 
 def _usage(raw):

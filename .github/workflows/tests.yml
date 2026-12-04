@@ -32,3 +32,17 @@ jobs:
         run: |
           sh scripts/setup.sh
           .venv/bin/python -m migrationproof.evidence
+      - name: Build the pinned evaluator
+        if: runner.os == 'Linux'
+        run: docker build -t migrationproof-eval:phase2 evaluator
+      - name: Verify deployment on native Linux
+        if: runner.os == 'Linux'
+        run: .venv/bin/python -m migrationproof.deployment
+      - name: Collect public operational summary
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: work/evidence/deploy-*/summary.json
+          if-no-files-found: warn
+          retention-days: 14
