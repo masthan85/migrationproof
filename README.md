@@ -58,6 +58,8 @@ For the credential-free Docker demonstration on Windows or native Linux, use the
 
 The stable competition release is [v0.1.0-rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) at `13696e3`. Windows and Ubuntu each recorded 276 passes and one skip; native Linux Docker acceptance took 28.47 seconds in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The original submission evidence remains pinned to [rc.1](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md).
 
+The follow-up quality revision `8e3f692` recorded **281 passed and one skipped on each CI platform**. It aligns the DeepSeek defaults and tightens the evidence required to reproduce a baseline defect. See the [testing record](docs/testing.md#competition-quality-check) and [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742).
+
 ## Licence
 
 Apache License 2.0; see [LICENSE](LICENSE). SQLGlot is MIT-licensed and is fetched at run time, not copied into this repository.

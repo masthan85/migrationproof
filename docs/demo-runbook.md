@@ -25,6 +25,10 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
 | 1:50–2:45 | Run `.\scripts\run-safety-demo.ps1` live | The apply without approval is refused and the checkout is unchanged. The exact diff is shown; type `APPLY`. The patch is re-verified 58 of 58 in a fresh copy and applied to a disposable checkout only, with no commit or push. |
 | 2:45–3:00 | `python -m migrationproof.evidence` | Anyone can check every saved report's audit chain and diff offline, with no keys. Known limits are documented alongside the results. |
 
+## Showing the quality revision
+
+When presenting the stable rc.2 tag, use run #126 below. When presenting PR #22, show [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742) and identify the tested commit as `8e3f692`. Both CI platforms recorded 281 passes and one skip. In the evidence checker, point to `004805`: its historical `verified_repair` line is followed by the saved strengthened rejection. The accepted no-retrieval #8315 proposal is `005117`.
+
 ## If something goes wrong
 
 - **The safety demo is slow or Docker misbehaves:** show the saved `summary.json` and `approved-apply.json` from `safety-demo-20261203-184950/` instead.

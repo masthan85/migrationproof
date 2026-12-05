@@ -14,6 +14,10 @@ The merged baseline passed Windows and Ubuntu unit CI. The baseline workflow had
 
 The earlier rows document PR #21 during development. Release acceptance is recorded in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668).
 
+## Follow-up quality validation
+
+At `8e3f692`, the verifier requires case-specific failure details from the host probes and a satisfied upstream regression policy before a registered baseline counts as reproduced. Ubuntu repeated the four expected deployment verdicts in 40.26 seconds. Windows Docker Desktop completed them locally in 277.58 seconds. The 12 archived agent reports remained consistent. See [full suite counts and release comparison](testing.md#competition-quality-check) and [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742).
+
 ## What a passing replay establishes
 
 - #8541 and #8946 each replay a retrieval-assisted saved repair, with 58/58 and 51/51 upstream results. #8315 uses its no-retrieval proposal. It retains the documented 11 passes plus two exact PostgreSQL assertion exceptions, zero unjustified failures and a null raw pass counter. The underlying suite counts 13 test methods and reports two failed subtests under one method.
