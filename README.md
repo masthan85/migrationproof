@@ -10,7 +10,37 @@
 
 MigrationProof is an engineering agent for SQL dialect migration. A query translated from one database engine to another can compile, pass its tests and still return different answers. MigrationProof investigates a defect like that in a real codebase, proposes a source patch, and accepts it only when independent checks outside the model agree. An approved apply re-verifies the exact diff and writes only to a disposable checkout.
 
-It was built for Track 2 of the Superlinked Infer-a-Thon. The model is DeepSeek V4.1 Flash through SIE Relay, with BGE-M3 embeddings and Qwen3 reranking for retrieval.
+Built for the Superlinked Infer-a-thon, Track 2 (Agentic Engineering).
+
+## Superlinked SIE Integration
+
+In retrieval-assisted runs the agent asks SIE which parts of the pinned source tree to inspect. It passes ranked source snippets to DeepSeek through SIE Relay and executes the resulting restricted tool decisions. The independent verifier determines whether the proposed edit repairs the defect.
+
+| Model | Production SDK call | Engineering work |
+| --- | --- | --- |
+| `BAAI/bge-m3` | [`SIEClient.encode`](src/migrationproof/sie.py#L27-L32) | Embed the issue query and revision-bound source chunks for cosine shortlisting. |
+| `Qwen/Qwen3-Reranker-0.6B` | [`SIEClient.score`](src/migrationproof/sie.py#L22-L25) | Score shortlisted snippets against the query. Map item IDs back to source paths and line ranges. |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | [`SIEClient.chat_completions`](src/migrationproof/reasoning.py#L621-L626) | Select a restricted tool, inspect source and propose a patch through SIE Relay. |
+
+```mermaid
+flowchart LR
+    A[Pinned source + issue] --> B[BGE-M3 embeddings]
+    B --> C[Cosine shortlist]
+    C --> D[Qwen reranked source snippets]
+    D --> E[DeepSeek via SIE Relay]
+    E --> F[Restricted tools and proposed diff]
+    F --> G[Independent probes and upstream tests]
+```
+
+**Inspect a real run.** For [SQLGlot #8946](benchmarks/20261202-235135-sqlglot-8946-deepseek-sie_rerank.json), SIE served 21 retrieval calls and 5 reasoning calls. The run recorded 7.29 s of retrieval latency, 84.87 s of model latency, 115.5 s elapsed and 3,559 credits. The [independent replay](benchmarks/20261203-113141-reverify-20261202-235135-sqlglot-8946-deepseek-sie_rerank.json) passed 51/51 upstream regressions. [#8541](benchmarks/20261202-234103-sqlglot-8541-deepseek-sie_rerank.json) is the second retrieval-assisted repair (16 model calls, 151.46 s model latency, 9,863 credits). These are single recorded runs. The accepted #8315 repair used Relay reasoning without retrieval.
+
+**Run a genuine case on Windows.** In a disposable clone with the project environment installed, Docker Desktop running its Linux engine, and `SIE_API_KEY` set privately in the process environment, the following command starts paid inference. Reserve it for an explicitly approved full run.
+
+```powershell
+.\scripts\run-case.ps1 -Case sqlglot-8946 -Reasoner deepseek -Mode sie_rerank -BuildEvaluator -MaxSteps 8 -WallSeconds 300
+```
+
+For a recording, use the [four-request live demonstration, offline evidence path and production code trace](docs/sie-demonstration.md). The offline replay verifies an existing patch and spends zero SIE credits.
 
 ## Results at a glance
 
