@@ -14,6 +14,10 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
    - the [results page](results.md);
    - [`safety-demo-20261203-184950/summary.json`](../benchmarks/safety-demo-20261203-184950/summary.json) as a fallback.
 
+## SIE segment for the five-minute competition video
+
+Immediately after introducing the SQL problem, show [the 60–90 second SIE sequence](sie-demonstration.md). Use its historical recording or substitute the approved live retrieval capture in that slot. Continue with the three case verdicts, rejected rerank, single-run benchmark and exact-diff approval. For the shorter three-minute version, use the schedule below.
+
 ## Script
 
 | Time | Show | Say |
