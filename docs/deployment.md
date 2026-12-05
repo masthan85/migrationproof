@@ -18,7 +18,7 @@ The evaluator is limited to one CPU, 512 MiB memory, 128 processes and a 64 MiB 
 
 ## Installation and startup
 
-For the stable demo, check out `v0.1.0-rc.2` at `13696e3`. See the [evidence manifest](deployment-evidence.md). Install Git with SHA-256 repository support, Python 3.12 and Docker Engine on Ubuntu or Docker Desktop configured for Linux containers on Windows. Run the following from the repository root. Setup needs package registry access; the evaluator build uses the pinned base image and a package download. Repository preparation fetches an exact public SQLGlot commit. Offline verification refers to execution without a model service and to the evaluator's disabled network.
+For the competition demo, check out `v0.1.0-rc.3` at `637991a`. See the [evidence manifest](deployment-evidence.md). Install Git with SHA-256 repository support, Python 3.12 and Docker Engine on Ubuntu or Docker Desktop configured for Linux containers on Windows. Run the following from the repository root. Setup needs package registry access; the evaluator build uses the pinned base image and a package download. Repository preparation fetches an exact public SQLGlot commit. Offline verification refers to execution without a model service and to the evaluator's disabled network.
 
 **Ubuntu**
 
