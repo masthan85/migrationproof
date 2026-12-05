@@ -19,8 +19,8 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
 | Time | Show | Say |
 | --- | --- | --- |
 | 0:00–0:20 | README opening lines | A migrated SQL query can compile, pass its tests and still return different answers. MigrationProof repairs real dialect defects in a 138,932-line codebase and proves each repair outside the model. |
-| 0:20–0:50 | Architecture diagram | The model only proposes actions, with restricted tools. The repository's code runs offline in Docker and emits SQL only. Trusted host code executes both dialects and compares typed results, and the upstream tests must still pass. |
-| 0:50–1:30 | Results: verified repairs and every DeepSeek run | Three SQLGlot defects, each with a verified source repair, re-verified twice. Point to the #8315 false positive: the original probes accepted it, the strengthened probes rejected it, and we kept it in the record. |
+| 0:20–0:50 | Architecture diagram | The model only proposes actions, with restricted tools. The repository's code runs offline in Docker and emits SQL only. Trusted host code executes both dialects and compares typed results, and the upstream regression policy must be satisfied, including the two documented #8315 exceptions. |
+| 0:50–1:30 | Results: verified repairs and every DeepSeek run | Three SQLGlot defects, each with a saved source repair verified again in the rc.2 deployment replay. Point to the #8315 false positive: the original probes accepted it, the strengthened probes rejected it, and we kept it in the record. |
 | 1:30–1:50 | Results: measurements | On the two cases fixed both ways, reranking used 48.6% less time and 39.6% fewer credits. Say plainly that it is one run per condition and that #8315 never succeeded with reranking. |
 | 1:50–2:45 | Run `.\scripts\run-safety-demo.ps1` live | The apply without approval is refused and the checkout is unchanged. The exact diff is shown; type `APPLY`. The patch is re-verified 58 of 58 in a fresh copy and applied to a disposable checkout only, with no commit or push. |
 | 2:45–3:00 | `python -m migrationproof.evidence` | Anyone can check every saved report's audit chain and diff offline, with no keys. Known limits are documented alongside the results. |
@@ -29,4 +29,4 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
 
 - **The safety demo is slow or Docker misbehaves:** show the saved `summary.json` and `approved-apply.json` from `safety-demo-20261203-184950/` instead.
 - **A probe reports `target_timeout`:** say that the verifier treats a timeout as not verified rather than passing it, show the earlier passing report, and move on.
-- **You are asked about CI:** a Windows job added on 3 December failed one test because its fixture wrote line endings in text mode. The fix is on the handover branch. Push it and check that the Actions tab is green before the demo.
+- **You are asked about CI:** show [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). Windows and Ubuntu each recorded 276 passes and one skip. The native Linux Docker replay finished in 28.47 seconds, verified three saved repairs and rejected the older #8315 rerank for differing typed results.

@@ -45,6 +45,23 @@ def check_report(path):
         row["diff"] = "matches" if same else "differs"
         if not same:
             row["problems"].append("saved diff differs from report patch")
+    # The dated companion records a separate strengthened replay of this proposal.
+    companion = path.with_name("20261203-113141-reverify-" + path.name)
+    if patch and companion.is_file():
+        try:
+            replay = json.loads(companion.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            row["problems"].append("unreadable strengthened replay")
+            return row
+        if (isinstance(replay, dict) and isinstance(replay.get("verification"), dict)
+                and replay.get("case") == case and replay.get("revision") == report.get("revision")
+                and replay.get("proposal_diff_sha256") == hashlib.sha256(patch.encode("utf-8")).hexdigest()):
+            row["strengthened_replay"] = replay.get("status")
+            verification = replay.get("verification") or {}
+            row["replay_diagnostic"] = verification.get("diagnostic")
+            row["replay_exceptions"] = len(verification.get("regression_exceptions") or [])
+        else:
+            row["problems"].append("strengthened replay does not match proposal")
     return row
 
 
@@ -69,10 +86,17 @@ def main(argv=None):
     parser.add_argument("paths", nargs="*", default=["benchmarks"])
     args = parser.parse_args(argv)
     rows = check_reports(args.paths)
+    print("Recorded verdicts from saved agent runs. This command checks evidence integrity; "
+          "it does not execute the strengthened verifier.")
     for row in rows:
-        print(f"{row['case'] or '-':13} {str(row['status']):24} independent={str(row['independent']):5} "
+        print(f"{row['case'] or '-':13} recorded_status={str(row['status']):24} independent={str(row['independent']):5} "
               f"regression={str(row['regression']):7} audit={row['audit_chain']:6} diff={row['diff']:10} "
               f"{row['report']}" + (f"  PROBLEMS: {'; '.join(row['problems'])}" if row["problems"] else ""))
+        if row.get("strengthened_replay"):
+            verdict = row["strengthened_replay"]
+            label = "REJECTED (unverified_proposal)" if verdict == "unverified_proposal" else verdict
+            print(f"  Saved strengthened replay: {label}; {row['replay_diagnostic']}; "
+                  f"{row['replay_exceptions']} regression exceptions.")
     failed = [row for row in rows if row["problems"]]
     print(f"\n{len(rows)} reports checked; {len(rows) - len(failed)} consistent; {len(failed)} with problems.")
     return 1 if failed else 0

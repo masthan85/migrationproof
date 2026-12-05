@@ -105,7 +105,7 @@ def test_review_proposal_round_trips_exact_changes(tmp_path):
     assert source_tools.read("code.py") == target_tools.read("code.py")
 
 
-@pytest.mark.parametrize("scenario", ["pass", "baseline_unavailable"])
+@pytest.mark.parametrize("scenario", ["pass", "baseline_unavailable", "invalid_probe", "source_timeout", "unrelated_target_error"])
 def test_verify_saved_proposal_replays_baseline_and_patch_without_mutating_checkout(tmp_path, monkeypatch, scenario):
     from types import SimpleNamespace
     from migrationproof import phase2 as cli
@@ -152,7 +152,17 @@ def test_verify_saved_proposal_replays_baseline_and_patch_without_mutating_check
                 assert (self.root / "code.py").read_text() == "value = 1\n"
                 if scenario == "baseline_unavailable":
                     return Verification(False, False, 0, 1, "container_verifier_unavailable", available=False)
-                return Verification(False, False, 0, 1, "typed_results_differ")
+                if scenario in {"invalid_probe", "source_timeout", "unrelated_target_error"}:
+                    diagnostic = {"invalid_probe": "invalid_independent_probe_output",
+                                  "source_timeout": "source_timeout",
+                                  "unrelated_target_error": "target_execution_error"}[scenario]
+                    return Verification(False, False, 1, 1, diagnostic,
+                                        details={"queries": [{"checks": [{"target_error": "execution_error",
+                                                                          "target_error_type": "PermissionError"}]}]},
+                                        regression_policy_satisfied=True)
+                return Verification(False, False, 1, 1, "typed_results_differ",
+                                    details={"queries": [{"checks": [{"passed": False}]}]},
+                                    regression_policy_satisfied=True)
             assert (self.root / "code.py").read_text() == "value = 2\n"
             return Verification(True, True, 1, 1, "equivalent_on_supplied_fixtures")
     monkeypatch.setattr(cli, "DockerVerifier", Verifier)
@@ -186,3 +196,15 @@ def test_line_read_and_literal_find_without_retrieval(tmp_path):
     result = EngineeringAgent(model, MemoryVerifier(), repository=tools).run({})
     assert '"line": 2' in model.calls[1][-1]["content"]
     assert "def divide" in json.dumps(model.calls[2]) and result["status"] == "unresolved"
+
+
+def test_unexpected_json_error_excludes_input_content(tmp_path):
+    problem = tmp_path / "broken.json"
+    problem.write_text("SECRET_SENTINEL")
+    output = tmp_path / "result.json"
+    assert main(["run-sql", "--problem", str(problem), "--workspace", str(tmp_path),
+                 "--output", str(output)]) == 2
+    text = output.read_text()
+    report = json.loads(text)
+    assert report["diagnostic"] == "invalid_json_input" and report["line"] == 1
+    assert report["command"] == "run-sql" and "SECRET_SENTINEL" not in text

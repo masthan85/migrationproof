@@ -1,6 +1,6 @@
 # Deployment evidence manifest and release decision
 
-**Scope.** The merged baseline was `fa80547` (PR #20). The competition reference remains `v0.1.0-rc.1` at `8655b5b`. This branch adds a controlled, single-host deployment path. It does not certify a multi-tenant service or an Azure deployment. [PR #21](https://github.com/masthan85/migrationproof/pull/21) · [Historical submission manifest](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md)
+**Release.** The stable competition release is [v0.1.0-rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) at `13696e3`. Windows and Ubuntu each recorded 276 passes and one skip; native Linux Docker acceptance took 28.47 seconds in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The [rc.1 manifest](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md) preserves the original submission evidence at `8655b5b`.
 
 ## Initial gap and validation
 
@@ -12,7 +12,7 @@ The merged baseline passed Windows and Ubuntu unit CI. The baseline workflow had
 | Windows hosted runner, same revision | 267 passed in 48.28 s. Saved evidence checker passed. | [CI #121 Windows job](https://github.com/masthan85/migrationproof/actions/runs/47254724499/job/144778996741) |
 | Windows Docker Desktop, local initial integration run | All four expected replay verdicts, clean target after both refusals, 199.86 s. | [Windows summary](../benchmarks/deployment-20261204/windows-local.json) |
 
-The final PR check is separate from these dated implementation snapshots. Confirm its head revision, both full test jobs and native Linux deployment step before approving a merge. Each new integration run publishes its own summary artifact. Preserve the historical reports alongside the new evidence.
+The earlier rows document PR #21 during development. Release acceptance is recorded in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668).
 
 ## What a passing replay establishes
 
@@ -25,4 +25,4 @@ The final PR check is separate from these dated implementation snapshots. Confir
 
 Use [the runbook](deployment.md) to repeat the doctor, safety controls, offline replays, simulated outage and human review. Regression tests cover provider refusals with sentinel credentials, bounded retries, deadlines, unavailable verification, interrupted approval and audit checkpointing, atomic replacement on disk errors and separate concurrent workspaces. Published summaries omit private verifier data. The local hash chain detects internal inconsistencies; an operator able to replace the whole archive can replace its hashes.
 
-The [Azure guide](azure-deployment.md) is a reference design. macOS, rootless Docker, VM sizing, credential rotation on a real vault, Azure telemetry export, host power-loss recovery and distributed scheduling remain unverified. Restart from scratch on interruption. Submit the reviewed merge only after its checks pass and the owner approves the release. Until then retain rc.1.
+The [Azure guide](azure-deployment.md) is a reference design. macOS, rootless Docker, VM sizing, credential rotation on a real vault, Azure telemetry export, host power-loss recovery and distributed scheduling remain unverified. Restart from scratch on interruption. Keep rc.2 as the stable fallback for subsequent changes.

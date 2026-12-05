@@ -116,6 +116,39 @@ class Verification:
                 (complete_suite or justified_exceptions_only))
 
 
+def reproduced_repository_defect(case_id, baseline):
+    """Recognise the registered issue's observed failure in trusted host probes."""
+    expected_errors = {
+        "sqlglot-8541": {"ParseError", "InvalidInputException"},
+        "sqlglot-8946": {"ConversionException"},
+        "sqlglot-8315": set(),
+    }
+    if (case_id not in expected_errors or baseline.available is not True
+            or baseline.passed is not False or baseline.independent_passed is not False
+            or baseline.regression_policy_satisfied is not True
+            or baseline.diagnostic not in {"typed_results_differ", "target_execution_error"}):
+        return False
+    queries = baseline.details.get("queries", [])
+    failures = set()
+    for query in queries:
+        checks = query.get("checks")
+        if not checks:
+            return False
+        for check in checks:
+            if check.get("source_error"):
+                return False
+            if check.get("target_error"):
+                if (check["target_error"] != "execution_error"
+                        or check.get("target_error_type") not in expected_errors[case_id]):
+                    return False
+                failures.add("target_execution_error")
+            elif check.get("passed") is False and case_id in {"sqlglot-8541", "sqlglot-8315"}:
+                failures.add("typed_results_differ")
+            elif check.get("passed") is not True:
+                return False
+    return baseline.diagnostic in failures
+
+
 def _model_verification_feedback(verification):
     """Return aggregate outcomes only; retain hidden probe details in the report."""
     safe_diagnostics = {
@@ -331,6 +364,9 @@ class EngineeringAgent:
             report["status"] = "baseline_passed"
         elif not baseline.available:
             report.update(status="blocked", error="verification_backend_unavailable")
+        elif (self.action_scope == "repository" and "case_id" in problem
+              and not reproduced_repository_defect(problem["case_id"], baseline)):
+            report.update(status="blocked", error="baseline_defect_not_reproduced")
         else:
             task = {"problem": problem, "readable": sorted(self.repository.readable) if self.repository else [],
                     "editable": sorted(self.repository.editable) if self.repository else [],

@@ -64,7 +64,7 @@ def test_sdk_function_call_is_a_validated_proposal_with_usage():
     assert reply.provider_usage["credits_charged_decimal"] == "0.25"
     assert reply.latency_seconds is not None and reply.latency_seconds >= 0
     identity, messages, kwargs = client.calls[0]
-    assert identity == "zai-org/GLM-5.3-Flash:relay"
+    assert identity == "deepseek-ai/DeepSeek-V4.1-Flash-1017"
     assert kwargs["max_completion_tokens"] == 256
     assert kwargs["extra_body"] == {"temperature": 0, "top_p": 1}
     assert kwargs["parallel_tool_calls"] is False and kwargs["max_oom_retries"] == 0

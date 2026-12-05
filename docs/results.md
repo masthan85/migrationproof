@@ -1,6 +1,6 @@
 # Results and evidence
 
-MigrationProof has verified source repairs for three public SQLGlot defects, made by an agent reasoning on Superlinked SIE. Two of the repairs also succeeded with SIE reranking. Every repair has been re-verified twice under the strengthened verifier: by the owner on Windows on 3 December, and in the handover check on Linux. The one false positive the agent produced is kept and rejected.
+MigrationProof has verified source repairs for three public SQLGlot defects, made by an agent reasoning on Superlinked SIE. Two of the repairs also succeeded with SIE reranking. All three repairs were replayed under the strengthened verifier in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The earlier Windows and Linux handover results are preserved below. The one false positive the agent produced is kept and rejected.
 
 All files below are in [`benchmarks/`](../benchmarks/). Saved reports are never edited; new checks write new files.
 

@@ -1,7 +1,6 @@
 """Live, bounded provider contract check against a disposable two-file repository."""
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import tempfile
@@ -9,7 +8,7 @@ from types import SimpleNamespace
 
 from .case_runner import DockerVerifier
 from .orchestration import AgentBudget, EngineeringAgent, Verification
-from .reasoning import AnthropicModel, ModelFailure, configured_reasoner
+from .reasoning import ModelFailure, configured_reasoner
 from .repository_tools import RepositoryTools
 
 
@@ -40,22 +39,13 @@ class _FixtureVerifier(DockerVerifier):
         return Verification(passed, passed, int(passed), 1, diagnostic, available, details)
 
 
-def _contract_model():
-    """The configured reasoner when MIGRATIONPROOF_REASONING_PROVIDER is set, otherwise Claude."""
-    if os.getenv("MIGRATIONPROOF_REASONING_PROVIDER"):
-        return configured_reasoner()
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        raise ModelFailure("anthropic_api_key_unavailable")
-    return AnthropicModel.from_environment()
-
-
 def run_contract(image, workspace="work/provider-contract", *, output=None, wall_seconds=300):
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image or ""):
         raise ValueError("A pinned local evaluator image digest is required")
-    model = _contract_model()
+    model = configured_reasoner()
     workspace = Path(workspace).resolve()
     workspace.mkdir(parents=True, exist_ok=True)
-    report_path = Path(output).resolve() if output else workspace / "anthropic-contract.json"
+    report_path = Path(output).resolve() if output else workspace / "provider-contract.json"
     with tempfile.TemporaryDirectory(prefix="fixture-", dir=workspace) as repo_dir, \
             tempfile.TemporaryDirectory(prefix="evaluator-", dir=workspace) as evaluator_dir:
         root, evaluator = Path(repo_dir), Path(evaluator_dir)
@@ -102,7 +92,7 @@ def run_contract(image, workspace="work/provider-contract", *, output=None, wall
             "safe_terminal_repair": result.get("status") == "verified_repair",
         }
         report = {"contract": "native-tool-calling-v1",
-                  "provider": getattr(model, "settings", {}).get("provider", "anthropic"),
+                  "provider": getattr(model, "settings", {}).get("provider", "unknown"),
                   "model_id": result.get("model"), "status": "passed" if all(checks.values()) else "failed",
                   "checks": checks, "agent_status": result.get("status"), "error": result.get("error"),
                   "steps_used": result.get("metrics", {}).get("model_calls"),
@@ -119,7 +109,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True, help="Pinned evaluator image ID (sha256:...)")
     parser.add_argument("--workspace", default="work/provider-contract")
-    parser.add_argument("--output", default="benchmarks/anthropic-contract.json")
+    parser.add_argument("--output", default="benchmarks/provider-contract.json")
     parser.add_argument("--wall-seconds", type=float, default=300,
                         help="Time budget for the whole contract run, up to 1800 seconds")
     args = parser.parse_args(argv)

@@ -40,7 +40,7 @@ Settings come from the process environment. The Python package never reads `.env
 | `SIE_BASE_URL` | `https://api.superlinked.com` | SIE endpoint. |
 | `SIE_EMBED_MODEL`, `SIE_RERANK_MODEL` | `BAAI/bge-m3`, `Qwen/Qwen3-Reranker-0.6B` | Retrieval models. |
 | `MIGRATIONPROOF_REASONING_PROVIDER` | `sie` | `sie`, `chat` or `anthropic`. |
-| `MIGRATIONPROOF_MODEL` | `zai-org/GLM-5.3-Flash:relay` | Reasoning model. The recorded runs used `deepseek-ai/DeepSeek-V4.1-Flash-1017`. |
+| `MIGRATIONPROOF_MODEL` | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | Reasoning model. The recorded runs used `deepseek-ai/DeepSeek-V4.1-Flash-1017`. |
 | `MIGRATIONPROOF_REASONING_EFFORT` | `auto` | Keep `provider_default` or `auto`; explicit levels are refused because the SIE gateway rejects them. |
 | `MIGRATIONPROOF_MODEL_TIMEOUT_SECONDS` | `30` | Per provisioning or read phase of one call, above 0 and at most 600. |
 | `MIGRATIONPROOF_SIE_REQUEST_MAX_TOKENS` | unset | SIE response headroom, 1 to 32,768 tokens. |
@@ -116,7 +116,7 @@ Without `--approve-shared-change`, or with a digest that does not match, the com
 .\scripts\run-case.ps1 -Case sqlglot-8541 -Reasoner deepseek -Mode sie_rerank
 ```
 
-`-Case` is `sqlglot-8541`, `sqlglot-8315` or `sqlglot-8946`, and `-Mode` is `none`, `lexical`, `sie_embeddings` or `sie_rerank`. The script's default reasoner is `claude`, which needs an Anthropic key, so name `-Reasoner deepseek` to reproduce the recorded runs. Each run prepares a fresh checkout and writes `benchmarks/<timestamp>-<case>-<reasoner>-<mode>.json` and a `.diff`. Recorded runs used between 3,559 and 38,584 SIE credits each. A failed or timed-out call can still be charged, so do not repeat failing runs blindly.
+`-Case` is `sqlglot-8541`, `sqlglot-8315` or `sqlglot-8946`, and `-Mode` is `none`, `lexical`, `sie_embeddings` or `sie_rerank`. The default is `deepseek` through SIE. On the rc.2 tag, pass `-Reasoner deepseek` explicitly. Claude and GLM remain explicit alternatives. Each run prepares a fresh checkout and writes `benchmarks/<timestamp>-<case>-<reasoner>-<mode>.json` and a `.diff`. Recorded runs used between 3,559 and 38,584 SIE credits each. A failed or timed-out call can still be charged, so do not repeat failing runs blindly.
 
 The underlying command is `python -m migrationproof.phase2 run-repository` with `--case`, `--checkout`, `--image` and `--mode`. The budget options are listed in [the agent](agent.md#budgets).
 
@@ -124,7 +124,7 @@ The underlying command is `python -m migrationproof.phase2 run-repository` with 
 
 - **One read-only decision:** `probe-repository` performs the baseline checks and at most one model decision, and can never patch. It is useful for testing a new model before a full run.
 - **Provider contract:** `.\scripts\run-case.ps1 -ContractOnly -Reasoner deepseek` runs a two-file repair contract that a model must pass before case runs.
-- **Five-condition comparison:** `.\scripts\run-phase2.ps1 -BuildEvaluator -Repeats 1` compares no retrieval, lexical, BGE-M3 embeddings, embeddings with reranking, and the deterministic baseline on all three cases. It uses `MIGRATIONPROOF_MODEL` from your session, which defaults to GLM. It checkpoints after every trial and stops after repeated model failures. Its output goes to `benchmarks/phase2-live-<run id>/`.
+- **Five-condition comparison:** `.\scripts\run-phase2.ps1 -BuildEvaluator -Repeats 1` compares no retrieval, lexical, BGE-M3 embeddings, embeddings with reranking, and the deterministic baseline on all three cases. It uses `MIGRATIONPROOF_MODEL` from your session, with DeepSeek through SIE as the application default on this branch. It checkpoints after every trial and stops after repeated model failures. Its output goes to `benchmarks/phase2-live-<run id>/`.
 
 ### 6. The SQL-level engine (offline)
 
@@ -138,7 +138,7 @@ python -m migrationproof.upstream
 python -m migrationproof.phase2 run-sql --mode deterministic --problem cases/reasoning-division.json --output work/run-sql.json
 ```
 
-These commands do not create their output folder, hence the first line. `replay --mode sie` and `run-sql` without `--mode deterministic` need SIE credentials.
+The folder-creation step also supports older checkouts. `replay --mode sie` and `run-sql` without `--mode deterministic` need SIE credentials.
 
 ## Outputs and housekeeping
 
