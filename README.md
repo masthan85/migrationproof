@@ -56,7 +56,9 @@ For the credential-free Docker demonstration on Windows or native Linux, use the
 
 ## Status
 
-Release candidate `v0.1.0-rc.1` points at `8655b5b`. The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. The merged base `2eb2b0a` also passed [run #117](https://github.com/masthan85/migrationproof/actions/runs/47234119292). The repository uses SHA-256 commit IDs, so full commit IDs are 64 characters.
+The stable competition release is [v0.1.0-rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) at `13696e3`. Windows and Ubuntu each recorded 276 passes and one skip; native Linux Docker acceptance took 28.47 seconds in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The original submission evidence remains pinned to [rc.1](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md).
+
+The follow-up quality revision `8e3f692` recorded **281 passed and one skipped on each CI platform**. It aligns the DeepSeek defaults and tightens the evidence required to reproduce a baseline defect. See the [testing record](docs/testing.md#competition-quality-check) and [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742).
 
 ## Licence
 

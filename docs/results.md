@@ -1,6 +1,6 @@
 # Results and evidence
 
-MigrationProof has verified source repairs for three public SQLGlot defects, made by an agent reasoning on Superlinked SIE. Two of the repairs also succeeded with SIE reranking. Every repair has been re-verified twice under the strengthened verifier: by the owner on Windows on 3 December, and in the handover check on Linux. The one false positive the agent produced is kept and rejected.
+MigrationProof has verified source repairs for three public SQLGlot defects, made by an agent reasoning on Superlinked SIE. Two of the repairs also succeeded with SIE reranking. All three repairs were replayed under the strengthened verifier in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The earlier Windows and Linux handover results are preserved below. The one false positive the agent produced is kept and rejected.
 
 All files below are in [`benchmarks/`](../benchmarks/). Saved reports are never edited; new checks write new files.
 
@@ -54,7 +54,7 @@ The last run's final call reported no usage, so its token and credit totals are 
 | --- | --- | --- |
 | 3 Dec 11:31, owner's Windows machine, Docker Desktop | Pinned `python:3.12-slim` image | Five verified repairs; `004805` rejected. Reports: `benchmarks/20261203-113141-reverify-*.json` |
 | 3 Dec 22:09, owner's Windows machine, Docker Desktop | Pinned image | Four verified; the #8541 reranked repair failed with `target_timeout` on one query while the machine was slow. Reports not kept. See [limitations](limitations.md), defect 4 |
-| 3 Dec 23:21, handover check, Linux | Local stand-in image, see [testing](testing.md#latest-verification) | Five verified repairs; `004805` rejected. Reports: [`handover-20261203/repository-journeys/`](../benchmarks/handover-20261203/repository-journeys/) |
+| 3 Dec 23:21, handover check, Linux | Local stand-in image, see [testing](testing.md#december-3-handover-verification) | Five verified repairs; `004805` rejected. Reports: [`handover-20261203/repository-journeys/`](../benchmarks/handover-20261203/repository-journeys/) |
 
 ## Measurements (single runs)
 
@@ -78,6 +78,8 @@ The owner's run is in [`safety-demo-20261203-184950/`](../benchmarks/safety-demo
 
 | Commit | Where | Result |
 | --- | --- | --- |
+| `8e3f692` (PR #22 quality revision) | [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742) | 281 passed and one skipped on each platform; native Linux replay passed in 40.26 s |
+| `13696e3` (rc.2) | [Tag run #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668) | 276 passed and one skipped on each platform; native Linux replay passed in 28.47 s |
 | Handover branch (application code as `ae8d231`) | Linux, Python 3.12.3 | 258 passed, 1 skipped (Windows-only test) |
 | `5771a2b` and `3ae2010` | GitHub Actions | The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. |
 | `ae8d231` (PR #17 merge) | GitHub Actions run #111 | Failed: one test fixture failed on the Windows job; subsequently confirmed fixed on Windows and Ubuntu ([limitations](limitations.md), defect 1) |

@@ -18,12 +18,12 @@ Install Docker Engine using the vendor's Ubuntu apt repository instructions and 
 ```sh
 git clone https://github.com/masthan85/migrationproof.git
 cd migrationproof
-git fetch origin codex/deployment-hardening
-git checkout --detach 88cf856
+git fetch origin --tags
+git checkout --detach v0.1.0-rc.2
 git rev-parse HEAD
 ```
 
-This pinned commit is the first passing Linux integration revision. For the complete candidate choose the exact reviewed SHA from PR #21 and verify the printed SHA before proceeding. Use the [Linux installation and demonstration commands](deployment.md#installation-and-startup). The historical rc.1 tag predates these deployment commands.
+Verify the printed SHA is `13696e3a4cb036af92e01e916809f9c11c59309565592c59af5b34a5c1fb9794`. Then follow the [Linux installation and demonstration commands](deployment.md#installation-and-startup).
 
 ## Identity, operations and rollback
 

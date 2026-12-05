@@ -10,7 +10,7 @@ from .case_runner import RepositoryCase, prepare, validate_checkout, DockerVerif
 from .context import Evidence, ContextRetriever, RetrievalCache, index_repository
 from .evaluation import compare, MODES
 from .execution import Table
-from .orchestration import EngineeringAgent, AgentBudget, SQLVerifier
+from .orchestration import EngineeringAgent, AgentBudget, SQLVerifier, reproduced_repository_defect
 from .reasoning import configured_reasoner, ModelFailure
 from .repository_tools import RepositoryTools, ToolRefusal, isolated_copy, digest, ApprovalAuthority, Edit
 from .artifacts import atomic_text
@@ -166,7 +166,7 @@ def verify_proposal(case, args, parent, budget):
     if isolated.diff() != proposal["patch"]:
         raise ToolRefusal("proposal_edits_do_not_match_diff")
     verification = verifier.verify()
-    baseline_reproduced = baseline.available is True and baseline.independent_passed is False
+    baseline_reproduced = reproduced_repository_defect(case.id, baseline)
     accepted = baseline_reproduced and verification.accepted
     return {
         "status": "verified_repair" if accepted else "unverified_proposal",
@@ -317,6 +317,15 @@ def main(argv=None):
                   "diagnostic": str(error) if isinstance(error, (ToolRefusal, ModelFailure)) else
                       "Check configured model, public checkout, pinned Docker image and running engine.",
                   "competition_qualified": False}
+        if not isinstance(error, (ToolRefusal, ModelFailure)):
+            result["command"] = args.command
+            if isinstance(error, OSError):
+                result["diagnostic"] = "operating_system_error"
+                if type(error.errno) is int:
+                    result["errno"] = error.errno
+            elif isinstance(error, json.JSONDecodeError):
+                result["diagnostic"] = "invalid_json_input"
+                result.update(line=error.lineno, column=error.colno)
         if partial["actions"]:
             result.update(actions=partial["actions"], execution_id=execution_id)
         checkpoint(result)

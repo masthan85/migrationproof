@@ -47,3 +47,12 @@ def test_the_command_fails_when_any_report_has_a_problem(tmp_path, capsys):
     assert main([str(tmp_path)]) == 1
     output = capsys.readouterr().out
     assert "sqlglot-8946" in output and bad.name in output
+
+
+def test_saved_false_positive_shows_historical_and_strengthened_verdicts(capsys):
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "benchmarks/20261203-004805-sqlglot-8315-deepseek-sie_rerank.json"
+    assert main([str(path)]) == 0
+    output = capsys.readouterr().out
+    assert "recorded_status=verified_repair" in output
+    assert "Saved strengthened replay: REJECTED (unverified_proposal); typed_results_differ" in output

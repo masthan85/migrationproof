@@ -1,6 +1,6 @@
 param(
     [ValidateSet('sqlglot-8541', 'sqlglot-8315', 'sqlglot-8946')][string]$Case = 'sqlglot-8541',
-    [ValidateSet('claude', 'glm', 'deepseek')][string]$Reasoner = 'claude',
+    [ValidateSet('claude', 'glm', 'deepseek')][string]$Reasoner = 'deepseek',
     [ValidateSet('none', 'lexical', 'sie_embeddings', 'sie_rerank')][string]$Mode = 'none',
     [ValidateRange(1, 30)][int]$MaxSteps = 30,
     [ValidateRange(1, 1800)][int]$WallSeconds = 900,

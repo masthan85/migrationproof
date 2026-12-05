@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import migrationproof.provider_contract as contract
 from migrationproof.provider_contract import _CHECK_RUNNER
-from migrationproof.reasoning import AnthropicModel, SIEModel
+from migrationproof.reasoning import SIEModel
 
 from helpers import Client
 
@@ -45,14 +45,18 @@ def test_contract_uses_the_configured_reasoner_when_one_is_set(monkeypatch):
     monkeypatch.setenv("SIE_API_KEY", "test-placeholder")
     monkeypatch.setenv("MIGRATIONPROOF_REASONING_PROVIDER", "sie")
     monkeypatch.setenv("MIGRATIONPROOF_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash-1017")
-    model = contract._contract_model()
+    model = contract.configured_reasoner()
     assert isinstance(model, SIEModel) and model.identity == "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 
 
-def test_contract_defaults_to_claude(monkeypatch):
+def test_contract_defaults_to_deepseek_through_sie(monkeypatch):
+    import sie_sdk
     monkeypatch.delenv("MIGRATIONPROOF_REASONING_PROVIDER", raising=False)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-placeholder")
-    assert isinstance(contract._contract_model(), AnthropicModel)
+    monkeypatch.delenv("MIGRATIONPROOF_MODEL", raising=False)
+    monkeypatch.setenv("SIE_API_KEY", "test-placeholder")
+    monkeypatch.setattr(sie_sdk, "SIEClient", lambda **kwargs: Client())
+    model = contract.configured_reasoner()
+    assert isinstance(model, SIEModel) and model.identity == "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 
 
 def test_contract_takes_its_wall_budget_from_the_caller_and_names_the_provider(tmp_path, monkeypatch):
@@ -66,7 +70,7 @@ def test_contract_takes_its_wall_budget_from_the_caller_and_names_the_provider(t
             return {"actions": [], "metrics": {}, "baseline": {}, "status": "unresolved"}
 
     monkeypatch.setattr(contract, "EngineeringAgent", RecordingAgent)
-    monkeypatch.setattr(contract, "_contract_model",
+    monkeypatch.setattr(contract, "configured_reasoner",
                         lambda: SimpleNamespace(identity="zai-org/GLM-5.3-Flash:relay", settings={"provider": "sie"}))
     report = contract.run_contract("sha256:" + "0" * 64, str(tmp_path), output=str(tmp_path / "report.json"),
                                    wall_seconds=1800)

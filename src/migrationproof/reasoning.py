@@ -553,7 +553,7 @@ def function_tools(actions):
 
 class SIEModel:
     """Superlinked reasoning/function calling, reusing the existing SIE subscription."""
-    DEFAULT_MODEL = "zai-org/GLM-5.3-Flash:relay"
+    DEFAULT_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 
     def __init__(self, model=DEFAULT_MODEL, *, client=None, timeout=30, reasoning_effort="auto",
                  request_max_tokens=None, sampling="deterministic"):

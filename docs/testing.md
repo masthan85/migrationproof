@@ -1,15 +1,22 @@
 # Testing
 
-The automated suite runs offline, with test doubles for every model and SIE call, and finishes in about 30 seconds. Saved evidence is checked by a separate offline command. The Docker replays and the safety demonstration exercise the real evaluator without any model calls.
+The automated suite runs offline, with test doubles for every model and SIE call. Runtime varies with the host. Saved evidence is checked by a separate offline command. The Docker replays and the safety demonstration exercise the real evaluator without any model calls.
 
 ## Running the tests
 
-```powershell
-python -m pip install -e ".[test]"
-python -m pytest -q
-```
+From the checkout root run `.\scripts\setup.ps1` on Windows or `sh scripts/setup.sh` on Linux. Both install the constrained dependencies in the project virtual environment and run pytest.
 
-On Linux the result is 258 passed and 1 skipped; the skipped test exercises the PowerShell runner and runs only on Windows. `tests/test_repository_tools.py` also skips its link-swapping test on Windows when the account lacks the symbolic-link privilege. Pytest collects only `tests/`, so upstream test files inside prepared checkouts under `work/` are never picked up on the host.
+## Competition quality check
+
+| Revision and environment | Full suite | Docker deployment acceptance |
+| --- | --- | --- |
+| Stable rc.2, `13696e3`, tag run #126 | Windows and Ubuntu each recorded 276 passed and 1 skipped | Ubuntu: 28.47 s |
+| PR #22, `8e3f692`, run #128 | Windows: 281 passed, 1 skipped in 40.40 s. Ubuntu: 281 passed, 1 skipped in 36.53 s | Ubuntu: 40.26 s |
+| Local Windows checkout of the quality changes | 280 passed, 2 skipped in 238.45 s. POSIX permission checks and local symlink privileges account for the skips | Docker Desktop: 277.58 s |
+
+The rc.2 tag and quality branch have separate validation records. All 12 archived agent reports passed the integrity check on the quality branch. Each deployment run checked the three saved repairs, rejected the older #8315 false positive for differing typed results, and refused missing approval and an incorrect digest with the target clean. The replays made zero inference calls. [Tag run #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668) · [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742).
+
+Pytest discovers the project suite under `tests/`. To see the cases selected in your checkout, run `python -m pytest --collect-only -q` with the project interpreter.
 
 ## What the suite covers
 
@@ -20,37 +27,41 @@ Each module is named after the code or behaviour it tests. Shared test doubles l
 | `test_orchestration_recovery.py` | 47 | Patch-or-stop after a rejected candidate, recoverable tool-argument errors, safe refusal codes and their limits |
 | `test_reasoning.py` | 41 | The SIE reasoner (native tool calls, validation, gateway fields, headroom and sampling) and the Chat Completions transport |
 | `test_orchestration.py` | 31 | The agent loop, hidden verifier details, the audit hash chain, read-before-patch, investigation limits and initial retrieval |
-| `test_case_runner.py` | 20 | Case manifests, the fail-closed Docker verifier, container limits and superseded-assertion accounting |
+| `test_case_runner.py` | 21 | Case manifests, the fail-closed Docker verifier, container limits and superseded-assertion accounting |
 | `test_engine.py` | 20 | The SQL-level engine: restricted execution, typed comparison and the division regressions |
 | `test_repository_tools.py` | 18 | Path capabilities, tamper and link refusal, ordered edits, isolated copies and single-use approval |
 | `test_orchestration_time_limits.py` | 16 | Hard limits on model calls, one retry, and timeouts clamped to the remaining budget |
 | `test_retrieval.py` | 14 | Indexing, lexical and SIE retrieval, reranking, caches and the SIE SDK contract |
 | `test_reasoning_anthropic.py` | 12 | The Anthropic reasoner |
-| `test_cli.py` | 11 | The `phase2` command line: budgets, approval flags, re-verification before writing, checkpoints |
+| `test_cli.py` | 15 | The `phase2` command line: budgets, approval flags, re-verification before writing, checkpoints |
 | `test_evaluation.py` | 8 | Controlled comparisons, progress reporting and the model-failure circuit breaker |
 | `test_provider_contract.py` | 5 | The two-file provider contract and its reasoner selection |
 | `test_table_cases.py` | 5 | Historical SQL snapshots over fixture tables |
-| `test_evidence.py` | 4 | The offline evidence checker |
+| `test_evidence.py` | 5 | The offline evidence checker |
 | `test_verification.py` | 4 | Typed result reconciliation and cosine similarity |
-| `test_powershell_runner.py` | 1 | The PowerShell runner's environment checks (Windows only) |
+| `test_powershell_runner.py` | 2 | The PowerShell runner's environment checks (Windows only) |
 | `test_safety_demo.py` | 1 | The offline safety controls |
 | `test_upstream.py` | 1 | The upstream reproductions against the installed SQLGlot |
+| `test_probe_timeout.py` | 6 | Probe retries, remaining deadline and unavailable outcomes |
+| `test_deployment.py` | 10 | Offline diagnostics, provider refusals, interruptions, workspace isolation and evidence writes |
 
 The scripted models in these tests are test doubles. They prove the control logic, not live model quality, which is shown by the recorded runs in [results](results.md).
 
 ## Continuous integration
 
-`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. No lint or type checker is configured.
+`.github/workflows/tests.yml` runs on every push and pull request, on `windows-latest` and `ubuntu-latest` with Python 3.12. It checks that the exact revision was checked out, installs the package with test extras, then runs `pytest` and `python -m migrationproof.evidence`. The Windows and Ubuntu jobs passed in [run #113](https://github.com/masthan85/migrationproof/actions/runs/47232151249) and [run #114](https://github.com/masthan85/migrationproof/actions/runs/47232412003) after the fixture began writing exact bytes. The Ubuntu job also builds the pinned evaluator, runs the deployment acceptance command and uploads its operational summary. No lint or type checker is configured.
 
 ## Checking saved evidence
 
-`python -m migrationproof.evidence` checks every agent report under `benchmarks/`. For each one it recomputes the audit hash chain, compares the recorded diff hash with the patch, and compares any sibling `.diff` file. Pass specific paths to check only those. It exits with code 1 if any report is inconsistent.
+`python -m migrationproof.evidence` checks every agent report under `benchmarks/`. For each one it recomputes the audit hash chain, compares the recorded diff hash with the patch, and compares any sibling `.diff` file. Output labels the original agent verdict as `recorded_status`. When a saved strengthened replay matches the case, revision and patch digest, its verdict appears on the next line. For `004805`, that line reads `REJECTED (unverified_proposal); typed_results_differ`. This command reads saved evidence; use the deployment command for a fresh execution. Pass specific paths to check only those. It exits with code 1 if any report is inconsistent.
 
 ## Docker replays
 
 `scripts/verify-saved-repairs.ps1` replays the six saved proposals in fresh pinned checkouts. It expects five verified repairs and the #8315 false positive as unverified, and reports any mismatch. It calls no model. Its reports are new files, so run it in a scratch clone or leave the output uncommitted. See [operations](operations.md#2-replay-the-saved-repairs-docker-no-model-calls).
 
-## Latest verification
+<a id="latest-verification"></a>
+
+## December 3 handover verification
 
 Run on 3 December 2026 between 23:18 and 23:30 UTC, for this handover, on branch `docs/refresh-project-handover`. Everything is in [`benchmarks/handover-20261203/`](../benchmarks/handover-20261203/).
 

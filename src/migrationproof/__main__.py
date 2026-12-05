@@ -32,6 +32,7 @@ def main():
         service = Retrieval() if args.retrieval == "sie" else None
         retriever = Search(chunks, service, mode=args.retrieval)
     result = benchmark(retriever) if args.benchmark else run(args.sql, retriever)
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(result, indent=2), encoding="utf-8")
     if args.audit and args.sql:
         append(args.audit, result)
