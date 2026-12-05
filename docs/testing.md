@@ -10,7 +10,8 @@ From the checkout root run `.\scripts\setup.ps1` on Windows or `sh scripts/setup
 
 | Revision and environment | Full suite | Docker deployment acceptance |
 | --- | --- | --- |
-| Stable rc.2, `13696e3`, tag run #126 | Windows and Ubuntu each recorded 276 passed and 1 skipped | Ubuntu: 28.47 s |
+| Competition rc.3, `637991a`, [merge CI #131](https://github.com/masthan85/migrationproof/actions/runs/47463859939) | Windows and Ubuntu each recorded 281 passed and 1 skipped | Ubuntu: 29.07 s |
+| Fallback rc.2, `13696e3`, tag run #126 | Windows and Ubuntu each recorded 276 passed and 1 skipped | Ubuntu: 28.47 s |
 | PR #22, `8e3f692`, run #128 | Windows: 281 passed, 1 skipped in 40.40 s. Ubuntu: 281 passed, 1 skipped in 36.53 s | Ubuntu: 40.26 s |
 | Local Windows checkout of the quality changes | 280 passed, 2 skipped in 238.45 s. POSIX permission checks and local symlink privileges account for the skips | Docker Desktop: 277.58 s |
 

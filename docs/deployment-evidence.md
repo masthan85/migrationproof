@@ -1,6 +1,6 @@
 # Deployment evidence manifest and release decision
 
-**Release.** The stable competition release is [v0.1.0-rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) at `13696e3`. Windows and Ubuntu each recorded 276 passes and one skip; native Linux Docker acceptance took 28.47 seconds in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The [rc.1 manifest](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md) preserves the original submission evidence at `8655b5b`.
+**Release.** The competition release candidate is [v0.1.0-rc.3](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.3) at `637991a`. Windows and Ubuntu each recorded 281 passes and one skip. Native Linux Docker acceptance took 29.07 seconds in [merge CI #131](https://github.com/masthan85/migrationproof/actions/runs/47463859939). The fallback candidate is [v0.1.0-rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) at `13696e3`. Windows and Ubuntu each recorded 276 passes and one skip; native Linux Docker acceptance took 28.47 seconds in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). The [rc.1 manifest](https://github.com/masthan85/migrationproof/blob/v0.1.0-rc.1/docs/submission-evidence-manifest.md) preserves the original submission evidence at `8655b5b`.
 
 ## Initial gap and validation
 
@@ -12,7 +12,7 @@ The merged baseline passed Windows and Ubuntu unit CI. The baseline workflow had
 | Windows hosted runner, same revision | 267 passed in 48.28 s. Saved evidence checker passed. | [CI #121 Windows job](https://github.com/masthan85/migrationproof/actions/runs/47254724499/job/144778996741) |
 | Windows Docker Desktop, local initial integration run | All four expected replay verdicts, clean target after both refusals, 199.86 s. | [Windows summary](../benchmarks/deployment-20261204/windows-local.json) |
 
-The earlier rows document PR #21 during development. Release acceptance is recorded in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668).
+The earlier rows document PR #21 during development. Fallback acceptance is recorded in [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668).
 
 ## Follow-up quality validation
 

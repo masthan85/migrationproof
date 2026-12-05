@@ -27,10 +27,10 @@ The demo uses saved evidence and Docker only. It makes no model calls and spends
 
 ## Showing the quality revision
 
-When presenting the stable rc.2 tag, use run #126 below. When presenting PR #22, show [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742) and identify the tested commit as `8e3f692`. Both CI platforms recorded 281 passes and one skip. In the evidence checker, point to `004805`: its historical `verified_repair` line is followed by the saved strengthened rejection. The accepted no-retrieval #8315 proposal is `005117`.
+Present rc.3 at `637991a` using [merge CI #131](https://github.com/masthan85/migrationproof/actions/runs/47463859939). Use run #126 for the rc.2 fallback. When presenting PR #22, show [PR quality run #128](https://github.com/masthan85/migrationproof/actions/runs/47462449742) and identify the tested commit as `8e3f692`. Both CI platforms recorded 281 passes and one skip. In the evidence checker, point to `004805`: its historical `verified_repair` line is followed by the saved strengthened rejection. The accepted no-retrieval #8315 proposal is `005117`.
 
 ## If something goes wrong
 
 - **The safety demo is slow or Docker misbehaves:** show the saved `summary.json` and `approved-apply.json` from `safety-demo-20261203-184950/` instead.
 - **A probe reports `target_timeout`:** say that the verifier treats a timeout as not verified rather than passing it, show the earlier passing report, and move on.
-- **You are asked about CI:** show [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). Windows and Ubuntu each recorded 276 passes and one skip. The native Linux Docker replay finished in 28.47 seconds, verified three saved repairs and rejected the older #8315 rerank for differing typed results.
+- **You are asked about CI:** show [merge CI #131](https://github.com/masthan85/migrationproof/actions/runs/47463859939) for rc.3 (281 passes and one skip on each platform, 29.07 seconds for Linux Docker acceptance). For the rc.2 fallback, show [rc.2 tag CI #126](https://github.com/masthan85/migrationproof/actions/runs/47370896668). Windows and Ubuntu each recorded 276 passes and one skip. The native Linux Docker replay finished in 28.47 seconds, verified three saved repairs and rejected the older #8315 rerank for differing typed results.
