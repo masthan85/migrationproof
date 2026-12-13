@@ -1,4 +1,20 @@
-# Three-minute demo runbook
+# Seven-minute Studio presentation
+
+Launch Studio using the [setup guide](studio/README.md). Check Environment and select **Guided demo**. Each **Next** opens the corresponding historical report. The time labels are presenter cues. The guided route spends no credits.
+
+| Minute | Show | Explain |
+|---|---|---|
+| 0–1 | #8541 Source diff | SQLite multi-argument MAX and MIN are scalar. Show the NULL-preserving DuckDB edit and exact unified diff. |
+| 1–2 | #8541 Verification | Compare source and target SQL. The baseline reproduced and 58 regressions passed. **Re-verify in Docker** starts a new local check if prepared. |
+| 2–3 | #8946 SIE monitor | Expand ranked paths and Relay decisions. The original report measured 21 retrieval calls, five reasoning calls and 3,559 credits. |
+| 3–4 | #8946 Verification | Show the restored zero-divisor guard and 51 regression passes. |
+| 4–5 | #8315 Verification | Expand the original verdict. Broader checks exposed a NULL mismatch at higher arity. The two allowed upstream exceptions cannot excuse it. |
+| 5–6 | #8541 Approvals | Open both historical safety records. **Try without approval** invokes the refusal path. Return to the proposal. Only a reviewer who has inspected this patch should paste the exact digest and approve. Fresh application rechecks it in Docker. |
+| 6–7 | Benchmarks | Five of six independently replayed proposals passed. Show repeat attempts and partial credit reporting. Avoid claims about overall repair probability. |
+
+For a live segment, rehearse [the four-request workflow](sie-demonstration.md). After separate spending approval select **Workspace → Live SIE demonstration → Review paid run**. Confirm only once. Open SIE monitor to inspect fresh ranks, usage and timings. This operation has no chat or patch step. For time pressure, absent credentials, provider errors or Docker issues, reopen Guided demo and advance to the historical evidence. No need to retry a paid call. Fresh jobs remain accessible from History.
+
+## Original three-minute CLI runbook
 
 The demo uses saved evidence and Docker only. It makes no model calls and spends no SIE credits. It shows the three things a Track 2 judge looks for: three real cases end to end, how each was checked with a measured result, and an unsafe action being blocked.
 

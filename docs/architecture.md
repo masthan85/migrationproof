@@ -2,6 +2,18 @@
 
 MigrationProof keeps the reasoning model, the code under repair and the verifier in separate trust zones. The model only proposes actions. Deterministic code decides whether an action is allowed, the repository's own code runs only inside an offline container, and trusted host code decides whether a repair is correct. A change reaches a target checkout only after a person approves the exact diff.
 
+## Studio boundary
+
+The launchers build Vite assets and serve them through the same FastAPI process as the API. React, TypeScript, Tailwind and the local shadcn-style Radix button implement the workspace. Monaco and its worker load locally on demand. The split view reconstructs both sides of each changed hunk. Approval displays the literal unified diff. Recharts plots chronological measurements from the 11 repository runs.
+
+- `src/migrationproof/studio.py` owns the process session, exact Host and Origin checks, bounded schemas, one active job and authenticated SSE. A random launch capability travels in the URL fragment, is removed from history and stays in tab session storage. Requests carry it in a custom header. Static assets require no credential. No CORS, remote binding, interactive API docs or user-supplied paths are enabled.
+- `studio_engine.py` resolves IDs against three manifests and server-owned reports. It uses the existing preparation, agent, bounded demonstration, Docker verifier, proposal verification and reviewed application functions. The evaluator probe is copied using the isolated copy helper for read access by container UID 65534. The worker holds a second loopback port for host-wide Studio exclusion.
+- `GET /api/state` returns reports and current execution. `GET /api/health` checks local prerequisites without inference. `POST /api/jobs` accepts a typed operation. `GET /api/events/{id}` streams real adapter milestones, retrieval events and agent audit checkpoints, then a null completion frame. Fetch streaming permits header authentication. A reconnect rebuilds the activity list from the start. Terminal reports are written atomically. Original benchmarks remain read-only.
+- Only live modes can invoke SIE. Paid confirmation applies to one operation. The model configuration follows the DeepSeek settings in the case runner. Backend-only credentials are excluded from the launchers' build steps and browser process, and the server suppresses logs and scrubs key values from output. No API accepts a provider URL, shell command, checkout, edit, report contents or Docker arguments.
+- The API blocks known rejected proposals and validates the reviewed SHA-256. The existing application routine checks the target fingerprint, reconstructs the edits, compares the diff, runs isolated verification again and issues a one-use approval for the disposable target. No Studio operation commits or pushes. The refusal demonstration calls that same routine without approval.
+
+See [Studio setup](studio/README.md) and [validation boundaries](studio/results.md).
+
 ## System overview
 
 ```mermaid

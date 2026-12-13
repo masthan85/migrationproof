@@ -12,6 +12,16 @@ MigrationProof is an engineering agent for SQL dialect migration. A query transl
 
 Built for the Superlinked Infer-a-thon, Track 2 (Agentic Engineering).
 
+## MigrationProof Studio
+
+Run `./studio.sh` on Ubuntu or `.\studio.ps1` in Windows PowerShell from this checkout. Use Python 3.12, Node.js 22.12+ and npm. The launcher builds the React application, starts FastAPI on loopback and opens the browser.
+
+Select **Guided demo** to review two successful repairs and one rejection in seven minutes. The default journey reads saved reports and requires no provider key or Docker. Fresh verification needs the evaluator image and access to the public SQLGlot revision. Both live inference modes require separate spending confirmation.
+
+[Setup and diagnostics](docs/studio/README.md) · [Presenter runbook](docs/demo-runbook.md) · [Test results and limitations](docs/studio/results.md)
+
+![Studio dashboard with independent outcomes](docs/studio/overview.png)
+
 ## Superlinked SIE Integration
 
 In retrieval-assisted runs the agent asks SIE which parts of the pinned source tree to inspect. It passes ranked source snippets to DeepSeek through SIE Relay and executes the resulting restricted tool decisions. The independent verifier determines whether the proposed edit repairs the defect.

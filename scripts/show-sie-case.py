@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 RUN = "20261202-235135-sqlglot-8946-deepseek-sie_rerank.json"
 
 
+def bounded_retriever(by_id, search):
+    selected = [by_id[i] for i in search["evidence_ids"][:2]]
+    retriever = ContextRetriever(selected, mode="sie_rerank", service=Retrieval(), cache=None,
+                                 budget=RetrievalBudget(max_chunks=2, shortlist=2, top_k=2))
+    retriever.set_deadline(time.monotonic() + 90)
+    return retriever
+
+
 def show(args):
     case = RepositoryCase.load(ROOT / "cases/repository/sqlglot-8946.json")
     root = validate_checkout(case, args.checkout)
@@ -41,10 +49,7 @@ def show(args):
     os.environ.update(SIE_BASE_URL="https://api.superlinked.com", SIE_EMBED_MODEL="BAAI/bge-m3",
                       SIE_RERANK_MODEL="Qwen/Qwen3-Reranker-0.6B")
     # Fix the candidate set for a reproducible, low-cost ranking demonstration.
-    selected = [by_id[i] for i in search["evidence_ids"][:2]]
-    retriever = ContextRetriever(selected, mode="sie_rerank", service=Retrieval(), cache=None,
-                                 budget=RetrievalBudget(max_chunks=2, shortlist=2, top_k=2))
-    retriever.set_deadline(time.monotonic() + 90)
+    retriever = bounded_retriever(by_id, search)
     print("LIVE | fresh encode x3 (query + two source chunks), score x1; no Relay call", flush=True)
     ranked = retriever.search(case.symptom)
     for event in retriever.events:
