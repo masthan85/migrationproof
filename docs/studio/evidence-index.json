@@ -1,0 +1,192 @@
+{
+  "01adc061aef2ddd8c576c6625e75d4be07571d277826ff0a35e98b27f8222146": {
+    "end_line": 173,
+    "path": "sqlglot/generators/sqlite.py",
+    "start_line": 88
+  },
+  "0bbd092b3b71736f3534db21aff550e3ab3d393e3623ee2dbefb5b08327fdecf": {
+    "end_line": 1573,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 1506
+  },
+  "0d2ad71bd4d1bd4b4530b809cbafd7e972ea5d6e135373fdb7e3f8a71057c980": {
+    "end_line": 915,
+    "path": "sqlglot/generator.py",
+    "start_line": 809
+  },
+  "115a7d0fe596353431213cb18bf0d6169d704e0a499fdf04afd757b3ed252ca0": {
+    "end_line": 147,
+    "path": "sqlglot/generator.py",
+    "start_line": 92
+  },
+  "12dfbeb2f4acf95ddb3d604eba0e5f0c4d05bdce19cb3c3fffba71e3617d0aa3": {
+    "end_line": 3235,
+    "path": "sqlglot/generator.py",
+    "start_line": 3170
+  },
+  "1a6e3ed9edc7f8d2e64a3439f3c242a5954ef7229dc62e55b267dcbda9c717df": {
+    "end_line": 109,
+    "path": "tests/dialects/test_sqlite.py",
+    "start_line": 55
+  },
+  "1e9b0208684e5c8efd7cb935c922a5de6378a9900b44579ce775d5c3d868a386": {
+    "end_line": 2272,
+    "path": "sqlglot/generator.py",
+    "start_line": 2207
+  },
+  "232043c20f2a5eca137a7b416cd5d0d37ece1903f1d4f4701e03e23abba54ed6": {
+    "end_line": 4487,
+    "path": "sqlglot/generator.py",
+    "start_line": 4422
+  },
+  "2cae3133d7546d0667345ac41fff3fa28718dbc9e6cb0e6092ad363ad4023e0e": {
+    "end_line": 401,
+    "path": "tests/dialects/test_sqlite.py",
+    "start_line": 323
+  },
+  "303680cbb45610e75c72a9c143ca03d1ede9d37b82e2742ce814659ab241d040": {
+    "end_line": 41,
+    "path": "sqlglot/dialects/sqlite.py",
+    "start_line": 1
+  },
+  "329cef0dde8231ea086566e5ba6329a282c485809ac28dfd4252e2882a5b5adf": {
+    "end_line": 1301,
+    "path": "sqlglot/generator.py",
+    "start_line": 1236
+  },
+  "32e10993a15a27311daa5fa8aaa06e40c983a3b750352931e83cbce929b3a367": {
+    "end_line": 2679,
+    "path": "sqlglot/generator.py",
+    "start_line": 2608
+  },
+  "3d1deb096034a11de39a193130565a6bcf8562a0f1aaba7af1f5fcba4f741473": {
+    "end_line": 239,
+    "path": "sqlglot/generator.py",
+    "start_line": 197
+  },
+  "472fe71c686ba1f62e837ba9f757baace58b763d7ea490fbc9e5398a2b487c15": {
+    "end_line": 466,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 440
+  },
+  "4c5f057df7aea70231f24b14d4ec201f8f5f94184f9bddb640bfdfeb406351d3": {
+    "end_line": 379,
+    "path": "sqlglot/generators/sqlite.py",
+    "start_line": 299
+  },
+  "4c7df934b95db8055452f16bc949a48b7386fce9e59e5495720f1e18f89afbec": {
+    "end_line": 2138,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 2084
+  },
+  "50adaf3762fbb53a1f2fb24b212dd9ecd4642d886003da7b60ea96dc68a33416": {
+    "end_line": 68,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 1
+  },
+  "57095f509b36271d7d0e1d2f60ff2ebe1112d9d6121e8963a68c52798e73f773": {
+    "end_line": 3576,
+    "path": "sqlglot/generator.py",
+    "start_line": 3498
+  },
+  "594a895a9af8f887c4a6fa7214f47eb51150983d28a4c310fba52f2cf20c0936": {
+    "end_line": 3297,
+    "path": "sqlglot/generator.py",
+    "start_line": 3236
+  },
+  "601275c5f3662b7f1c5b3e5ea5ba67291d0989219ace825b3c56310600747862": {
+    "end_line": 97,
+    "path": "sqlglot/generators/duckdb.py",
+    "start_line": 1
+  },
+  "66ca43ca199459988afcedbef24c2c3f1fabd859fa76d43fb4bd9b36d4f4512f": {
+    "end_line": 4951,
+    "path": "sqlglot/generator.py",
+    "start_line": 4877
+  },
+  "6824d0fddf6b4e188fa26cabfa00eaa19a8bb1937ce596b01e0aef7b5ab8c801": {
+    "end_line": 54,
+    "path": "tests/dialects/test_sqlite.py",
+    "start_line": 1
+  },
+  "6e36f24ff7ac902a9198f2a35392fea5b7c3dc6d64385e60fc32e21f113e44a5": {
+    "end_line": 3003,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 2937
+  },
+  "766b32e2f3775d2c1611d2c558daa534be4c84d1eca894b3edea2fdda0b60186": {
+    "end_line": 2473,
+    "path": "sqlglot/generator.py",
+    "start_line": 2401
+  },
+  "776d0a54f22d62e0dc3a4f4ef94517e11de126ca080beced719577f643835d9d": {
+    "end_line": 265,
+    "path": "tests/dialects/test_sqlite.py",
+    "start_line": 187
+  },
+  "7808167aea6e7ace2860f8d183d2baa096f09b7617170e8e61450aa0f51a1097": {
+    "end_line": 3030,
+    "path": "sqlglot/generator.py",
+    "start_line": 2967
+  },
+  "9146fa2f5ef562d88f98b4e3feeed2a7261b4ceebdd01b4c5b0327792efee348": {
+    "end_line": 3795,
+    "path": "sqlglot/generator.py",
+    "start_line": 3736
+  },
+  "95e097ae6815df4a605bee38084cc740b7d9e94b25e6884c90e61587e2fcf48b": {
+    "end_line": 719,
+    "path": "sqlglot/generator.py",
+    "start_line": 656
+  },
+  "a096b703fb471dfa72657b4693a4b6e78910573a10fc80ef807ec1071684572f": {
+    "end_line": 91,
+    "path": "sqlglot/generator.py",
+    "start_line": 1
+  },
+  "a10e03b399939f4c3d178cdc04a1a6d22ea68652aea7d48cb04fcd272190bca1": {
+    "end_line": 4350,
+    "path": "sqlglot/generator.py",
+    "start_line": 4281
+  },
+  "acf3295c200f45152e6ad9e20e5a3bea44338545f566fc769c2444a8d1e881a8": {
+    "end_line": 142,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 69
+  },
+  "b4ef57bf2eaa53c818a0faaaf3a5de2b52172672e77ce704c7010cd6bdae7664": {
+    "end_line": 1288,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 1222
+  },
+  "b7f84781f674071b2b999609becb0e9befeddb8f7c6b031ef596b09698adff8f": {
+    "end_line": 135,
+    "path": "README.md",
+    "start_line": 68
+  },
+  "d5ad44fd456d5d2f578484d9df4547c9ae5a56523455732f42c65d3135b65d40": {
+    "end_line": 1354,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 1289
+  },
+  "dbdc8b8fbe8cae848b2f05cc82b6dae9a7583d82c5068a29522a99f844eba291": {
+    "end_line": 67,
+    "path": "README.md",
+    "start_line": 1
+  },
+  "de95781ef18e9fda832586908503dd50194052624ebf0a72701dd9debf55f09c": {
+    "end_line": 990,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 911
+  },
+  "ec9b03716b84c78c781587fa83cc6abecbdb38d28461ed4bdfe0f658ee1d3832": {
+    "end_line": 186,
+    "path": "tests/dialects/test_sqlite.py",
+    "start_line": 110
+  },
+  "fd4213f78c26f71bc60890133e2bf656cb9b18489bc65c73c19f4295df02b4f9": {
+    "end_line": 2446,
+    "path": "tests/dialects/test_duckdb.py",
+    "start_line": 2389
+  }
+}

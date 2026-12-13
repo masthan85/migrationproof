@@ -229,3 +229,7 @@ __marimo__/
 artifacts/
 work/
 *.migrationproof.tmp
+
+studio/node_modules/
+studio/test-results/
+studio/playwright-report/
