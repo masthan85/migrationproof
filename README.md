@@ -118,6 +118,10 @@ The doctor checks dependencies, Docker, the local evaluator image and writable p
 
 For implementation details, see the [architecture](docs/architecture.md), [repair agent](docs/agent.md), [operations guide](docs/operations.md) and [known limitations](docs/limitations.md).
 
+## Agent skill
+
+[`skills/migrationproof`](skills/migrationproof/SKILL.md) packages the verification method as a standalone skill for coding agents. It compares a source and a migrated query by executing both, and needs no provider key or Docker. Build the marketplace ZIP with `python scripts/build-agensi-skill.py`; it is written to `artifacts/migrationproof.zip`. The listing copy and images are in [`agensi/`](agensi/listing.md).
+
 ## Status
 
 The competition release candidate is [v0.1.0-rc.3](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.3) at `637991a`. Windows and Ubuntu each recorded 281 passes and one skip. Native Linux Docker acceptance took 29.07 seconds in [merge CI #131](https://github.com/masthan85/migrationproof/actions/runs/47463859939). The previous candidate [rc.2](https://github.com/masthan85/migrationproof/tree/v0.1.0-rc.2) remains the fallback.
